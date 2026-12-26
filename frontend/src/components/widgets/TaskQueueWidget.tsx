@@ -1,4 +1,4 @@
-import { Suspense, useState, useMemo } from 'react';
+import { Suspense, useEffect, useState, useMemo } from 'react';
 import type { WidgetRendererProps, Task, StationGroup } from '../../types';
 import { useTasks } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
@@ -50,9 +50,18 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
       });
   }, [tasks]);
 
+  // Redraw the countdowns every second; an unchanged task list never re-renders by itself
+  const [, setTick] = useState(0);
+  const hasCountdown = activeTasks.some(t => t.expires_at);
+  useEffect(() => {
+    if (!hasCountdown) return;
+    const interval = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [hasCountdown]);
+
   const handleClaimTask = (taskId: string) => {
     if (isEditing) return;
-    claimTask.mutate({ taskId, claimedBy: 'Player' });
+    claimTask.mutate(taskId);
   };
 
   const handleCompleteTask = (taskId: string) => {

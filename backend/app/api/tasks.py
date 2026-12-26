@@ -9,11 +9,12 @@ from datetime import UTC, datetime, timedelta
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.config import settings
 from app.database import get_db
 from app.models.task import TaskCreate, TaskUpdate
 from app.services.authz import AuthzDep
 from app.services.events import emit_event
-from app.services.system_states import apply_system_state_update
+from app.services.tasks import finish_task
 from app.utils import safe_json_loads
 
 router = APIRouter()
@@ -186,6 +187,11 @@ async def update_task(
         updates.append("visible = ?")
         values.append(1 if update_data["visible"] else 0)
 
+    # A draft's clock starts when the crew can see it, not when the GM wrote it
+    if becoming_visible and current["time_limit"] and "time_limit" not in update_data:
+        updates.append("expires_at = ?")
+        values.append((datetime.now(UTC) + timedelta(seconds=current["time_limit"])).isoformat())
+
     if updates:
         values.append(task_id)
         await db.execute(f"UPDATE tasks SET {', '.join(updates)} WHERE id = ?", values)
@@ -205,22 +211,36 @@ async def update_task(
     return parse_task(await cursor.fetchone())
 
 
+async def _claimant_name(db: aiosqlite.Connection, user: dict, ship_id: str) -> str:
+    """Who is claiming: the user's character on this ship, else their own display name."""
+    cursor = await db.execute("SELECT name FROM crew WHERE user_id = ? AND ship_id = ?", (user["user_id"], ship_id))
+    character = await cursor.fetchone()
+    return character["name"] if character else user["display_name"]
+
+
 @router.post("/{task_id}/claim")
-async def claim_task(task_id: str, claimed_by: str, db: aiosqlite.Connection = Depends(get_db)):
-    """Claim a task."""
+async def claim_task(
+    task_id: str,
+    authz: AuthzDep,
+    claimed_by: str = Query("Crew"),
+    db: aiosqlite.Connection = Depends(get_db),
+):
+    """Claim a task. ``claimed_by`` is only used without logins; otherwise the user is known."""
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
     task = await cursor.fetchone()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    if settings.auth_enabled:
+        claimed_by = await _claimant_name(db, authz.user, task["ship_id"])
 
-    if task["status"] != "pending":
-        raise HTTPException(status_code=400, detail="Task is not pending")
-
-    await db.execute(
-        "UPDATE tasks SET claimed_by = ?, status = 'active', started_at = ? WHERE id = ?",
+    # The status check is part of the UPDATE so two simultaneous claims can't both win
+    cursor = await db.execute(
+        "UPDATE tasks SET claimed_by = ?, status = 'active', started_at = ? WHERE id = ? AND status = 'pending'",
         (claimed_by, datetime.now(UTC).isoformat(), task_id),
     )
     await db.commit()
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=400, detail="Task is not pending")
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
     return parse_task(await cursor.fetchone())
@@ -236,58 +256,7 @@ async def complete_task(
     if status not in ["succeeded", "failed"]:
         raise HTTPException(status_code=400, detail="Invalid completion status")
 
-    cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    task = await cursor.fetchone()
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-
-    now = datetime.now(UTC).isoformat()
-    await db.execute(
-        "UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?",
-        (status, now, task_id),
-    )
-    await db.commit()
-
-    # Execute outcomes
-    outcome_field = "on_success" if status == "succeeded" else "on_failure"
-    outcomes = safe_json_loads(task[outcome_field], default=[], field_name=outcome_field)
-    for outcome in outcomes:
-        try:
-            action_type = outcome.get("type")
-            target = outcome.get("target")
-            value = outcome.get("value")
-            data = outcome.get("data", {})
-
-            if action_type in ("set_status", "set_value") and target:
-                # Same path as PATCH /system-states: custom thresholds, clamping, events
-                field = "status" if action_type == "set_status" else "value"
-                await apply_system_state_update(db, target, {field: value}, ship_id=task["ship_id"])
-
-            elif action_type == "emit_event":
-                await emit_event(
-                    db,
-                    task["ship_id"],
-                    data.get("type", "task_outcome"),
-                    data.get("message", f"Task outcome: {task['title']}"),
-                    severity=data.get("severity", "info"),
-                    data=data,
-                )
-        except Exception:
-            pass  # Best-effort outcome execution
-    await db.commit()
-
-    await emit_event(
-        db,
-        task["ship_id"],
-        "task_completed",
-        f"Task {status}: {task['title']}",
-        severity="info" if status == "succeeded" else "warning",
-        data={"task_id": task_id, "status": status},
-    )
-    await db.commit()
-
-    cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await finish_task(db, task_id, status))
 
 
 @router.delete("/{task_id}")

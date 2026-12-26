@@ -88,10 +88,12 @@ CI (`.gitea/workflows/ci.yml`) runs all of the above; pytest enforces 80% covera
 - **SQLite-first:** inspectable schema, explicit tables for core concepts, JSON columns only for flexible config
 - **Validation server-side:** threshold consistency, bounds, enum integrity, actionable errors
 - **Pydantic model pattern:** `Base` → `Create` → `Update` → `Full` (see `backend/app/models/`)
-- **API route pattern:** standard REST (list/get/create/patch/delete) per module (see `backend/app/api/`). Routers stay thin; business logic lives in `backend/app/services/` (system_states, scenario_engine, ship_transfer, sector_map, events) and raises `services/errors.py` exceptions
+- **API route pattern:** standard REST (list/get/create/patch/delete) per module (see `backend/app/api/`). Routers stay thin; business logic lives in `backend/app/services/` (system_states, scenario_engine, tasks, timers, deadlines, ship_transfer, sector_map, events) and raises `services/errors.py` exceptions
 - **Update models** subclass `UpdateSchema` with `table=` so explicit `null` on NOT NULL columns is a 422
 - **Status calculation:** thresholds and the effective-status cascade live in `services/system_states.py` (also used by scenarios, tasks and assets); effective_status = min(own, every ancestor)
 - **Scenarios** run through one engine (`run_scenario(..., dry_run=)`) inside a savepoint: all actions apply or none do
+- **Deadlines:** `services/deadlines.py` checks once a second and runs what came due (timer scenarios, task expiry). Clients only display time; they never report that it ran out. Deadlines that passed while the server was off never change the ship
+- **One-time effects** (finish a task, fire a timer) claim their row with a conditional `UPDATE`/`DELETE ... RETURNING` before applying consequences, so a double click applies them once
 - **JSON columns:** SQLite stores as text — always `json.loads()` when reading
 
 ---

@@ -77,6 +77,8 @@ export function TimerEditModal({ timer, shipId, onClose, onTimerCreated }: Timer
     return 'players';
   });
   const [scenarioId, setScenarioId] = useState(timer?.scenario_id ?? '');
+  const [autoTrigger, setAutoTrigger] = useState(timer?.auto_trigger ?? true);
+  const [initialDuration] = useState(minutes * 60 + seconds);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -98,12 +100,14 @@ export function TimerEditModal({ timer, shipId, onClose, onTimerCreated }: Timer
           data: {
             label: label.trim(),
             direction,
-            duration_seconds: direction === 'countdown' ? durationSeconds : undefined,
+            // Sending a duration restarts the timer, so only do it when the GM changed it
+            duration_seconds: direction === 'countdown' && durationSeconds !== initialDuration ? durationSeconds : undefined,
             severity,
             display_preset: displayPreset,
             visible,
             gm_only,
-            scenario_id: direction === 'countdown' && scenarioId ? scenarioId : undefined,
+            scenario_id: direction === 'countdown' && scenarioId ? scenarioId : null,
+            auto_trigger: autoTrigger,
           },
         },
         { onSuccess: onClose }
@@ -121,6 +125,7 @@ export function TimerEditModal({ timer, shipId, onClose, onTimerCreated }: Timer
           visible,
           gm_only,
           scenario_id: direction === 'countdown' && scenarioId ? scenarioId : undefined,
+          auto_trigger: autoTrigger,
         },
         {
           onSuccess: (newTimer) => {
@@ -274,6 +279,16 @@ export function TimerEditModal({ timer, shipId, onClose, onTimerCreated }: Timer
                     </option>
                   ))}
                 </select>
+                {scenarioId && (
+                  <label className="timer-auto-trigger">
+                    <input
+                      type="checkbox"
+                      checked={autoTrigger}
+                      onChange={(e) => setAutoTrigger(e.target.checked)}
+                    />
+                    Run it automatically at zero
+                  </label>
+                )}
               </div>
             )}
           </div>

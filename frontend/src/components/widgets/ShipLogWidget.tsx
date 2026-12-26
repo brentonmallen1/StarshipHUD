@@ -63,6 +63,7 @@ const getEventIcon = (event: ShipEvent): string => {
     case 'system_reset': return '@';
     case 'task_completed': return 'OK';
     case 'task_created': return '+';
+    case 'timer_expired': return 'T0';
     case 'cascade_failure': return '!!';
     case 'log_entry': return 'LOG';
     default: return '-';
@@ -79,6 +80,9 @@ const formatNarrativeMessage = (event: ShipEvent): string => {
       const title = (data.task_id as string) ? message : message;
       if (status === 'succeeded') {
         return title.replace(/^Task succeeded:\s*/i, 'Completed: ');
+      }
+      if (status === 'expired') {
+        return title.replace(/^Task expired:\s*/i, 'Out of time: ');
       }
       return title.replace(/^Task failed:\s*/i, 'Failed: ');
     }

@@ -2,8 +2,9 @@
 Starship HUD Backend - FastAPI Application
 """
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
@@ -43,6 +44,7 @@ from app.config import settings
 from app.database import init_db
 from app.services.auth import get_current_user, validate_secret_key
 from app.services.authz import authorize_request
+from app.services.deadlines import deadline_loop
 from app.services.errors import ServiceError
 from app.services.live import broker
 from app.services.uploads import UploadsStaticFiles
@@ -103,9 +105,12 @@ async def lifespan(app: FastAPI):
     uploads_path = Path(settings.uploads_dir)
     uploads_path.mkdir(parents=True, exist_ok=True)
 
+    deadlines = asyncio.create_task(deadline_loop())
     yield
     # Shutdown
-    pass
+    deadlines.cancel()
+    with suppress(asyncio.CancelledError):
+        await deadlines
 
 
 app = FastAPI(

@@ -584,8 +584,8 @@ export const tasksApi = {
     request<Task>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: { status?: string; claimed_by?: string; title?: string; description?: string; station?: string; time_limit?: number; visible?: boolean }) =>
     request<Task>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  claim: (id: string, claimedBy: string) =>
-    request<Task>(`/tasks/${id}/claim?claimed_by=${encodeURIComponent(claimedBy)}`, { method: 'POST' }),
+  claim: (id: string) =>
+    request<Task>(`/tasks/${id}/claim`, { method: 'POST' }),
   complete: (id: string, status: 'succeeded' | 'failed') =>
     request<Task>(`/tasks/${id}/complete?status=${status}`, { method: 'POST' }),
   delete: (id: string) =>

@@ -1087,6 +1087,16 @@ async def _m45_ships_theme_preset(db: aiosqlite.Connection):
         await db.execute("ALTER TABLE ships ADD COLUMN theme_preset TEXT NOT NULL DEFAULT 'baseline'")
 
 
+async def _m46_timers_auto_trigger(db: aiosqlite.Connection):
+    """Countdowns go off by themselves: a per-timer opt-out, and a mark for ones that already did."""
+    cursor = await db.execute("PRAGMA table_info(timers)")
+    cols = {row[1] for row in await cursor.fetchall()}
+    if "auto_trigger" not in cols:
+        await db.execute("ALTER TABLE timers ADD COLUMN auto_trigger INTEGER NOT NULL DEFAULT 1")
+    if "fired_at" not in cols:
+        await db.execute("ALTER TABLE timers ADD COLUMN fired_at TEXT")
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1155,4 +1165,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (43, "Add bg_opacity to sector_maps where the fresh schema missed it", _m30_sector_maps_bg_opacity),
     (44, "Rename posture_changed events to posture_change", _m44_rename_posture_changed_events),
     (45, "Add theme_preset to ships", _m45_ships_theme_preset),
+    (46, "Add auto_trigger and fired_at to timers", _m46_timers_auto_trigger),
 ]

@@ -553,7 +553,9 @@ CREATE TABLE IF NOT EXISTS timers (
     visible INTEGER NOT NULL DEFAULT 1,
     display_preset TEXT NOT NULL DEFAULT 'full' CHECK(display_preset IN ('full', 'time_only', 'title_only')),
     gm_only INTEGER NOT NULL DEFAULT 0,
+    auto_trigger INTEGER NOT NULL DEFAULT 1,  -- 0: scenario waits for the GM at zero
     paused_at TEXT,
+    fired_at TEXT,  -- set once the countdown has gone off; cleared by a reset
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

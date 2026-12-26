@@ -11,9 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.database import get_db
 from app.models.base import TimerDirection
 from app.models.timer import Timer, TimerCreate, TimerUpdate
+from app.services import timers as timer_service
 from app.services.authz import AuthzDep
-from app.services.events import emit_event
-from app.services.scenario_engine import execute_scenario
 
 router = APIRouter()
 
@@ -120,9 +119,9 @@ async def create_timer(timer: TimerCreate, db: aiosqlite.Connection = Depends(ge
         """
         INSERT INTO timers (
             id, ship_id, label, direction, end_time, start_time, duration_seconds, severity,
-            scenario_id, visible, display_preset, gm_only, paused_at, created_at, updated_at
+            scenario_id, visible, display_preset, gm_only, auto_trigger, paused_at, created_at, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             timer_id,
@@ -137,6 +136,7 @@ async def create_timer(timer: TimerCreate, db: aiosqlite.Connection = Depends(ge
             1 if timer.visible else 0,
             timer.display_preset.value,
             1 if timer.gm_only else 0,
+            1 if timer.auto_trigger else 0,
             paused_at,
             now.isoformat(),
             now.isoformat(),
@@ -177,11 +177,17 @@ async def update_timer(
     # Handle duration_seconds: calculate new end_time
     if "duration_seconds" in update_data and update_data["duration_seconds"] is not None:
         duration_seconds = update_data.pop("duration_seconds")
-        # Calculate new end_time from now (timer will be reset to this duration)
-        new_end_time = now + timedelta(seconds=duration_seconds)
+        # Restart at this duration. A paused timer counts from its pause, so measure from there.
+        paused_at = current["paused_at"]
+        start = datetime.fromisoformat(paused_at) if paused_at else now
+        new_end_time = start + timedelta(seconds=duration_seconds)
         update_data["end_time"] = new_end_time
         # Also update stored duration_seconds for future resets
         update_data["duration_seconds"] = duration_seconds
+
+    # A new end time arms the countdown again
+    if "end_time" in update_data:
+        update_data["fired_at"] = None
 
     # Build update query
     updates = []
@@ -194,7 +200,7 @@ async def update_timer(
             value = value.value
         elif field == "direction" and value:
             value = value.value
-        elif field in ("visible", "gm_only") and value is not None:
+        elif field in ("visible", "gm_only", "auto_trigger") and value is not None:
             value = 1 if value else 0
         elif field in ("end_time", "start_time", "paused_at") and value is not None:
             if hasattr(value, 'isoformat'):
@@ -234,43 +240,7 @@ async def trigger_timer(timer_id: str, db: aiosqlite.Connection = Depends(get_db
     Manually trigger a timer early.
     Executes the linked scenario (if any) and deletes the timer.
     """
-    cursor = await db.execute("SELECT * FROM timers WHERE id = ?", (timer_id,))
-    timer = await cursor.fetchone()
-    if not timer:
-        raise HTTPException(status_code=404, detail="Timer not found")
-
-    timer_dict = dict(timer)
-    scenario_id = timer_dict.get("scenario_id")
-    result = {"triggered": True, "scenario_executed": False}
-
-    # Execute linked scenario if present
-    if scenario_id:
-        try:
-            await execute_scenario(db, scenario_id)
-            result["scenario_executed"] = True
-            result["scenario_id"] = scenario_id
-        except Exception as e:
-            result["scenario_error"] = str(e)
-
-    await emit_event(
-        db,
-        timer_dict["ship_id"],
-        "timer_expired",
-        f"Timer expired: {timer_dict['label']}",
-        severity=timer_dict.get("severity", "warning"),
-        data={
-            "timer_id": timer_id,
-            "timer_label": timer_dict["label"],
-            "triggered_manually": True,
-            "scenario_id": scenario_id,
-        },
-    )
-
-    # Delete the timer
-    await db.execute("DELETE FROM timers WHERE id = ?", (timer_id,))
-    await db.commit()
-
-    return result
+    return await timer_service.trigger_timer(db, timer_id)
 
 
 @router.post("/{timer_id}/pause", response_model=Timer)
@@ -393,7 +363,7 @@ async def reset_timer(timer_id: str, db: aiosqlite.Connection = Depends(get_db))
             # Use stored duration
             new_end_time = now + timedelta(seconds=duration_seconds)
             await db.execute(
-                "UPDATE timers SET end_time = ?, paused_at = ?, updated_at = ? WHERE id = ?",
+                "UPDATE timers SET end_time = ?, paused_at = ?, fired_at = NULL, updated_at = ? WHERE id = ?",
                 (new_end_time.isoformat(), paused_at, now.isoformat(), timer_id),
             )
         else:
@@ -408,7 +378,7 @@ async def reset_timer(timer_id: str, db: aiosqlite.Connection = Depends(get_db))
                 new_end_time = now + original_duration
 
                 await db.execute(
-                    "UPDATE timers SET end_time = ?, paused_at = ?, updated_at = ? WHERE id = ?",
+                    "UPDATE timers SET end_time = ?, paused_at = ?, fired_at = NULL, updated_at = ? WHERE id = ?",
                     (new_end_time.isoformat(), paused_at, now.isoformat(), timer_id),
                 )
             else:

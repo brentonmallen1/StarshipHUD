@@ -557,6 +557,8 @@ export interface Timer {
   visible: boolean;
   display_preset: TimerDisplayPreset;
   gm_only: boolean;
+  auto_trigger: boolean;  // false: the scenario waits for the GM at zero
+  fired_at?: string;  // ISO timestamp once the countdown has gone off
   paused_at?: string;  // ISO timestamp if paused
   created_at: string;
   updated_at: string;
@@ -574,6 +576,7 @@ export interface TimerCreate {
   visible?: boolean;
   display_preset?: TimerDisplayPreset;
   gm_only?: boolean;
+  auto_trigger?: boolean;
 }
 
 export interface TimerUpdate {
@@ -583,10 +586,11 @@ export interface TimerUpdate {
   start_time?: string;
   duration_seconds?: number;
   severity?: EventSeverity;
-  scenario_id?: string;
+  scenario_id?: string | null;  // null removes the scenario
   visible?: boolean;
   display_preset?: TimerDisplayPreset;
   gm_only?: boolean;
+  auto_trigger?: boolean;
   paused_at?: string;
 }
 

@@ -647,6 +647,27 @@ def _plan_asset(name: str) -> tuple[str, Path]:
     return f"/uploads/{relative_path}", dest
 
 
+def _rebase_deadlines(data: dict[str, list[dict]], export_date: str | None) -> None:
+    """
+    Keep the time that was left on running timers and tasks when the ship was exported.
+
+    Their stored end times are absolute, so in an older export they have all passed and
+    would go off the moment the ship arrives. Timers come in paused for the GM to start.
+    """
+    now = datetime.now(UTC)
+    exported = datetime.fromisoformat(export_date) if export_date else now
+    for timer in data.get("timers", []):
+        if not timer.get("paused_at") and not timer.get("fired_at"):
+            timer["paused_at"] = exported.isoformat()
+    for task in data.get("tasks", []):
+        if task.get("expires_at") and task.get("status") in ("pending", "active"):
+            expires_at = datetime.fromisoformat(task["expires_at"])
+            if expires_at <= exported:
+                task["status"] = "expired"
+            else:
+                task["expires_at"] = (expires_at + (now - exported)).isoformat()
+
+
 async def import_ship_from_zip(
     db: aiosqlite.Connection,
     zip_bytes: bytes,
@@ -721,6 +742,7 @@ async def import_ship_from_zip(
         try:
             remapped_data, id_mappings = remap_ids(data, new_ship_id)
             remapped_data = remap_widget_ids(remapped_data, id_mappings)
+            _rebase_deadlines(remapped_data, manifest.get("export_date"))
 
             if "ships" in remapped_data and remapped_data["ships"]:
                 remapped_data["ships"][0]["name"] = ship_name

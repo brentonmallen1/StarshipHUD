@@ -69,7 +69,8 @@ function TimerRow({ timer }: TimerRowProps) {
   const isPaused = !!timer.paused_at && hasTimerRun(timer);
 
   const handlePauseResume = () => {
-    if (isPaused) {
+    // A new or reset timer is paused at its start, so check paused_at, not the "Paused" styling
+    if (timer.paused_at) {
       resumeTimer.mutate(timer.id);
     } else {
       pauseTimer.mutate(timer.id);
@@ -92,17 +93,17 @@ function TimerRow({ timer }: TimerRowProps) {
         <button
           className="gm-timer-btn"
           onClick={handlePauseResume}
-          title={isPaused ? 'Resume' : 'Pause'}
+          title={timer.paused_at ? 'Resume' : 'Pause'}
           disabled={isExpired}
         >
-          {isPaused ? '▶' : '⏸'}
+          {timer.paused_at ? '▶' : '⏸'}
         </button>
         {isCountdown && (
           <button
             className="gm-timer-btn trigger"
             onClick={handleTrigger}
             title="Trigger Now"
-            disabled={isExpired}
+            disabled={!!timer.fired_at || triggerTimer.isPending}
           >
             ⚡
           </button>
@@ -125,6 +126,8 @@ export function GmTimerFloating() {
     if (timer.direction === 'countup') return true;
     if (!timer.end_time) return false;
     if (timer.paused_at) return true;
+    // At zero, keep a timer whose scenario still waits for the GM
+    if (timer.scenario_id && !timer.fired_at) return true;
     return new Date(timer.end_time).getTime() > Date.now();
   });
 

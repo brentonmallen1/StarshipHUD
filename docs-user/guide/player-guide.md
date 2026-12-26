@@ -108,7 +108,7 @@ When a task appears in your queue:
 2. **Do the work** — This is the roleplay part; describe what your character does
 3. **Complete it** — Click to mark the task done
 
-Some tasks have timers. If you don't complete them in time, they expire—usually with consequences.
+Some tasks have timers. If you don't complete them in time, they expire—usually with consequences. This happens at zero, even if nobody is looking at the task.
 
 ### Using Interactive Widgets
 

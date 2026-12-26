@@ -586,3 +586,11 @@ button:focus-visible,
   height: 1px;
   overflow: hidden;
 }
+
+/* A form inside a height-limited modal must shrink with it, so the body scrolls
+   and the footer buttons stay on screen */
+.modal-content > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}

@@ -1,6 +1,7 @@
 """Tests for the Timers API (countdown/countup displays)."""
 
-from datetime import datetime, timedelta, UTC
+import asyncio
+from datetime import UTC, datetime, timedelta
 
 
 async def create_timer(client, ship_id, label="Test Timer", duration_seconds=60, **kwargs):
@@ -170,6 +171,36 @@ class TestTimerTrigger:
         assert len(events) >= 1
         assert events[0]["type"] == "timer_expired"
         assert "Event Timer" in events[0]["message"]
+
+    async def test_double_click_fires_once(self, concurrent_client):
+        client = concurrent_client
+        ship = (await client.post("/api/ships", json={"name": "Race", "seed_type": "blank"})).json()
+        timer = await create_timer(client, ship["id"], "Twice")
+        url = f"/api/timers/{timer['id']}/trigger"
+
+        first, second = await asyncio.gather(client.post(url), client.post(url))
+
+        assert sorted([first.status_code, second.status_code]) == [200, 404]
+        events = (await client.get(f"/api/events?ship_id={ship['id']}")).json()
+        assert len([e for e in events if e["type"] == "timer_expired"]) == 1
+
+    async def test_cannot_trigger_a_timer_that_already_went_off(self, client, db, ship):
+        timer = await create_timer(client, ship["id"], "Done")
+        await db.execute("UPDATE timers SET fired_at = ?", (datetime.now(UTC).isoformat(),))
+        await db.commit()
+
+        assert (await client.post(f"/api/timers/{timer['id']}/trigger")).status_code == 409
+
+    async def test_new_duration_on_a_paused_timer_is_exact(self, client, db, ship):
+        """Time spent paused must not be added to the new duration."""
+        timer = await create_timer(client, ship["id"], "Paused")
+        await db.execute("UPDATE timers SET paused_at = ?", ((datetime.now(UTC) - timedelta(hours=1)).isoformat(),))
+        await db.commit()
+
+        edited = (await client.patch(f"/api/timers/{timer['id']}", json={"duration_seconds": 90})).json()
+
+        left = datetime.fromisoformat(edited["end_time"]) - datetime.fromisoformat(edited["paused_at"])
+        assert left == timedelta(seconds=90)
 
 
 class TestCountupTimers:

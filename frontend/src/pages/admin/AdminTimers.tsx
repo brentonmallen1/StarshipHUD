@@ -290,17 +290,19 @@ export function AdminTimers() {
                                 Pause
                               </button>
                             )}
-                            {timer.scenario_id && (
-                              <button
-                                className="btn btn-small btn-warning"
-                                onClick={() => handleTrigger(timer.id)}
-                                disabled={triggerTimer.isPending}
-                                title="Trigger now (execute scenario)"
-                              >
-                                Trigger
-                              </button>
-                            )}
                           </>
+                        )}
+
+                        {/* Until it has gone off, including at zero when it waits for the GM */}
+                        {timer.scenario_id && !timer.fired_at && (
+                          <button
+                            className="btn btn-small btn-warning"
+                            onClick={() => handleTrigger(timer.id)}
+                            disabled={triggerTimer.isPending}
+                            title="Trigger now (execute scenario)"
+                          >
+                            Trigger
+                          </button>
                         )}
 
                         {/* Reset - always available */}

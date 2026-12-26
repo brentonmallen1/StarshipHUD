@@ -619,6 +619,18 @@
 
 /* ─── Modal: Direction Toggle ─────────────────────────────────────── */
 
+.timer-auto-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  cursor: pointer;
+}
+
+.timer-auto-trigger input {
+  accent-color: var(--color-accent-cyan);
+}
+
 .timer-direction-toggle {
   display: flex;
   gap: 0;

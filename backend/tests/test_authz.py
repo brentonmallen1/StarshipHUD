@@ -516,3 +516,16 @@ async def test_player_sees_anomalies_without_their_identity(world):
 
     gm_objects = (await w["gm"].get(f"/api/sector-maps/{w['map']['id']}/objects")).json()
     assert next(o for o in gm_objects if o["id"] == anomaly["id"])["label"] == "Derelict dreadnought"
+
+
+async def test_claim_records_who_claimed(world, authz_db):
+    """The claimant comes from the login, not from what the browser sends."""
+    url = "/api/tasks/{}/claim?claimed_by=Somebody"
+    first = await world["player"].post(url.format(world["task"]["id"]))
+    assert first.json()["claimed_by"] == "Player"
+
+    await authz_db.execute("UPDATE crew SET user_id = (SELECT id FROM users WHERE username = 'player')")
+    await authz_db.commit()
+    await world["gm"].patch(f"/api/tasks/{world['hidden_task']['id']}", json={"visible": True})
+    second = await world["player"].post(url.format(world["hidden_task"]["id"]))
+    assert second.json()["claimed_by"] == "Ensign Kim"

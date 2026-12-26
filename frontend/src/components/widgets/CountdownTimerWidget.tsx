@@ -309,7 +309,7 @@ function SingleTimer({ timer, compact = false, showLabel = true, canEditData, on
               className="timer-inline-btn timer-inline-btn--trigger"
               onClick={handleTrigger}
               title="Trigger Now"
-              disabled={isExpired}
+              disabled={!!timer.fired_at || triggerTimer.isPending}
             >
               ⚡
             </button>
