@@ -57,7 +57,7 @@ CI (`.gitea/workflows/ci.yml`) runs all of the above; pytest enforces 80% covera
 - **Widget registry pattern** — a widget is one registry entry (`widgetRegistry.ts`): renderer, optional config editor, defaults and binding kind. The config modal is a generic shell; never add widget-specific branches to it
 - **Panel visibility** — `role_visibility: Role[]` field filters panels: `"player"` for player views, `"gm"` for GM dashboards. Enforced server-side
 - **Authorization is server-side** — every domain router goes through `authorize_request` (`services/authz.py`): per-ship effective role, GM-only mutations except an explicit player allowlist (`PLAYER_RULES`, field-level), and visibility filters forced for players. A new player-facing action must be added to that allowlist; never rely on hiding a button. With `AUTH_ENABLED=false` every caller is admin (trusted-table mode)
-- **Live updates** — successful API mutations bump an in-process counter streamed over SSE (`/api/live/{ship_id}`); the frontend invalidates queries on change and polls only as a fallback (`livePoll()`). Assumes one uvicorn worker
+- **Live updates** — successful API mutations bump an in-process counter streamed over SSE (`/api/live/{ship_id}`); the frontend invalidates queries on change and polls only as a fallback (`livePoll()`). `useLiveUpdates` reopens a dead stream; the ship query in `ShipLayout` is the heartbeat that shows `SignalLost`. Assumes one uvicorn worker
 - **Events as backbone** — state changes emit events via `services/events.emit_event` for log/timeline widgets, alerts, GM auditability. GM-authoring events use `transmitted=False`; players only ever see transmitted events
 - Use existing libraries when sensible; don't reinvent the wheel
 

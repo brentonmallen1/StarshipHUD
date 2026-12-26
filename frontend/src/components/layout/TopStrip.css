@@ -24,6 +24,8 @@
 }
 
 .top-strip__side--end {
+  align-items: center;
+  gap: 12px;
   justify-content: flex-end;
 }
 

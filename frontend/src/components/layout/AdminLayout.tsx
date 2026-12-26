@@ -3,6 +3,7 @@ import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useShipContext } from '../../contexts/ShipContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { ErrorBoundary } from '../ErrorBoundary';
+import { SignalLost } from '../SignalLost';
 import { SoundControl } from '../SoundControl';
 import { GmTimerFloating } from '../admin/GmTimerFloating';
 import './Layout.css';
@@ -171,6 +172,7 @@ export function AdminLayout() {
           </NavLink>
         </nav>
         
+        <SignalLost />
         <SoundControl />
 
         {/* User info and logout */}

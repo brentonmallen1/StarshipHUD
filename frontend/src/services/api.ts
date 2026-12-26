@@ -186,7 +186,7 @@ export const themeApi = {
 // Ships
 export const shipsApi = {
   list: () => request<Ship[]>('/ships'),
-  get: (id: string) => request<Ship>(`/ships/${id}`),
+  get: (id: string, signal?: AbortSignal) => request<Ship>(`/ships/${id}`, { signal }),
   create: (data: ShipCreate) =>
     request<Ship>('/ships', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: ShipUpdate) =>
