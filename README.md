@@ -161,6 +161,7 @@ SECRET_KEY=a-long-random-string   # or leave empty to have one generated in the 
 
 On first start an `admin` user is created and its temporary password is printed in the logs
 (`docker compose logs`). Change it at first login, then add players under **Config › Users**.
+Ten wrong passwords for one account make it wait five minutes.
 
 | Variable | Default | What it does |
 |----------|---------|--------------|

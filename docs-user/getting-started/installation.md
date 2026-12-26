@@ -71,22 +71,18 @@ Create a `.env` file (copy from `.env.example`) to customize:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DOCKER_FRONTEND_PORT` | Port to access the HUD | `7891` |
-| `DOCKER_API_PORT` | Port for the API (external mapping) | `8000` |
+| `DOCKER_PORT` | Port for the HUD | `7891` |
+| `DATA_DIR` | Folder for the database and uploads | `./data` |
 | `AUTH_ENABLED` | Require login to access the app | `false` |
-| `SECRET_KEY` | Secret for session signing (required if auth enabled) | random |
+| `SECRET_KEY` | Signs sessions; at least 32 characters if you set it | generated |
+| `SESSION_COOKIE_SECURE` | Set to `true` when the HUD is served over HTTPS | `false` |
 | `ADMIN_USERNAME` | Initial admin username | `admin` |
 | `ADMIN_PASSWORD` | Initial admin password (random if not set) | printed to console |
 
 ### Persistent Storage
 
-Data is stored in a Docker volume called `starship-hud-data`. This persists across container restarts and rebuilds.
-
-To see where your data is stored:
-
-```bash
-docker volume inspect starship-hud-data
-```
+The database (`starship.db`) and uploaded media (`uploads/`) live in the folder that `DATA_DIR`
+names, `./data` unless you change it. They persist across restarts and rebuilds.
 
 ## Stopping and Starting
 
@@ -99,10 +95,6 @@ docker compose up -d
 
 # View logs if something seems wrong
 docker compose logs -f
-
-# View logs for a specific container
-docker compose logs -f frontend
-docker compose logs -f backend
 ```
 
 ## Updating
@@ -121,15 +113,17 @@ step fails, the app undoes it and does not start; the log says which step failed
 
 ## Backup
 
-The database is a SQLite file stored in the Docker volume. To backup:
+Copy the whole data folder: the database alone leaves out uploaded images and sounds. Stop the
+app first, so the copy is complete.
 
 ```bash
-# Find the volume location
-docker volume inspect starship-hud-data
-
-# Copy the database file
-cp /var/lib/docker/volumes/starship-hud-data/_data/starship.db ~/backups/starship-$(date +%Y%m%d).db
+docker compose down
+cp -r ./data ~/starship-hud-backup-$(date +%Y%m%d)
+docker compose up -d
 ```
+
+If you set `DATA_DIR`, copy that folder instead of `./data`. To restore, stop the app and put the
+copy back in its place.
 
 ## Reverse Proxy (Optional)
 
@@ -140,16 +134,19 @@ If using Nginx Proxy Manager or similar:
     - Domain: `hud.yourdomain.com`
     - Forward Hostname: `localhost` (or server IP)
     - Forward Port: `7891`
-    - Enable Websockets (for future real-time updates)
+3. If you use HTTPS, set `SESSION_COOKIE_SECURE=true`
+
+The proxy must pass the original host name on, in `Host` or `X-Forwarded-Host`. Otherwise the app
+refuses changes with "Changes from … are not allowed", because it cannot tell its own pages from
+another site's. Most proxies do this by default.
 
 ## Changing Ports
 
-To run on different ports, create a `.env` file:
+To run on a different port, create a `.env` file:
 
 ```bash
 # .env
-DOCKER_FRONTEND_PORT=8080
-DOCKER_API_PORT=8001
+DOCKER_PORT=8080
 ```
 
 Then restart:
