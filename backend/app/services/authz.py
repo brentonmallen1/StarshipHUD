@@ -294,9 +294,8 @@ def _body_fields(request: Request, body: dict | None) -> dict:
     """Body keys the endpoint's model actually accepts (others are ignored by the API)."""
     if not body:
         return {}
-    route = request.scope.get("route")
-    body_field = getattr(route, "body_field", None)
-    model_fields = getattr(getattr(body_field, "type_", None), "model_fields", None)
+    body_field = request.scope["route"].body_field
+    model_fields = getattr(body_field.field_info.annotation, "model_fields", None) if body_field else None
     if model_fields is None:
         return dict(body)
     return {k: v for k, v in body.items() if k in model_fields}
@@ -456,6 +455,21 @@ GM_ONLY_READS: set[str] = {
 # ---------------------------------------------------------------------------
 
 
+def _full_route_path(request: Request) -> str:
+    """The matched route with its /api prefix, e.g. /api/tasks/{task_id}.
+
+    The rules below are keyed by this. Newer FastAPI versions report only the router's
+    own part, so the prefix is taken from the request. A mismatch stops the request:
+    looking up the wrong path would skip the visibility checks.
+    """
+    route = request.scope["route"]
+    own_part = route.path_format.format(**request.path_params)
+    requested = request.scope["path"]
+    if not requested.endswith(own_part):
+        raise RuntimeError(f"Route {route.path_format} does not match the request")
+    return requested.removesuffix(own_part) + route.path_format
+
+
 async def authorize_request(
     request: Request,
     user: Annotated[dict, Depends(get_current_user)],
@@ -467,8 +481,8 @@ async def authorize_request(
         request.state.authz = authz
         return authz
 
-    route = request.scope.get("route")
-    path = getattr(route, "path", request.url.path)
+    route = request.scope["route"]
+    path = _full_route_path(request)
     parts = path.split("/")
     segment = parts[2] if len(parts) > 2 else ""
     method = request.method
@@ -488,7 +502,7 @@ async def authorize_request(
 
     if not ship_ids:
         # A player listing without naming a ship would see every ship's data.
-        declared = {p.name for p in getattr(route, "dependant", None).query_params} if route else set()
+        declared = {p.name for p in route.dependant.query_params}
         if declared & _ship_scoping_params(segment):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "ship_id is required")
 

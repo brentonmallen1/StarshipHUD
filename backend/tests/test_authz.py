@@ -7,7 +7,6 @@ import re
 
 import aiosqlite
 import pytest
-from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
 from nanoid import generate as nanoid
 
@@ -21,9 +20,9 @@ PUBLIC_ROUTES = {
     ("POST", "/api/auth/login"),
     ("GET", "/api/auth/status"),
     ("GET", "/api/health"),
-    ("GET", "/api/theme/"),
-    ("POST", "/api/theme/"),
-    ("DELETE", "/api/theme/"),
+    ("GET", "/api/theme"),
+    ("POST", "/api/theme"),
+    ("DELETE", "/api/theme"),
 }
 
 
@@ -188,16 +187,16 @@ async def world(anon, authz_db):
 
 async def test_every_api_route_requires_auth(anon):
     checked = 0
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api"):
+    for route, methods in app.openapi()["paths"].items():
+        if not route.startswith("/api"):
             continue
-        for method in route.methods - {"HEAD"}:
-            if (method, route.path) in PUBLIC_ROUTES:
+        for method in map(str.upper, methods):
+            if (method, route) in PUBLIC_ROUTES:
                 continue
-            path = re.sub(r"\{[^}]+\}", "x", route.path)
+            path = re.sub(r"\{[^}]+\}", "x", route)
             kwargs = {"json": {}} if method in ("POST", "PATCH", "PUT") else {}
             resp = await anon.request(method, path, **kwargs)
-            assert resp.status_code == 401, f"{method} {route.path} -> {resp.status_code}"
+            assert resp.status_code == 401, f"{method} {route} -> {resp.status_code}"
             checked += 1
     assert checked > 150
 
@@ -205,7 +204,7 @@ async def test_every_api_route_requires_auth(anon):
 async def test_public_routes_stay_public(anon):
     assert (await anon.get("/api/health")).status_code == 200
     assert (await anon.get("/api/auth/status")).status_code == 200
-    assert (await anon.get("/api/theme/")).status_code == 200
+    assert (await anon.get("/api/theme")).status_code == 200
 
 
 async def test_session_router_removed(anon):

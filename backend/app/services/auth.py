@@ -12,8 +12,8 @@ from pathlib import Path
 from typing import Annotated
 
 import aiosqlite
-from fastapi import Cookie, Depends, HTTPException, status
-from jose import JWTError, jwt
+import jwt
+from fastapi import Cookie, Depends, HTTPException, Request, status
 from nanoid import generate as nanoid
 from passlib.context import CryptContext
 
@@ -135,7 +135,7 @@ def decode_session_token(token: str) -> dict | None:
     try:
         payload = jwt.decode(token, get_secret_key(), algorithms=[JWT_ALGORITHM])
         return payload
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
 
@@ -275,6 +275,7 @@ async def get_current_user_optional(
 
 
 async def get_current_user(
+    request: Request,
     user: Annotated[dict | None, Depends(get_current_user_optional)],
 ) -> dict:
     """Get current user, raising 401 if not authenticated.
@@ -295,6 +296,13 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated",
+        )
+    # A temporary password was read by whoever created it. Until it is replaced, the
+    # session can do nothing except replace it (the /auth routes).
+    if user["must_change_password"] and not request.url.path.startswith("/api/auth/"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Choose a new password before continuing",
         )
     return user
 

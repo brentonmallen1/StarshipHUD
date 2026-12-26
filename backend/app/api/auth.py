@@ -3,10 +3,11 @@ Authentication API endpoints.
 """
 
 from datetime import UTC, datetime
+from functools import cache
 from typing import Annotated
 
 import aiosqlite
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
 from app.config import settings
@@ -27,13 +28,21 @@ from app.services.auth import (
     invalidate_session,
     verify_password,
 )
+from app.services.login_limit import login_limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+@cache
+def _unknown_user_hash() -> str:
+    """Checked when the username is unknown, so the reply takes as long as for a real one."""
+    return hash_password("no such user")
+
+
 @router.post("/login", response_model=LoginResponse)
 async def login(
-    request: LoginRequest,
+    credentials: LoginRequest,
+    request: Request,
     response: Response,
     db: aiosqlite.Connection = Depends(get_db),
 ):
@@ -44,6 +53,16 @@ async def login(
             detail="Authentication is not enabled",
         )
 
+    # nginx sets X-Real-IP; without it (local development) the peer is the client
+    address = request.headers.get("x-real-ip") or (request.client.host if request.client else "")
+    wait = login_limiter.start(address, credentials.username)
+    if wait:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Too many login attempts. Try again in {-(-wait // 60)} minutes.",
+            headers={"Retry-After": str(wait)},
+        )
+
     # Find user by username
     cursor = await db.execute(
         """
@@ -51,26 +70,23 @@ async def login(
                is_active, must_change_password
         FROM users WHERE username = ?
         """,
-        (request.username,),
+        (credentials.username,),
     )
     user = await cursor.fetchone()
 
-    if not user:
+    password_hash = user["password_hash"] if user else _unknown_user_hash()
+    if not verify_password(credentials.password, password_hash) or not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
         )
+    login_limiter.succeeded(address, credentials.username)
 
+    # Only someone who knows the password learns that the account exists but is off
     if not user["is_active"]:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Account is disabled",
-        )
-
-    if not verify_password(request.password, user["password_hash"]):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid username or password",
         )
 
     # Update last login

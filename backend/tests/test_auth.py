@@ -13,6 +13,7 @@ from app.database import SCHEMA, get_db
 from app.main import app
 from app.config import settings
 from app.services.auth import hash_password
+from app.services.login_limit import MAX_PER_ACCOUNT, login_limiter
 
 
 @pytest.fixture
@@ -36,6 +37,7 @@ async def auth_client(auth_db):
     """Provide an httpx AsyncClient with auth enabled."""
     original_auth_enabled = settings.auth_enabled
     settings.auth_enabled = True
+    login_limiter.clear()
 
     async def _override_get_db():
         yield auth_db
@@ -647,7 +649,7 @@ async def test_session_requires_matching_token_hash(auth_client, auth_db, admin_
 
 async def test_signed_token_without_secret_rejected(auth_client, auth_db, admin_user):
     """Old-style tokens that only carry the session id no longer authenticate."""
-    from jose import jwt
+    import jwt
 
     from app.services.auth import JWT_ALGORITHM, create_session, get_secret_key
 
@@ -703,3 +705,60 @@ def test_short_secret_key_refused_when_auth_enabled(monkeypatch):
 
     monkeypatch.setattr(settings, "auth_enabled", False)
     auth_service.validate_secret_key()  # only enforced when auth is on
+
+
+async def test_repeated_wrong_passwords_are_refused(auth_client, admin_user):
+    """After too many guesses even the right password must wait."""
+    # Given every allowed guess was wrong
+    for _ in range(MAX_PER_ACCOUNT):
+        resp = await auth_client.post("/api/auth/login", json={"username": "admin", "password": "wrong"})
+        assert resp.status_code == 401
+    # When the right password follows
+    resp = await auth_client.post("/api/auth/login", json={"username": "admin", "password": admin_user["password"]})
+    # Then it is refused, with the time to wait
+    assert resp.status_code == 429
+    assert int(resp.headers["retry-after"]) > 0
+
+
+async def test_attempts_are_counted_per_client_behind_the_proxy(auth_client, admin_user):
+    credentials = {"username": "admin", "password": "wrong"}
+    for _ in range(MAX_PER_ACCOUNT + 1):
+        resp = await auth_client.post("/api/auth/login", json=credentials, headers={"X-Real-IP": "10.0.0.1"})
+    assert resp.status_code == 429
+    resp = await auth_client.post("/api/auth/login", json=credentials, headers={"X-Real-IP": "10.0.0.2"})
+    assert resp.status_code == 401
+
+
+async def test_disabled_account_is_only_revealed_to_its_owner(auth_client, auth_db, player_user):
+    # Given a disabled account
+    await auth_db.execute("UPDATE users SET is_active = 0 WHERE id = ?", (player_user["id"],))
+    await auth_db.commit()
+    # When someone guesses, then the answer is the same as for an unknown username
+    wrong = await auth_client.post("/api/auth/login", json={"username": "player", "password": "wrong"})
+    unknown = await auth_client.post("/api/auth/login", json={"username": "nobody", "password": "wrong"})
+    assert wrong.status_code == unknown.status_code == 401
+    assert wrong.json() == unknown.json()
+    # And the owner learns why they cannot log in
+    owner = await auth_client.post(
+        "/api/auth/login", json={"username": "player", "password": player_user["password"]}
+    )
+    assert (owner.status_code, owner.json()["detail"]) == (401, "Account is disabled")
+
+
+async def test_temporary_password_must_be_replaced_first(auth_client, auth_db, admin_user):
+    # Given an admin who logged in with a temporary password
+    await auth_db.execute("UPDATE users SET must_change_password = 1 WHERE id = ?", (admin_user["id"],))
+    await auth_db.commit()
+    credentials = {"username": "admin", "password": admin_user["password"]}
+    login = await auth_client.post("/api/auth/login", json=credentials)
+    assert login.json()["user"]["must_change_password"] is True
+    # When they use the API without replacing it, then everything is refused
+    for path in ("/api/ships", "/api/users"):
+        assert (await auth_client.get(path)).status_code == 403
+    # But they can see who they are and replace it
+    assert (await auth_client.get("/api/auth/me")).status_code == 200
+    changed = await auth_client.post("/api/auth/change-password", json={"new_password": "a-new-password"})
+    assert changed.status_code == 200
+    # And after logging in again everything works
+    await auth_client.post("/api/auth/login", json={"username": "admin", "password": "a-new-password"})
+    assert (await auth_client.get("/api/ships")).status_code == 200
