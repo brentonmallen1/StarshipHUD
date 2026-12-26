@@ -812,6 +812,8 @@ export interface WidgetRendererProps {
   isEditing: boolean;
   isSelected: boolean;
   canEditData: boolean;
+  /** The box is short enough for the compact view (`WidgetTypeDefinition.isCompact`) */
+  isCompact?: boolean;
   /**
    * Persist a runtime config change made from inside the widget. Send only the
    * keys that changed: the host merges the patch into the latest stored config.
@@ -856,6 +858,11 @@ export interface WidgetTypeDefinition {
    * is optional (e.g. only used to dim by status); 'none' (default) — no picker.
    */
   binding?: WidgetBindingKind;
+  /**
+   * Whether this instance shows its compact view, decided by its height in grid
+   * rows. Kept here so the panel editor previews exactly what players will see.
+   */
+  isCompact?: (instance: WidgetInstance) => boolean;
 }
 
 export type WidgetBindingKind = 'none' | 'system' | 'optional-system';

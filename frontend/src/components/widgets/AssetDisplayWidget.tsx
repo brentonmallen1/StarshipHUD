@@ -8,9 +8,6 @@ import { WeaponDetails } from './WeaponDetails';
 import type { WidgetRendererProps, Asset, ThreatLevel } from '../../types';
 import './AssetDisplayWidget.css';
 
-// Tallest box, in grid rows, that shows the compact view: the full view needs more height
-const COMPACT_MAX_ROWS = 7;
-
 const THREAT_LEVEL_COLORS: Record<ThreatLevel, string> = {
   hostile: 'var(--color-critical)',
   suspicious: 'var(--color-compromised)',
@@ -19,7 +16,7 @@ const THREAT_LEVEL_COLORS: Record<ThreatLevel, string> = {
   friendly: 'var(--color-optimal)',
 };
 
-export function AssetDisplayWidget({ instance, systemStates, isEditing, canEditData }: WidgetRendererProps) {
+export function AssetDisplayWidget({ instance, systemStates, isEditing, canEditData, isCompact }: WidgetRendererProps) {
   const weapon = useWeapon(instance, canEditData);
   const {
     assetId, boundAsset, title, assetTypeLabel, ownStatus, status, limitingParent,
@@ -52,7 +49,8 @@ export function AssetDisplayWidget({ instance, systemStates, isEditing, canEditD
     return isLaunchable ? 'LAUNCH' : 'FIRE';
   };
 
-  if (isEditing) {
+  // A linked compact widget previews itself; an unlinked one must say so, not show made-up values
+  if (isEditing && !(isCompact && assetId)) {
     return (
       <div className="asset-display-widget editing">
         <div className="hud-header asset-header">
@@ -101,7 +99,7 @@ export function AssetDisplayWidget({ instance, systemStates, isEditing, canEditD
     />
   );
 
-  if (instance.height <= COMPACT_MAX_ROWS) {
+  if (isCompact) {
     return (
       <>
         <WeaponCompact weapon={weapon} onExpand={() => setIsExpanded(true)} />

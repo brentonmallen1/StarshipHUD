@@ -22,12 +22,9 @@ import { AssetList } from './AssetList';
 import { WidgetDialog } from './WidgetDialog';
 import './DataTableWidget.css';
 
-// Tallest box, in grid rows, that shows assets as a short list instead of a scrolling table
-const COMPACT_MAX_ROWS = 5;
-
 type TableRow = Asset | Cargo | Contact;
 
-export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRendererProps) {
+export function DataTableWidget({ instance, isEditing, canEditData, isCompact }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const config = getConfig<DataTableConfig>(instance.config);
   const dataSource = config.dataSource || DATA_TABLE_DEFAULTS.dataSource;
@@ -222,7 +219,7 @@ export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRend
     return String(value);
   };
 
-  if (isEditing) {
+  if (isEditing && !isCompact) {
     return (
       <div className="data-table-widget editing">
         <div className="hud-header data-table-header">
@@ -308,7 +305,7 @@ export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRend
     </div>
   );
 
-  if (dataSource === 'assets' && instance.height <= COMPACT_MAX_ROWS) {
+  if (isCompact) {
     return (
       <>
         <AssetList assets={data as Asset[]} onExpand={() => setIsExpanded(true)} />

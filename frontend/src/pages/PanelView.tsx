@@ -92,6 +92,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
     });
   }, [serverLayout, localLayout]);
 
+  const rows = useMemo(() => new Map(layout.map((item) => [item.i, item.h])), [layout]);
+
   const isDirty = isEditing && localLayout !== null && !layoutsEqual(layout, serverLayout);
 
   // Refs let async saves read the latest layout instead of a stale closure
@@ -337,7 +339,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
                   }
                 >
                   <WidgetRenderer
-                    instance={widget}
+                    // Unsaved resizes too, so a widget turns compact as soon as it is let go
+                    instance={{ ...widget, height: rows.get(widget.id) ?? widget.height }}
                     systemStates={systemStates}
                     isEditing={isEditing}
                     isSelected={false}

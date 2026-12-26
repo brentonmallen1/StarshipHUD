@@ -78,3 +78,42 @@ test('the short asset list shows every asset and expands to the full table', asy
   for (const asset of assets) await expect(dialog.getByRole('cell', { name: asset.name, exact: true })).toBeVisible();
   await request.patch(`/api/assets/${probe.id}`, { data: { status: 'operational' } });
 });
+
+test('the panel editor previews the compact view, and its controls do nothing', async ({ page, request }) => {
+  const { shipId, lance } = await setUp(page, request);
+  await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'gm'));
+  await request.patch(`/api/assets/${lance.id}`, { data: { is_armed: false } });
+  await page.goto(`/${shipId}/admin/panel/tactical`);
+  const box = page.locator('.react-grid-item', { hasText: lance.name }).first();
+  const compact = box.locator('.weapon-compact');
+  await expect(compact).toBeVisible();
+  await expect(box).toContainText('Asset Display · compact');
+
+  // Real clicks at the control's position, as a GM arranging widgets would make
+  const armed = (await compact.getByText('ARMED', { exact: true }).boundingBox())!;
+  await page.mouse.click(armed.x + armed.width / 2, armed.y + armed.height / 2);
+  await page.waitForTimeout(500);
+  expect((await (await request.get(`/api/assets/${lance.id}`)).json()).is_armed).toBe(false);
+
+  // A widget the GM has not linked yet must not pass for a working weapon
+  const panels: { id: string; slug: string }[] = await (await request.get(`/api/panels?ship_id=${shipId}`)).json();
+  const { id } = panels.find((p) => p.slug === 'tactical')!;
+  const extra = await (
+    await request.post(`/api/panels/${id}/widgets`, {
+      data: { panel_id: id, widget_type: 'asset_display', x: 0, y: 21, width: 12, height: 6, config: {} },
+    })
+  ).json();
+  await expect(page.getByText('Static config (no binding)')).toBeVisible();
+  await expect(page.locator('.weapon-compact')).toHaveCount(4);
+  await request.delete(`/api/panels/widgets/${extra.id}`);
+
+  // Growing the box past the compact height switches the preview before anything is saved
+  await page.route('**/layout', (route) => route.abort());
+  await box.hover();
+  const handle = (await box.locator('.react-resizable-handle-s').boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + 100, { steps: 5 });
+  await page.mouse.up();
+  await expect(compact).toHaveCount(0);
+});

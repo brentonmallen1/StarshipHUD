@@ -7,9 +7,6 @@ import { getStatusShape, statusCssColor } from '../../utils/status';
 import { HEALTH_BAR_DEFAULTS } from '../../types';
 import { StatusLabel } from './StatusLabel';
 
-// Tallest box, in grid rows, that shows the compact gauge: a bar needs one row more
-const COMPACT_MAX_ROWS = 3;
-
 /**
  * Format value display based on whether system uses discrete thresholds
  * Discrete systems show "4/6", percentage-based show "67%"
@@ -73,7 +70,7 @@ function SegmentedBar({
   );
 }
 
-export function HealthBarWidget({ instance, systemStates, isEditing, canEditData }: WidgetRendererProps) {
+export function HealthBarWidget({ instance, systemStates, isEditing, canEditData, isCompact }: WidgetRendererProps) {
   const config = getConfig<HealthBarConfig>(instance.config);
   const { systemId, system, status } = useBoundSystem(instance, systemStates);
 
@@ -116,7 +113,8 @@ export function HealthBarWidget({ instance, systemStates, isEditing, canEditData
     }
   };
 
-  if (isEditing) {
+  // A linked compact widget previews itself; an unlinked one must say so, not show made-up values
+  if (isEditing && !(isCompact && systemId)) {
     return (
       <div className={`health-bar-widget${isVertical ? ' vertical' : ''} editing status-${status}`}>
         <span className="hud-title health-bar-title">{title}</span>
@@ -188,7 +186,7 @@ export function HealthBarWidget({ instance, systemStates, isEditing, canEditData
     );
   }
 
-  if (instance.height <= COMPACT_MAX_ROWS) {
+  if (isCompact) {
     return (
       <div className={`gauge-compact status-${status}`}>
         <div className="gauge-compact__identity">

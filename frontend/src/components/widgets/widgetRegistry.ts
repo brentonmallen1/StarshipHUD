@@ -246,6 +246,8 @@ export const WIDGET_TYPES: Record<string, WidgetTypeDefinition> = {
     minHeight: 2,
     defaultWidth: 8,
     defaultHeight: 6,
+    // A bar needs a fourth row
+    isCompact: ({ height, config }) => height <= 3 && config?.orientation !== 'vertical',
     Renderer: HealthBarWidget,
     ConfigEditor: lazyEditor('HealthBarConfigEditor'),
     defaultConfig: HEALTH_BAR_DEFAULTS,
@@ -339,6 +341,7 @@ export const WIDGET_TYPES: Record<string, WidgetTypeDefinition> = {
     minHeight: 4,
     defaultWidth: 6,
     defaultHeight: 12,
+    isCompact: ({ height }) => height <= 7,
     Renderer: AssetDisplayWidget,
     ConfigEditor: lazyEditor('AssetDisplayConfigEditor'),
   },
@@ -366,6 +369,9 @@ export const WIDGET_TYPES: Record<string, WidgetTypeDefinition> = {
     minHeight: 2,
     defaultWidth: 12,
     defaultHeight: 24,
+    // Only assets have a short list; a table needs a sixth row to be useful
+    isCompact: ({ height, config }) =>
+      height <= 5 && (config?.dataSource ?? DATA_TABLE_DEFAULTS.dataSource) === 'assets',
     Renderer: DataTableWidget,
     ConfigEditor: lazyEditor('DataTableConfigEditor'),
     defaultConfig: DATA_TABLE_DEFAULTS,

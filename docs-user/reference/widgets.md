@@ -442,6 +442,10 @@ One-click scenario execution panel for prepared scenarios.
 
 Panels use a **24-column grid** with **17px row height** and a 16px gap, so each extra row adds 33px. Widget sizes are specified in grid units.
 
+### Compact Widgets
+
+Short Health Bar, Asset Display, and asset Data Table widgets show a compact view. The panel editor previews it and adds "compact" to the widget's type label. Make the widget taller to get the full view back. Controls in the preview do nothing.
+
 ### Example Sizes
 
 | Description | Width x Height | Pixels (approx, 1200px wide panel) |

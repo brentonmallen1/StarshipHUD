@@ -9,6 +9,8 @@ import './AssetList.css';
 const PADDING_Y = 12;
 const MIN_ROW_HEIGHT = 28;
 const TWO_COLUMN_WIDTH = 1000;
+// Below this the expand button no longer fits under the title
+const STACKED_HEADER_HEIGHT = 90;
 
 const assetStatus = (asset: Asset) => asset.effective_status ?? asset.status;
 
@@ -28,7 +30,7 @@ export function AssetList({ assets, onExpand }: { assets: Asset[]; onExpand: () 
   const hidden = assets.length - shown.length;
 
   return (
-    <div className="asset-list" ref={containerRef}>
+    <div className={`asset-list${height < STACKED_HEADER_HEIGHT ? ' asset-list--short' : ''}`} ref={containerRef}>
       <header className="asset-list__header">
         <h3 className="asset-list__title">Assets</h3>
         <ExpandButton onClick={onExpand} label="Expand assets" text={hidden > 0 ? `+${hidden} more` : undefined} />

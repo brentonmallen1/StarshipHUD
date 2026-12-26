@@ -18,6 +18,16 @@
   gap: 10px;
 }
 
+.asset-list--short {
+  padding-block: 0;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.asset-list--short .asset-list__header {
+  flex-direction: row;
+  align-items: center;
+}
+
 .asset-list__title {
   margin: 0;
   font-size: var(--font-size-xl);
