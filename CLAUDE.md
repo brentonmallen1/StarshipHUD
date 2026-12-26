@@ -26,7 +26,7 @@ Immersive, diegetic spaceship HUD for a tabletop campaign. The ship feels like a
 
 ```bash
 just setup              # Install all deps (backend + frontend)
-just dev                # Start backend (:8000) + frontend (:5173)
+just dev                # Start backend (:8000) + frontend (:3000)
 just backend            # Backend only
 just frontend           # Frontend only
 just db-reset           # Reset database + re-seed the demo ship
@@ -153,6 +153,7 @@ frontend/src/
 - **CSS:** one `.css` per component, BEM-like naming (`.widget-name__element--variant`), status classes (`.status-optimal`), animation classes (`.pulse-critical`, `.flicker-degraded`, `.glitch`)
 - **Design tokens** in `styles/index.css`: `--color-*`, `--space-*`, `--font-*`, `--glow-*`
 - **Ship themes:** the GM picks a preset per ship (`ships.theme_preset`); `styles/themes.css` re-points the tokens under `html[data-theme]`. Structural theme rules target only the `hud-*` role classes, never a widget's own class names. Use tokens for every colour, font and radius (never hex literals) so widgets follow the theme; status colours are never themed
+- **Ship condition:** `PlayerLayout` carries `.posture-{condition}`; `ConditionBand.css` re-points neutral and accent tokens for the whole console and adds the band and edge light. Status colours never change with condition. Labels live in `utils/posture.ts`
 - **No colour literals outside token files:** colours are defined only in `styles/index.css` / `styles/themes.css`. Elsewhere use `var(--token)` and `color-mix(in srgb, var(--token) N%, transparent)` for transparency (`--color-shadow` / `--color-highlight` for neutral scrims and sheens, `--color-accent-*` for decorative colour). Canvas and SVG attributes use `tokenColor(token, alpha)` from `utils/color.ts`. `npm run lint` fails on hex/rgb/named colours in CSS. Only GM-picked colours stored as data (cargo, waypoints, markers) stay hex
 - **Panel CRUD** uses `panelsApi` directly (no mutation hooks in `useMutations.ts` for panels)
 

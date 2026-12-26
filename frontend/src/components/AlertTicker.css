@@ -2,7 +2,7 @@
 
 .alert-ticker {
   position: fixed;
-  top: 0;
+  top: var(--condition-band-height, 0px);
   left: 30px;
   right: 30px;
   z-index: 100;

@@ -270,16 +270,6 @@ body {
   }
 }
 
-/* Posture-based theme overrides */
-body.posture-yellow {
-  --color-border: color-mix(in srgb, var(--color-posture-yellow) 30%, transparent);
-}
-
-body.posture-red {
-  --color-border: color-mix(in srgb, var(--color-posture-red) 30%, transparent);
-  --color-bg-primary: #0f0a0a;
-}
-
 /* Panel grid */
 .panel-grid {
   display: grid;

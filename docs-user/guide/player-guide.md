@@ -95,6 +95,7 @@ Timeline of everything that's happened. Useful for catching up or remembering wh
 Most of the time, you're observing. Watch for:
 
 - **Status changes** — Green turning amber, amber turning red
+- **The ship's condition** — Outside condition green, a band across the top names it. Condition red and general quarters light the whole console red; silent running dims it
 - **New alerts** — Something happened that needs attention
 - **Incoming transmissions** — Messages from outside the ship
 - **New contacts** — Something appeared on sensors

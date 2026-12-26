@@ -1,0 +1,129 @@
+/*
+ * Ship condition (posture) across a whole player console.
+ *
+ * PlayerLayout carries .posture-{condition}. Conditions re-point neutral and
+ * accent tokens only, so each ship theme gets its own version of the look.
+ * Status colours are never touched: they must read the same in every condition.
+ *
+ * A custom property can't be redefined from its own value on one element, so
+ * the layout saves the theme's values as --calm-* and its children mix from them.
+ */
+.player-layout {
+  --calm-bg-primary: var(--color-bg-primary);
+  --calm-bg-secondary: var(--color-bg-secondary);
+  --calm-bg-tertiary: var(--color-bg-tertiary);
+  --calm-text-primary: var(--color-text-primary);
+  --calm-accent: var(--color-accent-cyan);
+}
+
+.player-layout.posture-yellow {
+  --condition-color: var(--color-posture-yellow);
+  --condition-band-height: 30px;
+}
+
+.player-layout:is(.posture-red, .posture-general_quarters) {
+  --condition-color: var(--color-posture-red);
+  --condition-band-height: 44px;
+  background: color-mix(in srgb, var(--condition-color) 9%, transparent);
+}
+
+.player-layout.posture-silent_running {
+  --condition-color: color-mix(in srgb, var(--calm-text-primary) 68%, var(--color-shadow));
+  --condition-band-height: 30px;
+  background: color-mix(in srgb, var(--color-shadow) 55%, transparent);
+}
+
+.player-layout:is(.posture-red, .posture-general_quarters) > * {
+  --color-bg-primary: color-mix(in srgb, var(--calm-bg-primary) 93%, var(--condition-color));
+  --color-bg-secondary: color-mix(in srgb, var(--calm-bg-secondary) 90%, var(--condition-color));
+  --color-bg-tertiary: color-mix(in srgb, var(--calm-bg-tertiary) 86%, var(--condition-color));
+  --color-border: color-mix(in srgb, var(--condition-color) 55%, transparent);
+  --color-text-muted: color-mix(in srgb, var(--calm-text-primary) 66%, transparent);
+  /* Lighter than --color-critical, so a critical system still stands out */
+  --color-accent-cyan: color-mix(in srgb, var(--condition-color) 55%, var(--calm-text-primary));
+}
+
+.player-layout.posture-silent_running > * {
+  --color-bg-primary: color-mix(in srgb, var(--calm-bg-primary) 50%, var(--color-shadow));
+  --color-bg-secondary: color-mix(in srgb, var(--calm-bg-secondary) 50%, var(--color-shadow));
+  --color-bg-tertiary: color-mix(in srgb, var(--calm-bg-tertiary) 50%, var(--color-shadow));
+  --color-border: color-mix(in srgb, var(--calm-text-primary) 22%, transparent);
+  --color-text-primary: color-mix(in srgb, var(--calm-text-primary) 78%, var(--color-shadow));
+  --color-accent-cyan: color-mix(in srgb, var(--calm-accent) 60%, var(--color-shadow));
+}
+
+/* Edge lighting, under the alert ticker and timers */
+.player-layout:is(.posture-yellow, .posture-red, .posture-general_quarters)::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px var(--condition-color);
+}
+
+.player-layout:is(.posture-red, .posture-general_quarters)::after {
+  box-shadow:
+    inset 0 0 0 4px var(--condition-color),
+    inset 0 0 110px color-mix(in srgb, var(--condition-color) 50%, transparent);
+  animation: condition-edge-pulse 2.4s ease-in-out infinite;
+}
+
+/* Battle stations: same light, more urgent, still far below 3 flashes a second */
+.player-layout.posture-general_quarters::after {
+  animation-duration: 1.2s;
+}
+
+@keyframes condition-edge-pulse {
+  50% { opacity: 0.4; }
+}
+
+.condition-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+  height: var(--condition-band-height);
+  padding: 0 var(--space-lg);
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--condition-color);
+  background: color-mix(in srgb, var(--condition-color) 14%, var(--color-bg-primary));
+  border-bottom: 1px solid var(--condition-color);
+  animation: condition-band-open 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.condition-band__label {
+  font-family: var(--font-display);
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.condition-band__description {
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+:is(.posture-red, .posture-general_quarters) .condition-band {
+  color: var(--color-shadow);
+  background: var(--condition-color);
+}
+
+:is(.posture-red, .posture-general_quarters) .condition-band__label {
+  font-size: 26px;
+}
+
+.posture-silent_running .condition-band {
+  background: transparent;
+}
+
+@keyframes condition-band-open {
+  from { clip-path: inset(0 50%); }
+  to { clip-path: inset(0); }
+}
+
+/* A phone has room for the condition's name only */
+@media (max-width: 600px) {
+  .condition-band__description { display: none; }
+}

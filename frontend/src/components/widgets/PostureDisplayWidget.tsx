@@ -3,48 +3,9 @@ import { usePosture } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useUpdatePosture } from '../../hooks/useMutations';
 import type { WidgetRendererProps, Posture, RulesOfEngagement } from '../../types';
+import { POSTURE_LEVELS } from '../../utils/posture';
 import { WidgetState } from './WidgetState';
 import './PostureDisplayWidget.css';
-
-interface PostureLevel {
-  level: string;
-  label: string;
-  description: string;
-  color: string;
-}
-
-const POSTURE_LEVELS: Record<string, PostureLevel> = {
-  green: {
-    level: 'GREEN',
-    label: 'Condition Green',
-    description: 'Normal operations, no immediate threats',
-    color: 'operational',
-  },
-  yellow: {
-    level: 'YELLOW',
-    label: 'Condition Yellow',
-    description: 'Elevated awareness, potential threats detected',
-    color: 'degraded',
-  },
-  red: {
-    level: 'RED',
-    label: 'Condition Red',
-    description: 'Combat imminent, weapons hot',
-    color: 'critical',
-  },
-  general_quarters: {
-    level: 'GQ',
-    label: 'General Quarters',
-    description: 'All hands to battle stations',
-    color: 'critical',
-  },
-  silent_running: {
-    level: 'SILENT',
-    label: 'Silent Running',
-    description: 'Minimize emissions, stealth operations',
-    color: 'compromised',
-  },
-};
 
 const POSTURE_ORDER: Posture[] = ['green', 'yellow', 'red', 'general_quarters', 'silent_running'];
 

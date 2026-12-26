@@ -455,27 +455,6 @@
   padding: 24px;
 }
 
-/* Posture-based layout modifications */
-.posture-yellow .player-layout {
-  border-color: var(--color-posture-yellow);
-}
-
-.posture-red .player-layout {
-  border-color: var(--color-posture-red);
-}
-
-.posture-red .player-layout::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 0%, color-mix(in srgb, var(--color-critical) 3%, transparent) 100%);
-  z-index: 1000;
-}
-
 /* Connection-loss banner shown while the ship heartbeat query is failing */
 .signal-lost-banner {
   position: fixed;
