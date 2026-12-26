@@ -125,7 +125,7 @@
 .timer-expired-indicator {
   background: var(--color-critical);
   color: var(--color-bg-primary);
-  animation: blink 1s infinite;
+  animation: countdown-blink 1s infinite;
 }
 
 /* Progress bar */
@@ -208,7 +208,7 @@
 
 /* Pulsing animation for urgency */
 .countdown-timer.pulsing {
-  animation: timer-pulse 1s ease-in-out infinite;
+  animation: countdown-pulse 1s ease-in-out infinite;
 }
 
 .countdown-timer.pulsing.timer-critical {
@@ -223,7 +223,7 @@
   animation: digit-flash 0.5s ease-in-out infinite;
 }
 
-@keyframes timer-pulse {
+@keyframes countdown-pulse {
   0%, 100% {
     box-shadow: 0 0 5px color-mix(in srgb, var(--color-highlight) 10%, transparent);
   }
@@ -252,7 +252,7 @@
   }
 }
 
-@keyframes blink {
+@keyframes countdown-blink {
   0%, 100% {
     opacity: 1;
   }

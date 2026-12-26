@@ -162,14 +162,14 @@
 
 .status-tile.status-critical.has-count {
   background: linear-gradient(to bottom, var(--color-bg-primary), color-mix(in srgb, var(--color-critical) 8%, transparent));
-  animation: pulse-critical 2s infinite;
+  animation: status-tile-pulse 2s infinite;
 }
 
 .status-tile.status-critical .status-count {
   color: var(--color-critical);
 }
 
-@keyframes pulse-critical {
+@keyframes status-tile-pulse {
   0%, 100% {
     box-shadow: 0 0 0 transparent;
   }

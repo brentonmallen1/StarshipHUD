@@ -151,7 +151,7 @@
 /* Priority-based border colors */
 .task-item.priority-critical {
   border-left-color: var(--color-critical);
-  animation: pulse-critical 2s infinite;
+  animation: task-item-pulse 2s infinite;
 }
 
 .task-item.priority-high {
@@ -166,7 +166,7 @@
   border-left-color: var(--color-text-muted);
 }
 
-@keyframes pulse-critical {
+@keyframes task-item-pulse {
   0%, 100% {
     border-left-color: var(--color-critical);
     box-shadow: 0 0 0 transparent;

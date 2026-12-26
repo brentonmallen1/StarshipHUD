@@ -241,7 +241,7 @@
 
 .crew-row.status-critical {
   border-left-color: var(--color-critical);
-  animation: pulse-critical 2s infinite;
+  animation: crew-row-pulse 2s infinite;
 }
 
 .crew-row.status-deceased {
@@ -263,7 +263,7 @@
   background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent-pink) 5%, transparent) 0%, transparent 50%);
 }
 
-@keyframes pulse-critical {
+@keyframes crew-row-pulse {
   0%, 100% {
     box-shadow: 0 0 0 transparent;
   }
@@ -300,13 +300,13 @@
 .crew-row.status-incapacitated .status-dot { background: var(--color-compromised); }
 .crew-row.status-critical .status-dot {
   background: var(--color-critical);
-  animation: blink 1s infinite;
+  animation: crew-blink 1s infinite;
 }
 .crew-row.status-deceased .status-dot { background: var(--color-text-muted); }
 .crew-row.status-on_leave .status-dot { background: var(--color-accent-cyan); }
 .crew-row.status-missing .status-dot { background: var(--color-text-muted); }
 
-@keyframes blink {
+@keyframes crew-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }

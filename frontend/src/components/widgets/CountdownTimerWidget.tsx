@@ -1,4 +1,4 @@
-import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import { Suspense, useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import type { WidgetRendererProps, Timer, EventSeverity } from '../../types';
 import { useTimers, useTimer } from '../../hooks/useShipData';
@@ -122,10 +122,12 @@ interface SingleTimerProps {
   onRemoveFromWidget?: () => void;  // Remove from widget config (doesn't delete timer)
 }
 
+// The digits show whole seconds; four looks a second keep each change within a quarter second
+const TICK_MS = 250;
+
 function SingleTimer({ timer, compact = false, showLabel = true, canEditData, onEdit, onDelete, onRemoveFromWidget }: SingleTimerProps) {
   const [timeMs, setTimeMs] = useState(0);
   const [isExpired, setIsExpired] = useState(false);
-  const animFrameRef = useRef<number | null>(null);
   const pauseTimer = usePauseTimer();
   const resumeTimer = useResumeTimer();
   const triggerTimer = useTriggerTimer();
@@ -149,16 +151,11 @@ function SingleTimer({ timer, compact = false, showLabel = true, canEditData, on
       const updateElapsed = () => {
         const now = Date.now();
         setTimeMs(now - startTime);
-        animFrameRef.current = requestAnimationFrame(updateElapsed);
       };
 
       updateElapsed();
-
-      return () => {
-        if (animFrameRef.current) {
-          cancelAnimationFrame(animFrameRef.current);
-        }
-      };
+      const interval = setInterval(updateElapsed, TICK_MS);
+      return () => clearInterval(interval);
     }
 
     // Countdown timer logic
@@ -185,21 +182,17 @@ function SingleTimer({ timer, compact = false, showLabel = true, canEditData, on
       if (remaining <= 0) {
         setTimeMs(0);
         setIsExpired(true);
+        clearInterval(interval);
         return;
       }
 
       setTimeMs(remaining);
       setIsExpired(false);
-      animFrameRef.current = requestAnimationFrame(updateRemaining);
     };
 
+    const interval = setInterval(updateRemaining, TICK_MS);
     updateRemaining();
-
-    return () => {
-      if (animFrameRef.current) {
-        cancelAnimationFrame(animFrameRef.current);
-      }
-    };
+    return () => clearInterval(interval);
   }, [timer.end_time, timer.start_time, timer.paused_at, isCountup]);
 
   const severityClass = getSeverityClass(timer.severity);

@@ -131,15 +131,6 @@
   background: var(--color-offline);
 }
 
-@keyframes pulse-critical {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 /* Asset Type */
 .asset-type {
   font-family: var(--font-mono);
