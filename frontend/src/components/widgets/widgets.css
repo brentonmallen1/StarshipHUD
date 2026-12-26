@@ -849,6 +849,13 @@
   text-overflow: ellipsis;
 }
 
+/* A narrower box has room for the arrow but not the name */
+@container (max-width: 340px) {
+  .gauge-compact__cause {
+    display: none;
+  }
+}
+
 .gauge-compact__value {
   font-size: 26px;
   font-weight: 600;

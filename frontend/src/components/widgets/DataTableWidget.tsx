@@ -268,7 +268,7 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
       permissions={getPermissions()}
       onSave={handleModalSave}
       onCancel={handleCloseModal}
-      title={isCreatingNew ? `Create New ${dataSource.slice(0, -1)}` : `Edit ${dataSource.slice(0, -1)}`}
+      title={isCreatingNew ? `Create New ${dataSource.replace(/s$/, '')}` : `Edit ${dataSource.replace(/s$/, '')}`}
       isLoading={mutationState.isLoading}
       error={mutationState.error}
     />
@@ -329,8 +329,8 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
           <span className="hud-count data-table-count">{data.length} items</span>
         </div>
         {canEditData && canCreate && (
-          <button className="hud-action data-table-create-btn" onClick={handleOpenCreate} title={`Create new ${dataSource.slice(0, -1)}`}>
-            + New {dataSource.slice(0, -1)}
+          <button className="hud-action data-table-create-btn" onClick={handleOpenCreate} title={`Create new ${dataSource.replace(/s$/, '')}`}>
+            + New {dataSource.replace(/s$/, '')}
           </button>
         )}
       </div>

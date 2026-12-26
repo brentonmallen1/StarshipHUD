@@ -59,6 +59,7 @@ test('a long table turns pages, and shows every row once', async ({ page, reques
   await expect(table.locator('.paged-list__position')).toHaveText(/^1 \/ [2-9]$/);
   const pages = Number((await table.locator('.paged-list__position').textContent())!.split('/')[1]);
 
+  await expect(table.locator('.data-table-create-btn')).toHaveText(/^\+ New cargo$/i);
   const first = await visibleRows();
   const seen = [...first];
   for (let turned = 1; turned < pages; turned += 1) {

@@ -193,7 +193,7 @@ export function HealthBarWidget({ instance, systemStates, isEditing, canEditData
           <span className="gauge-compact__name">{title}</span>
           <span className="gauge-compact__status">
             <StatusLabel status={status} />
-            {limitingParent && <span className="gauge-compact__cause">← {limitingParent.name}</span>}
+            {limitingParent && <span className="gauge-compact__cause" title={`Limited by ${limitingParent.name}`}>← {limitingParent.name}</span>}
           </span>
         </div>
         {editControls}
