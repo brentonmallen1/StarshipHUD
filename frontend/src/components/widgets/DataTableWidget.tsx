@@ -20,6 +20,7 @@ import { COLUMN_CONFIGS } from './dataTableColumns';
 import { WidgetState } from './WidgetState';
 import { AssetList } from './AssetList';
 import { WidgetDialog } from './WidgetDialog';
+import { PagedList } from './PagedList';
 import './DataTableWidget.css';
 
 type TableRow = Asset | Cargo | Contact;
@@ -274,7 +275,6 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
   );
 
   const renderTable = (columns: string[]) => (
-    <div className="data-table-scroll">
       <table className="data-table">
         <thead>
           <tr>
@@ -302,7 +302,6 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
           ))}
         </tbody>
       </table>
-    </div>
   );
 
   if (isCompact) {
@@ -312,7 +311,7 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
         {/* One dialog at a time: Escape would close both */}
         {isExpanded && !isModalOpen && (
           <WidgetDialog title="Assets" onClose={() => setIsExpanded(false)}>
-            {renderTable(columnConfig.all)}
+            <div className="data-table-scroll">{renderTable(columnConfig.all)}</div>
           </WidgetDialog>
         )}
         {editModal}
@@ -335,7 +334,7 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
           </button>
         )}
       </div>
-      {renderTable(visibleColumns)}
+      <PagedList className="data-table-scroll">{renderTable(visibleColumns)}</PagedList>
     </div>
   );
 }

@@ -30,6 +30,6 @@
 
 .pulse-widget__hint {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
 }

@@ -375,7 +375,7 @@
 .countdown-timer-widget--grid .timer-paused-indicator,
 .countdown-timer-widget--grid .timer-expired-indicator {
   position: static;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   padding: 1px 4px;
   letter-spacing: 0.05em;
 }
@@ -570,7 +570,7 @@
   position: absolute;
   top: 4px;
   left: 4px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   opacity: 0.5;
   transition: opacity 0.15s ease;
 }

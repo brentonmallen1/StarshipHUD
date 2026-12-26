@@ -9,6 +9,7 @@ import type { WidgetRendererProps, Contact, ThreatLevel } from '../../types';
 import { getConfig } from '../../types';
 import type { ContactTrackerConfig } from '../../types';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './ContactTrackerWidget.css';
 
 type SortField = 'threat' | 'name' | 'lastContact';
@@ -358,7 +359,7 @@ export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfi
       </div>
 
       {/* Contact List */}
-      <div className="tracker-list">
+      <PagedList key={`${filter} ${sortField} ${sortDirection}`} className="tracker-list">
         {sortedContacts.length === 0 && (
           <WidgetState kind="empty" message="No contacts found" compact />
         )}
@@ -447,7 +448,7 @@ export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfi
             </div>
           );
         })}
-      </div>
+      </PagedList>
     </div>
   );
 }

@@ -63,7 +63,7 @@
 .navigator-header {
   padding: 6px 10px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -158,7 +158,7 @@
 .navigator-section-label {
   padding: 6px 10px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -182,7 +182,7 @@
   flex: 1;
   padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -211,7 +211,7 @@
   margin-top: 6px;
   padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -282,7 +282,7 @@
 
 .navigator-user-info .user-role {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-accent-purple);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -304,7 +304,7 @@
   margin-top: 6px;
   padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -348,7 +348,7 @@
 
 .impersonation-label {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-degraded);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -363,7 +363,7 @@
 
 .impersonation-role {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-accent-purple);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -372,7 +372,7 @@
 .impersonation-admin {
   margin-top: 6px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   text-align: center;
 }
@@ -382,7 +382,7 @@
   margin-top: 6px;
   padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -425,7 +425,7 @@
 
 .navigator-ship-info .ship-class {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -436,7 +436,7 @@
   margin-top: 6px;
   padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -458,7 +458,7 @@
 .navigator-version {
   padding: 6px 10px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   text-align: center;
   color: var(--color-accent-cyan);
   letter-spacing: 0.05em;

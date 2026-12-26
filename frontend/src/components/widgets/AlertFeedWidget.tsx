@@ -4,6 +4,7 @@ import { useEvents } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useAcknowledgeAlert, useClearAlert, useAcknowledgeAllAlerts, useClearAllAlerts } from '../../hooks/useMutations';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './AlertFeedWidget.css';
 
 // Event types that should appear in the alert feed
@@ -222,7 +223,7 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
           : 'No active alerts'}
       </div>
 
-      <div className="alert-list" role="log" aria-label="Alert feed" aria-live="polite">
+      <PagedList key={filter} className="alert-list" role="log" aria-label="Alert feed" aria-live="polite">
         {filteredAlerts.length === 0 && (
           <div className="alert-empty" role="status">
             <div className="empty-icon" aria-hidden="true">OK</div>
@@ -292,7 +293,7 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
             </div>
           );
         })}
-      </div>
+      </PagedList>
     </div>
   );
 }

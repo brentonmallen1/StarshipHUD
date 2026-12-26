@@ -30,7 +30,7 @@
 
 .waveform-widget__hint {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
 }
 
@@ -41,7 +41,7 @@
   color: var(--color-text-primary);
   left: var(--space-sm);
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;

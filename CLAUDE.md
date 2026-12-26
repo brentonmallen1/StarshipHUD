@@ -152,6 +152,8 @@ frontend/src/
 
 - **Widget grid:** columns from `panel.grid_columns` (default 24), 17px rows with 16px gaps (33px per row); constants and `widgetsToLayout()` in `utils/panelGrid.ts` are shared by player view, editor and GM dashboards. Player view scales the grid down to fit instead of scrolling
 - **Compact widgets:** a widget too detailed for a short box renders a compact view when its registry entry's `isCompact(instance)` says so (height in rows, no measuring, no setting); the panel editor shows the same view, inert. It opens the rest in `WidgetDialog` through `ExpandButton`. The widget's name is its largest label. See `AssetDisplayWidget.tsx`
+- **Long lists:** wrap the rows in `PagedList` (`components/widgets/PagedList.tsx`), never `overflow: auto`. It shows whole rows a page at a time and measures them itself; give it a `key` of the filter and sort order. `e2e/fit.spec.ts` fails when a demo console cuts off or scrolls anything
+- **Smallest text** is `--font-size-xs` (11px); the root size is 14px, so `0.75rem` is already too small
 - **Top strip:** `TopStrip.tsx` holds alerts, timers and the GM's sound control above player consoles; its height is always reserved. Don't add fixed bars over a console
 - **State:** React Query for server state (polling via `livePoll(ms)` as a fallback to the SSE stream), React Context for app state
 - **API errors** are `ApiError` with `.status`; a 401 anywhere ends the session. Failed mutations raise a toast by themselves (`MutationErrorToasts`); opt out with your own `onError` or `meta: { errorShownInline: true }`

@@ -41,7 +41,7 @@
 
 .gif-display-widget__empty-text {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
   text-transform: uppercase;
   letter-spacing: 0.1em;

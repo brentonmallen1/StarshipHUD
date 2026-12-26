@@ -27,7 +27,7 @@
 }
 
 .constellation-calibrator .info-label {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--color-text-dim);
@@ -67,7 +67,7 @@
   margin-left: auto;
   padding: 6px 12px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   background: transparent;
@@ -111,7 +111,7 @@
 }
 
 .panel-title {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.15em;
   color: var(--color-text-dim);
@@ -121,7 +121,7 @@
 /* Lock Status */
 .lock-status {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.1em;
   padding: 3px 8px;
@@ -400,7 +400,7 @@
   align-items: center;
   margin-top: 4px;
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
 }
 
@@ -464,7 +464,7 @@
 }
 
 .label-text {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.15em;
   color: var(--color-text-dim);

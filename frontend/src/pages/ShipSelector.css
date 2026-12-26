@@ -104,7 +104,7 @@
 
 .dock-subtitle {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   margin: 0;
   text-transform: uppercase;
@@ -116,7 +116,7 @@
   align-items: center;
   gap: 6px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   margin-top: 8px;
 }
@@ -125,7 +125,7 @@
   margin-top: 8px;
   padding: 4px 10px;
   font-family: var(--font-mono);
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -277,14 +277,14 @@
 
 .berth-content .ship-class {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   line-height: 1.2;
 }
 
 .berth-content .ship-registry {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   letter-spacing: 0.05em;
 }
@@ -303,7 +303,7 @@
   left: 50%;
   transform: translateX(-50%);
   font-family: var(--font-mono);
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-muted);
   text-transform: uppercase;
@@ -366,11 +366,11 @@
   }
 
   .berth-content .ship-name {
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
   }
 
   .berth-content .ship-class {
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
   }
 }
 
@@ -424,7 +424,7 @@
     justify-content: center;
     gap: 8px;
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
   }
 
@@ -438,7 +438,7 @@
 
   .mobile-header-row .import-btn {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--font-size-xs);
     padding: 6px 12px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -518,13 +518,13 @@
 
   .ship-card-class {
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
   }
 
   .ship-card-registry {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-muted);
   }
 
@@ -536,7 +536,7 @@
 
   .ship-card-berth {
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     color: var(--color-text-muted);
     text-transform: uppercase;

@@ -4,6 +4,7 @@ import { useShipLog } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { getConfig, SHIP_LOG_DEFAULTS, type ShipLogConfig } from '../../types';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './ShipLogWidget.css';
 
 // Category-based filters for diegetic channel selection
@@ -173,7 +174,7 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
   }
 
   return (
-    <div className="ship-log-widget">
+    <div className="ship-log-widget" ref={contentRef}>
       <div className="hud-header ship-log__header">
         <span className="hud-title ship-log__title">// SHIP LOG</span>
         <span className="hud-count ship-log__count">{filteredEvents.length}</span>
@@ -192,7 +193,7 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
         ))}
       </div>
 
-      <div className="ship-log__body" ref={contentRef}>
+      <PagedList key={channel} className="ship-log__body">
         {filteredEvents.length === 0 ? (
           <WidgetState kind="empty" message="No log entries" compact />
         ) : (
@@ -243,7 +244,7 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
             );
           })
         )}
-      </div>
+      </PagedList>
 
       <div className="ship-log__scanline" />
     </div>

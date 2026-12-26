@@ -36,7 +36,7 @@
   border: 1px solid var(--color-operational);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -99,7 +99,7 @@
 
 .status-label {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -213,7 +213,7 @@
 
 .summary-total {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--color-text-muted);
   text-transform: uppercase;
@@ -257,7 +257,7 @@
 
 .status-tile-preview .label {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   color: var(--color-text-muted);

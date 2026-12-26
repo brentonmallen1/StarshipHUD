@@ -12,7 +12,7 @@ const NODE_RADIUS = 12;
 const NODE_WIDTH = 100;
 const NODE_HEIGHT = 60;
 const LABEL_OFFSET = 35;
-const FONT_SIZE = 10;
+const FONT_SIZE = 11;
 
 interface GraphNode {
   id: string;

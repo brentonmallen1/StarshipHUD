@@ -13,7 +13,7 @@
   border: 1px solid var(--color-accent-cyan);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   text-decoration: none;
   transition: top 0.15s ease;
 }
@@ -52,7 +52,7 @@
 
 .admin-version {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   letter-spacing: 0.05em;
   margin-left: var(--space-xl);
@@ -79,7 +79,7 @@
 
 .admin-user-name {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
@@ -87,7 +87,7 @@
 .admin-logout-btn {
   padding: 4px 10px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-secondary);
@@ -196,7 +196,7 @@
 }
 
 .dropdown-arrow {
-  font-size: 0.5rem;
+  font-size: var(--font-size-xs);
   opacity: 0.6;
   transition: transform 0.15s ease;
 }
@@ -375,7 +375,7 @@
     display: block;
     padding: 16px 16px 8px;
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -426,7 +426,7 @@
   }
 
   .admin-title {
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     letter-spacing: 0.05em;
   }
 

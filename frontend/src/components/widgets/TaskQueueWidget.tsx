@@ -5,6 +5,7 @@ import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useClaimTask, useCompleteTask, useCreateTask } from '../../hooks/useMutations';
 import { TaskFormModal } from './lazyAdminModals';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './TaskQueueWidget.css';
 
 // Priority order for sorting (lower = higher priority)
@@ -148,7 +149,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
         </div>
       </div>
 
-      <div className="task-list">
+      <PagedList className="task-list">
         {activeTasks.length === 0 && (
           <div className="task-empty">
             <div className="empty-icon">OK</div>
@@ -212,7 +213,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
             )}
           </div>
         ))}
-      </div>
+      </PagedList>
     </div>
 
     {isFormModalOpen && (

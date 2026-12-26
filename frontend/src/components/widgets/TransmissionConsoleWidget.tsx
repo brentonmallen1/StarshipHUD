@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import type { WidgetRendererProps, TransmissionData, ShipEvent } from '../../types';
 import { getConfig } from '../../types';
 import type { TransmissionConsoleConfig } from '../../types';
@@ -8,6 +8,7 @@ import { useUntransmitTransmission, useClearHail } from '../../hooks/useMutation
 import { DIFFICULTY_CONFIG } from '../minigames/config';
 import { DecryptionModal } from '../minigames/DecryptionModal';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './TransmissionConsoleWidget.css';
 
 // Calculate remaining cooldown time
@@ -69,7 +70,6 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
 
   const contextShipId = useCurrentShipId();
   const shipId = (instance.bindings?.ship_id as string) ?? contextShipId ?? '';
-  const scrollRef = useRef<HTMLDivElement>(null);
   const [clearConfirmId, setClearConfirmId] = useState<string | null>(null);
   const [decryptingTransmission, setDecryptingTransmission] = useState<ShipEvent | null>(null);
   const [, setTick] = useState(0); // Force re-render for cooldown countdown
@@ -113,13 +113,6 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
     const data = event.data as unknown as TransmissionData | undefined;
     return data && channelFilter.includes(data.channel);
   }).slice(0, maxMessages) ?? [];
-
-  // Auto-scroll to bottom when new transmissions arrive
-  useEffect(() => {
-    if (autoScroll && scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [filteredTransmissions.length, autoScroll]);
 
   if (isLoading) {
     return (
@@ -178,7 +171,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
           </button>
         )}
       </div>
-      <div className="transmission-list" ref={scrollRef}>
+      <PagedList className="transmission-list" followEnd={autoScroll}>
         {filteredTransmissions.map((event) => {
           const data = event.data as unknown as TransmissionData | undefined;
           if (!data) return null;
@@ -308,7 +301,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
             </div>
           );
         })}
-      </div>
+      </PagedList>
 
       {/* Decryption Modal */}
       {decryptingTransmission && (

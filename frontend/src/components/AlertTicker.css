@@ -67,7 +67,7 @@
 
 /* Toggle Icon */
 .alert-ticker-toggle {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   flex-shrink: 0;
   transition: transform 0.2s ease;
@@ -137,7 +137,7 @@
 
 .alert-ticker-time {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   flex-shrink: 0;
 }
@@ -157,7 +157,7 @@
 /* ACK Button in Ticker */
 .alert-ticker-ack {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;

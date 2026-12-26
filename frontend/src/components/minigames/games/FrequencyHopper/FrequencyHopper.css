@@ -28,7 +28,7 @@
 }
 
 .info-label {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--color-text-dim);
@@ -56,7 +56,7 @@
   margin-left: auto;
   padding: 6px 12px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   background: transparent;
@@ -149,7 +149,7 @@
 }
 
 .spectrum-title {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--color-text-dim);
@@ -158,7 +158,7 @@
 
 .signal-status {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   padding: 3px 8px;
@@ -278,7 +278,7 @@
 
 .channel-label {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
   white-space: nowrap;
 }
@@ -286,7 +286,7 @@
 .cursor-indicator {
   position: absolute;
   top: -12px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-accent-cyan);
   animation: cursor-bounce 0.5s ease-in-out infinite;
 }
@@ -326,7 +326,7 @@
 
 .target-label {
   font-family: var(--font-mono);
-  font-size: 8px;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.15em;
   color: var(--color-accent-cyan);
@@ -348,7 +348,7 @@
 .time-marker {
   position: absolute;
   font-family: var(--font-mono);
-  font-size: 7px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--color-text-dim);
   opacity: 0.6;

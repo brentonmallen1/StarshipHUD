@@ -112,7 +112,7 @@
 }
 
 .radar-marker-label {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-shadow) 70%, transparent);
@@ -271,7 +271,7 @@
 }
 
 .tooltip-severity {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   padding: 3px 8px;
   text-transform: uppercase;
@@ -419,7 +419,7 @@
 }
 
 .marker-modal-severity {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   padding: 4px 10px;
   text-transform: uppercase;
@@ -499,7 +499,7 @@
 }
 
 .marker-modal-field .field-label {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -588,7 +588,7 @@
   position: absolute;
   bottom: var(--space-sm);
   right: var(--space-sm);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   color: var(--color-text-dim);
   background: color-mix(in srgb, var(--color-shadow) 60%, transparent);

@@ -3,6 +3,7 @@ import { useCrew } from '../../hooks/useShipData';
 import { useUpdateCrew } from '../../hooks/useMutations';
 import { CrewStatusDropdown } from '../controls/InlineEditControls';
 import type { WidgetRendererProps, Crew, CrewStatus } from '../../types';
+import { PagedList } from './PagedList';
 import './CrewStatusWidget.css';
 import { hashString } from '../../utils/hash';
 import { getConfig, type CrewStatusConfig } from '../../types';
@@ -281,7 +282,7 @@ export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRen
       </div>
 
       {/* Crew List */}
-      <div className="crew-list">
+      <PagedList key={`${filter} ${sortField} ${sortDirection}`} className="crew-list">
         {sortedCrew.length === 0 && (
           <WidgetState kind="empty" message="No crew found" compact />
         )}
@@ -347,7 +348,7 @@ export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRen
             </div>
           );
         })}
-      </div>
+      </PagedList>
     </div>
   );
 }

@@ -59,7 +59,7 @@
 
 .notes-edit-modal__dirty {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-degraded);
   padding: 2px 8px;
   background: color-mix(in srgb, var(--color-degraded) 15%, transparent);
@@ -69,14 +69,14 @@
 
 .notes-edit-modal__saving {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-accent-cyan);
   padding: 2px 8px;
 }
 
 .notes-edit-modal__saved {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-operational);
   padding: 2px 8px;
 }
@@ -122,7 +122,7 @@
 
 .notes-edit-modal__label {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;

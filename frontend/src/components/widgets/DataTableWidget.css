@@ -16,14 +16,14 @@
 
 .data-table-source {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   letter-spacing: 0.1em;
   color: var(--color-accent-cyan);
 }
 
 .data-table-count {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
 }
 
@@ -50,7 +50,7 @@
   padding: 8px 12px;
   text-align: left;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -82,7 +82,7 @@
   display: inline-block;
   padding: 2px 6px;
   border-radius: 2px;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   text-transform: lowercase;
 }
@@ -142,7 +142,7 @@
 .data-table-create-btn {
   padding: 6px 12px;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;

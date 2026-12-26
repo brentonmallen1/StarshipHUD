@@ -38,7 +38,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -190,7 +190,7 @@
   font-family: var(--font-mono) !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
-  font-size: 0.75rem !important;
+  font-size: var(--font-size-xs) !important;
   letter-spacing: 0.03em !important;
   color: var(--color-text-muted) !important;
 }
@@ -231,7 +231,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;

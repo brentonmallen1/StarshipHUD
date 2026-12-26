@@ -25,7 +25,7 @@
 
 .arc-gauge-widget__edit-hint {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
 }
 
@@ -66,7 +66,7 @@
 /* Title below gauge */
 .arc-gauge-widget__title {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--color-text-muted);
   text-transform: uppercase;
