@@ -297,6 +297,12 @@
   gap: 8px;
 }
 
+/* Each type's settings are loose sections next to the window's own */
+.modal-body > * + .configure-section,
+.widget-configure > * + .configure-section {
+  margin-top: var(--space-lg);
+}
+
 .configure-label {
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
