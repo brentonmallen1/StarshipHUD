@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { systemStatesApi, systemCategoriesApi } from '../../services/api';
-import type { BulkResetRequest, SystemState, SystemStateCreate, SystemCategory } from '../../types';
+import type { BulkResetRequest, SystemState, SystemStateCreate, SystemCategory, Patch } from '../../types';
 
 export function useBulkResetSystems() {
   const queryClient = useQueryClient();
@@ -26,7 +26,7 @@ export function useCreateSystemState() {
 export function useUpdateSystemState() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<SystemState> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<SystemState> }) =>
       systemStatesApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['system-states'] });
@@ -63,7 +63,7 @@ export function useCreateSystemCategory() {
 export function useUpdateSystemCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<SystemCategory> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<SystemCategory> }) =>
       systemCategoriesApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['system-categories'] });

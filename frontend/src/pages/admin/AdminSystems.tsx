@@ -139,7 +139,7 @@ export function AdminSystems() {
   };
 
   const saveChanges = (systemId: string) => {
-    const data: { name?: string; value?: number; status?: SystemStatus; depends_on?: string[]; category_id?: string; category?: string } = {};
+    const data: { name?: string; value?: number; status?: SystemStatus; depends_on?: string[]; category_id?: string | null; category?: string | null } = {};
 
     if (editName.trim() !== originalName) {
       data.name = editName.trim();
@@ -159,10 +159,10 @@ export function AdminSystems() {
     }
 
     if (editSystemCategoryId !== originalSystemCategoryId) {
-      data.category_id = editSystemCategoryId || undefined;
+      data.category_id = editSystemCategoryId || null;
       // Also update category name for backward compatibility
       const selectedCat = categories?.find(c => c.id === editSystemCategoryId);
-      data.category = selectedCat?.name;
+      data.category = selectedCat?.name ?? null;
     }
 
     if (Object.keys(data).length > 0) {

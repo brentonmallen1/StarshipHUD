@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { assetsApi } from '../../services/api';
-import type { Asset } from '../../types';
+import type { Asset, Patch } from '../../types';
 
 export function useUpdateAsset() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Asset> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<Asset> }) =>
       assetsApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['assets'] });

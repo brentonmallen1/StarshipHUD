@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { contactsApi, crewApi } from '../../services/api';
-import type { Contact, Crew } from '../../types';
+import type { Contact, Crew, Patch } from '../../types';
 
 // ============================================================================
 // CONTACT MUTATIONS
@@ -9,7 +9,7 @@ import type { Contact, Crew } from '../../types';
 export function useUpdateContact() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Contact> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<Contact> }) =>
       contactsApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
@@ -52,7 +52,7 @@ export function useDeleteContact() {
 export function useUpdateCrew() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<Crew> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<Crew> }) =>
       crewApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['crew'] });

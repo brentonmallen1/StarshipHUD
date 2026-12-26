@@ -196,14 +196,14 @@ export function AssetDisplayWidget({ instance, isEditing, canEditData }: WidgetR
   const currentTarget = sensorContacts?.find(c => c.id === currentTargetId);
   const availableTargets = sensorContacts?.filter(c => !c.lost_contact_at) || [];
 
-  const handleSetTarget = (targetId: string | undefined) => {
+  const handleSetTarget = (targetId: string | null) => {
     if (canEdit && assetId) {
       updateAsset.mutate({ id: assetId, data: { current_target: targetId } });
       setShowTargetSelector(false);
     }
   };
 
-  const handleClearTarget = () => handleSetTarget(undefined);
+  const handleClearTarget = () => handleSetTarget(null);
 
   // Modal handlers
   const handleOpenModal = () => setIsModalOpen(true);

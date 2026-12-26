@@ -38,9 +38,9 @@ export function ShipEditModal({ ship, isOpen, onClose, onSave, isSaving }: ShipE
     e.preventDefault();
     onSave({
       name,
-      ship_class: shipClass || undefined,
-      registry: registry || undefined,
-      description: description || undefined,
+      ship_class: shipClass || null,
+      registry: registry || null,
+      description: description || null,
       attributes,
     });
   };

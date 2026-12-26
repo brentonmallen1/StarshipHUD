@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { eventsApi } from '../../services/api';
-import type { ShipEvent, TransmissionChannel } from '../../types';
+import type { ShipEvent, TransmissionChannel, Patch } from '../../types';
 
 // ============================================================================
 // TRANSMISSION MUTATIONS
@@ -58,7 +58,7 @@ export function useCreateTransmission() {
 export function useUpdateTransmission() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<ShipEvent> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<ShipEvent> }) =>
       eventsApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transmissions'] });

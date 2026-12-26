@@ -121,7 +121,7 @@ export function ScenarioFormModal({
     if (isEditing) {
       const updateData: ScenarioUpdate = {
         name,
-        description: description || undefined,
+        description: description || null,
         actions,
       };
       onSave(updateData);

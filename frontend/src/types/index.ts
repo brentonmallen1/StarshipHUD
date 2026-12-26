@@ -27,6 +27,9 @@ export type Posture = 'green' | 'yellow' | 'red' | 'silent_running' | 'general_q
 
 export type EventSeverity = 'info' | 'warning' | 'critical';
 
+/** Body of a PATCH: leave a field out to keep it, send null to clear it. `undefined` is not sent. */
+export type Patch<T> = { [K in keyof T]?: T[K] | null };
+
 // Ship
 /** Visual theme for every console on a ship; chosen by the GM */
 export type ThemePreset = 'baseline' | 'amber' | 'tactical' | 'phosphor' | 'holo';
@@ -45,9 +48,9 @@ export interface Ship {
 
 export interface ShipUpdate {
   name?: string;
-  ship_class?: string;
-  registry?: string;
-  description?: string;
+  ship_class?: string | null;
+  registry?: string | null;
+  description?: string | null;
   attributes?: Record<string, string | number | boolean>;
   theme_preset?: ThemePreset;
 }
@@ -394,14 +397,14 @@ export interface SensorContactCreate {
 
 export interface SensorContactUpdate {
   label?: string;
-  contact_id?: string;
+  contact_id?: string | null;
   confidence?: number;
   threat_level?: ThreatLevel;
   bearing_deg?: number;
   range_km?: number;
-  vector?: string;
-  signal_strength?: number;
-  notes?: string;
+  vector?: string | null;
+  signal_strength?: number | null;
+  notes?: string | null;
   visible?: boolean;
 }
 
@@ -479,8 +482,15 @@ export interface ScenarioCreate {
 
 export interface ScenarioUpdate {
   name?: string;
-  description?: string;
+  description?: string | null;
   actions?: ScenarioAction[];
+}
+
+export interface AudioCommand {
+  command: 'play' | 'stop';
+  audio_url?: string;
+  loop?: boolean;
+  name?: string;
 }
 
 export interface ScenarioExecuteResult {

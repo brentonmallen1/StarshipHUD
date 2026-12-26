@@ -32,7 +32,7 @@ export function AdminPanels() {
   const handleUpdatePanel = async (data: {
     name: string;
     station_group: StationGroup;
-    description?: string;
+    description: string | null;
     role_visibility: Role[];
     compact_type: 'vertical' | 'none';
   }) => {

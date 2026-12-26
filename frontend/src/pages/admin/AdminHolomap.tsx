@@ -141,7 +141,7 @@ export function AdminHolomap() {
         id: selectedLayerId,
         data: {
           name: layerInfoDraft.name.trim(),
-          deck_level: layerInfoDraft.deck_level.trim() || undefined,
+          deck_level: layerInfoDraft.deck_level.trim() || null,
         },
       },
       { onSuccess: () => setEditingLayerInfo(false) }
@@ -260,7 +260,7 @@ export function AdminHolomap() {
           type: editingMarker.type,
           label: editingMarker.label,
           description: editingMarker.description,
-          severity: editingMarker.severity,
+          severity: editingMarker.severity ?? null,
           visible: editingMarker.visible,
         },
       },
