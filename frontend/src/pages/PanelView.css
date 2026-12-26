@@ -4,14 +4,14 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 18px 32px;
+  padding: 0 32px 12px; /* The grid has its own 8px, so widgets start just below the top strip */
   box-sizing: border-box;
   overflow: hidden;
 }
 
 .panel-view.editing {
-  /* Leave space for the fixed toolbar at bottom */
-  padding-bottom: 70px;
+  /* No top strip in the editor; leave space for the fixed toolbar at bottom */
+  padding: 18px 32px 70px;
 }
 
 .panel-grid-container {
@@ -89,7 +89,7 @@
 /* RGL item styling */
 .react-grid-item {
   box-sizing: border-box;
-  min-height: 20px; /* Below rowHeight (25px) so resizes stay fine-grained */
+  min-height: 17px; /* One grid row, so resizes stay fine-grained */
   overflow: visible; /* Allow resize handles to extend outside bounds */
   /* No transition on mount — prevents spring-in from top-left */
   transition: none;

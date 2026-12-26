@@ -5,8 +5,8 @@ import type { WidgetInstance } from '../types';
  * Shared react-grid-layout settings for every panel renderer (player view,
  * panel editor, GM dashboards) so they always lay out identically.
  */
-export const GRID_ROW_HEIGHT = 25;
-export const GRID_MARGIN: [number, number] = [8, 8];
+export const GRID_ROW_HEIGHT = 17;
+export const GRID_MARGIN: [number, number] = [16, 16];
 export const GRID_PADDING: [number, number] = [8, 8];
 
 // Rows the editor offers for placement/sizing. 24 rows (~800px) fits a 1080p

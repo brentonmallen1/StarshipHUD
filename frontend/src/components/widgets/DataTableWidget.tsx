@@ -18,7 +18,12 @@ import type { DataTableConfig } from '../../types';
 import { DATA_TABLE_DEFAULTS } from '../../types';
 import { COLUMN_CONFIGS } from './dataTableColumns';
 import { WidgetState } from './WidgetState';
+import { AssetList } from './AssetList';
+import { WidgetDialog } from './WidgetDialog';
 import './DataTableWidget.css';
+
+// Tallest box, in grid rows, that shows assets as a short list instead of a scrolling table
+const COMPACT_MAX_ROWS = 5;
 
 type TableRow = Asset | Cargo | Contact;
 
@@ -32,6 +37,7 @@ export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRend
 
   // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [editingRecord, setEditingRecord] = useState<Asset | Cargo | Contact | null>(null);
   const [isCreatingNew, setIsCreatingNew] = useState(false);
 
@@ -184,7 +190,8 @@ export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRend
   // Format cell value
   const formatValue = (row: TableRow, column: string) => {
     const fields = row as unknown as Record<string, unknown>;
-    const value = fields[column];
+    // Assets: a failing system the asset depends on counts, as on the weapon itself
+    const value = column === 'status' ? (fields.effective_status ?? fields.status) : fields[column];
 
     // Cargo: resolve category_id to category name
     if (column === 'category' && dataSource === 'cargo') {
@@ -255,22 +262,70 @@ export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRend
 
   const mutationState = getMutationState();
 
+  const editModal = canEditData && (
+    <PlayerEditModal
+      isOpen={isModalOpen}
+      dataType={getDataType()}
+      record={editingRecord}
+      permissions={getPermissions()}
+      onSave={handleModalSave}
+      onCancel={handleCloseModal}
+      title={isCreatingNew ? `Create New ${dataSource.slice(0, -1)}` : `Edit ${dataSource.slice(0, -1)}`}
+      isLoading={mutationState.isLoading}
+      error={mutationState.error}
+    />
+  );
+
+  const renderTable = (columns: string[]) => (
+    <div className="data-table-scroll">
+      <table className="data-table">
+        <thead>
+          <tr>
+            {columns.map((col) => (
+              <th key={col}>{getColumnLabel(col)}</th>
+            ))}
+            {canEditData && <th className="actions-column">Actions</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((row, idx) => (
+            <tr key={row.id || idx} className={idx % 2 === 0 ? 'even' : 'odd'}>
+              {columns.map((col) => (
+                <td key={col}>{formatValue(row, col)}</td>
+              ))}
+              {canEditData && (
+                <td className="actions-cell">
+                  <EditButton
+                    onClick={() => handleOpenEdit(row)}
+                    title={`Edit ${row.name || 'record'}`}
+                  />
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  if (dataSource === 'assets' && instance.height <= COMPACT_MAX_ROWS) {
+    return (
+      <>
+        <AssetList assets={data as Asset[]} onExpand={() => setIsExpanded(true)} />
+        {/* One dialog at a time: Escape would close both */}
+        {isExpanded && !isModalOpen && (
+          <WidgetDialog title="Assets" onClose={() => setIsExpanded(false)}>
+            {renderTable(columnConfig.all)}
+          </WidgetDialog>
+        )}
+        {editModal}
+      </>
+    );
+  }
+
   return (
     <div className="data-table-widget">
-      {/* Player Edit Modal */}
-      {canEditData && (
-        <PlayerEditModal
-          isOpen={isModalOpen}
-          dataType={getDataType()}
-          record={editingRecord}
-          permissions={getPermissions()}
-          onSave={handleModalSave}
-          onCancel={handleCloseModal}
-          title={isCreatingNew ? `Create New ${dataSource.slice(0, -1)}` : `Edit ${dataSource.slice(0, -1)}`}
-          isLoading={mutationState.isLoading}
-          error={mutationState.error}
-        />
-      )}
+      {editModal}
 
       <div className="hud-header data-table-header">
         <div>
@@ -283,35 +338,7 @@ export function DataTableWidget({ instance, isEditing, canEditData }: WidgetRend
           </button>
         )}
       </div>
-      <div className="data-table-scroll">
-        <table className="data-table">
-          <thead>
-            <tr>
-              {visibleColumns.map((col) => (
-                <th key={col}>{getColumnLabel(col)}</th>
-              ))}
-              {canEditData && <th className="actions-column">Actions</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((row, idx) => (
-              <tr key={row.id || idx} className={idx % 2 === 0 ? 'even' : 'odd'}>
-                {visibleColumns.map((col) => (
-                  <td key={col}>{formatValue(row, col)}</td>
-                ))}
-                {canEditData && (
-                  <td className="actions-cell">
-                    <EditButton
-                      onClick={() => handleOpenEdit(row)}
-                      title={`Edit ${row.name || 'record'}`}
-                    />
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {renderTable(visibleColumns)}
     </div>
   );
 }

@@ -70,7 +70,7 @@ test('a weapon fires again after its cooldown', async ({ page, request }) => {
   await openPanelWith(page, request, shipId, 'asset_display');
 
   const fire = page
-    .locator('.asset-display-widget', { hasText: weapon.name })
+    .locator('.weapon-compact', { hasText: weapon.name })
     .getByRole('button', { name: 'FIRE', exact: true });
   await fire.click();
   await expect(fire).toHaveCount(0);

@@ -622,64 +622,33 @@ async def _seed_full_ship_data(
         )
 
     # Create widgets for Tactical panel
+    # 21 rows: the whole console fits a 1366x768 laptop at full size
     tactical_widgets = [
         ("title", 0, 0, 24, 2, {"text": "Tactical Station"}, {}),
-        ("health_bar", 0, 2, 8, 4, {"title": "Shields"}, {"system_state_id": f"{ship_id}_shields"}),
-        (
-            "status_display",
-            16,
-            2,
-            8,
-            4,
-            {"title": "Point Defense"},
-            {"system_state_id": f"{ship_id}_point_defense"},
-        ),
+        ("health_bar", 0, 2, 8, 3, {"title": "Shields"}, {"system_state_id": f"{ship_id}_shields"}),
         (
             "health_bar",
             8,
             2,
             8,
-            4,
+            3,
             {"title": "Hull Integrity"},
             {"system_state_id": f"{ship_id}_hull"},
         ),
         (
-            "asset_display",
+            "health_bar",
+            16,
             2,
-            6,
-            10,
-            7,
-            {},
-            {"asset_id": f"{ship_id}_asset_plasma_lance"},
+            8,
+            3,
+            {"title": "Point Defense"},
+            {"system_state_id": f"{ship_id}_point_defense"},
         ),
-        ("asset_display", 12, 6, 10, 7, {}, {"asset_id": f"{ship_id}_asset_torpedoes_fore"}),
-        (
-            "asset_display",
-            2,
-            14,
-            10,
-            7,
-            {},
-            {"asset_id": f"{ship_id}_asset_pdc_port"},
-        ),
-        (
-            "asset_display",
-            12,
-            14,
-            10,
-            7,
-            {},
-            {"asset_id": f"{ship_id}_asset_pdc_starboard"},
-        ),
-        (
-            "data_table",
-            0,
-            22,
-            24,
-            12,
-            {"dataSource": "assets"},
-            {},
-        ),
+        ("asset_display", 0, 5, 12, 6, {}, {"asset_id": f"{ship_id}_asset_plasma_lance"}),
+        ("asset_display", 12, 5, 12, 6, {}, {"asset_id": f"{ship_id}_asset_torpedoes_fore"}),
+        ("asset_display", 0, 11, 12, 6, {}, {"asset_id": f"{ship_id}_asset_pdc_port"}),
+        ("asset_display", 12, 11, 12, 6, {}, {"asset_id": f"{ship_id}_asset_pdc_starboard"}),
+        ("data_table", 0, 17, 24, 4, {"dataSource": "assets"}, {}),
     ]
 
     for wtype, x, y, w, h, config, bindings in tactical_widgets:

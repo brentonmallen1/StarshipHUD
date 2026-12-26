@@ -282,7 +282,7 @@
   opacity: 1;
 }
 
-.health-bar-widget .inline-edit-btn {
+:is(.health-bar-widget, .gauge-compact) .inline-edit-btn {
   width: 18px;
   height: 18px;
   display: flex;
@@ -302,18 +302,18 @@
   backdrop-filter: blur(4px);
 }
 
-.health-bar-widget .inline-edit-btn:hover:not(:disabled) {
+:is(.health-bar-widget, .gauge-compact) .inline-edit-btn:hover:not(:disabled) {
   border-color: var(--color-accent-cyan);
   background: color-mix(in srgb, var(--color-accent-cyan) 15%, transparent);
   color: var(--color-accent-cyan);
   box-shadow: 0 0 8px color-mix(in srgb, var(--color-accent-cyan) 30%, transparent);
 }
 
-.health-bar-widget .inline-edit-btn:active:not(:disabled) {
+:is(.health-bar-widget, .gauge-compact) .inline-edit-btn:active:not(:disabled) {
   transform: scale(0.9);
 }
 
-.health-bar-widget .inline-edit-btn:disabled {
+:is(.health-bar-widget, .gauge-compact) .inline-edit-btn:disabled {
   opacity: 0.3;
   cursor: not-allowed;
 }
@@ -772,4 +772,103 @@
   text-align: center;
   max-width: 100%;
   font-size: clamp(0.4rem, 1.8cqw, 0.5625rem);
+}
+
+/* ========================================
+   Status as shape + word (StatusLabel)
+   ======================================== */
+
+.status-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status-readout__icon {
+  width: 14px;
+  height: 14px;
+  margin: 0 -2px; /* the shapes are narrower than their box; line them up with the text above */
+}
+
+/* ========================================
+   Compact gauge: a Health Bar in a short box
+   ======================================== */
+
+.gauge-compact {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  font-family: var(--font-mono);
+}
+
+.gauge-compact__identity {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gauge-compact__name {
+  color: var(--color-text-primary); /* the root's status class would colour it */
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gauge-compact__status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.gauge-compact__cause {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+}
+
+.gauge-compact__value {
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.gauge-compact .inline-edit-controls {
+  display: flex;
+  gap: 4px;
+}
+
+@container (max-height: 58px) {
+  .gauge-compact__identity { flex-direction: row; align-items: center; }
+  .gauge-compact__name { font-size: var(--font-size-md); }
+  .gauge-compact__cause { display: none; }
+  .gauge-compact__value { font-size: 18px; }
+}
+
+@container (max-width: 260px) {
+  .gauge-compact__name { font-size: var(--font-size-md); }
+  .gauge-compact__value { font-size: var(--font-size-xl); }
+}
+
+/* Phones: the reading matters more than nudging it */
+@container (max-width: 160px) {
+  .gauge-compact__identity { overflow: hidden; }
+  .gauge-compact .inline-edit-controls { display: none; }
 }

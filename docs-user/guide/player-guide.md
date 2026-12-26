@@ -52,6 +52,10 @@ Some widgets show health as a bar that fills or empties:
 
 The bar border may glow to match the system's overall status.
 
+## The Top Strip
+
+The strip above every console shows the most serious alert on the left and running timers in the center. Click the alert to list them all.
+
 ## Common Widgets
 
 Your panel is made of **widgets**—individual displays showing different information. Here are the ones you'll see most often:
@@ -163,6 +167,8 @@ Weapons and defense. Tactical panels show:
 - Shield levels
 - Threat assessment
 - Target tracking
+
+The expand button (two arrows) on a weapon opens its details, where you choose a target. Press Escape or **Close** to return.
 
 ### Communications
 
