@@ -5,6 +5,7 @@ import { PlaceholderDeckPlan } from '../shared/PlaceholderDeckPlan';
 import type { WidgetRendererProps, HolomapMarker, HolomapLayerWithMarkers, MarkerType, EventSeverity } from '../../types';
 import { getConfig } from '../../types';
 import type { HolomapConfig } from '../../types';
+import { useModalA11y } from '../../hooks/useModalA11y';
 import { WidgetState } from './WidgetState';
 import './HolomapWidget.css';
 
@@ -60,11 +61,19 @@ interface MarkerModalProps {
 }
 
 function MarkerModal({ marker, onClose }: MarkerModalProps) {
+  const dialogRef = useModalA11y(onClose);
   const config = MARKER_CONFIG[marker.type];
 
   return (
     <div className="marker-modal-overlay" onClick={onClose}>
-      <div className="marker-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="marker-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={marker.label || config.label}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="marker-modal-content">
           {/* Header */}
           <div className="marker-modal-header">
@@ -79,7 +88,7 @@ function MarkerModal({ marker, onClose }: MarkerModalProps) {
                 </span>
               )}
             </div>
-            <button className="marker-modal-close" onClick={onClose}>✕</button>
+            <button className="marker-modal-close" aria-label="Close" onClick={onClose}>✕</button>
           </div>
 
           {/* Body */}

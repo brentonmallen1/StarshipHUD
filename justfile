@@ -92,9 +92,9 @@ test: test-backend test-frontend
 test-backend:
     cd backend && uv run pytest -n auto --maxfail=5
 
-# Run frontend browser tests (Playwright, own ports and database)
+# Run frontend unit tests (Vitest), then browser tests (Playwright, own ports and database)
 test-frontend:
-    cd frontend && npm run test:e2e
+    cd frontend && npm test && npm run test:e2e
 
 # === Linting ===
 

@@ -16,6 +16,7 @@ import type { SystemStatus, SystemState, StatusThresholds, SystemCategory } from
 import { getEffectiveStatus, resolveStatusColor } from '../../utils/status';
 import { tokenColor } from '../../utils/color';
 import '../../components/admin/ShipEditModal.css';
+import { ModalFrame } from '../../components/ui/ModalFrame';
 import './Admin.css';
 
 function generateRandomColor(): string {
@@ -1078,14 +1079,7 @@ export function AdminSystems() {
 
       {/* Create System Modal */}
       {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div
-            className="modal-content modal-small"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Add System"
-            onClick={e => e.stopPropagation()}
-          >
+        <ModalFrame label="Add System" className="modal-content modal-small" onClose={() => setShowCreateModal(false)}>
             <div className="modal-header">
               <h2 className="modal-title">Add System</h2>
               <button className="modal-close" onClick={() => setShowCreateModal(false)}>×</button>
@@ -1158,8 +1152,7 @@ export function AdminSystems() {
                 {createSystem.isPending ? 'Adding...' : 'Add System'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   );

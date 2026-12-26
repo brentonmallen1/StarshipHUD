@@ -4,6 +4,7 @@ import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useUpdateAsset, useCreateAsset, useDeleteAsset } from '../../hooks/useMutations';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Asset, AssetType, SystemStatus, FireMode, MountLocation, Patch } from '../../types';
+import { ModalFrame } from '../../components/ui/ModalFrame';
 import './Admin.css';
 
 const ASSET_TYPE_LABELS: Record<AssetType, string> = {
@@ -349,8 +350,7 @@ export function AdminAssets() {
 
       {/* Edit Modal */}
       {editingAsset && (
-        <div className="modal-overlay" onClick={closeEditModal}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <ModalFrame label={`Edit Asset: ${editingAsset.name}`} className="modal" onClose={closeEditModal}>
             <div className="modal-header">
               <h3>Edit Asset: {editingAsset.name}</h3>
               <button className="modal-close" onClick={closeEditModal}>&times;</button>
@@ -543,8 +543,7 @@ export function AdminAssets() {
               <button className="btn" onClick={closeEditModal}>Cancel</button>
               <button className="btn btn-primary" onClick={saveChanges}>Save Changes</button>
             </div>
-          </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   );

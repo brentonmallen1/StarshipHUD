@@ -1,0 +1,17 @@
+# The image installs its own packages. Copying these in would mix two systems' binaries,
+# send the database and .env to the builder, and slow every build.
+.git
+.env
+.direnv
+data
+site
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+backend/data
+frontend/e2e
+frontend/test-results
+frontend/playwright-report

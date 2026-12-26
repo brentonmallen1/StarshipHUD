@@ -10,6 +10,7 @@ import { ShipCreateModal } from '../../components/admin/ShipCreateModal';
 import { ShipEditModal } from '../../components/admin/ShipEditModal';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Ship, ShipUpdate, ShipAccessCreate, ShipAccessWithUser, Role } from '../../types';
+import { ModalFrame } from '../../components/ui/ModalFrame';
 import './Admin.css';
 
 interface ShipAccessModalProps {
@@ -67,8 +68,7 @@ function ShipAccessModal({ ship, isAdmin, onClose }: ShipAccessModalProps) {
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content ship-access-modal" onClick={(e) => e.stopPropagation()}>
+    <ModalFrame label={`Ship Access: ${ship.name}`} className="modal-content ship-access-modal" onClose={onClose}>
         <div className="modal-header">
           <h2>Ship Access: {ship.name}</h2>
           <button className="modal-close" onClick={onClose}>&times;</button>
@@ -180,8 +180,7 @@ function ShipAccessModal({ ship, isAdmin, onClose }: ShipAccessModalProps) {
             Note: Admins automatically have access to all ships.
           </p>
         </div>
-      </div>
-    </div>
+    </ModalFrame>
   );
 }
 
@@ -358,8 +357,7 @@ export function AdminShips() {
 
       {/* Delete Confirmation Modal */}
       {shipToDelete && (
-        <div className="modal-overlay" onClick={() => setShipToDelete(null)}>
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+        <ModalFrame label="Confirm Deletion" className="modal-content" onClose={() => setShipToDelete(null)}>
             <div className="modal-header">
               <h2>Confirm Deletion</h2>
               <button className="modal-close" onClick={() => setShipToDelete(null)}>
@@ -396,8 +394,7 @@ export function AdminShips() {
                 {deleteMutation.isPending ? 'Deleting...' : 'Delete Ship'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalFrame>
       )}
 
       {/* Ship Access Modal */}

@@ -8,6 +8,7 @@ import { AudioPlayerProvider } from '../../contexts/AudioPlayerContext';
 import { SignalLostContext } from '../../contexts/SignalLostContext';
 import { ScenarioAudio } from '../ScenarioAudio';
 import './Layout.css';
+import { D20Loader } from '../ui/D20Loader';
 
 // A request on a dead Wi-Fi link can hang for minutes instead of failing
 const HEARTBEAT_TIMEOUT_MS = 5000;
@@ -57,7 +58,7 @@ export function ShipLayout() {
     return (
       <div className="app-container loading-layout">
         <div className="loading-ship">
-          <div className="loading-spinner" />
+          <D20Loader size={120} speed={3.4} />
           <span>Connecting to ship systems...</span>
         </div>
       </div>

@@ -9,6 +9,7 @@ import { ToastProvider } from './contexts/ToastContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { MutationErrorToasts } from './components/MutationErrorToasts';
 import { ToastContainer } from './components/ui/Toast';
+import './styles/fonts.css';
 import './styles/index.css';
 import './styles/themes.css';
 

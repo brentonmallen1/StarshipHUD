@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import MDEditor from '@uiw/react-md-editor';
+import MDEditor from '@uiw/react-md-editor/nohighlight';
 import { useModalA11y } from '../../hooks/useModalA11y';
 import type { NotesWidgetConfig } from '../../types/widget-configs';
 import './NotesEditModal.css';

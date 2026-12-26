@@ -678,12 +678,12 @@ function ContactDetail({ contact, canEdit, onClose, onThreatChange }: ContactDet
         )}
 
         {contact.dossier && (
-          <a
-            href={`#/contacts/${contact.dossier.id}`}
-            className="radar-dossier-link"
-          >
-            View Dossier: {contact.dossier.name}
-          </a>
+          <div className="radar-detail-row">
+            <span className="radar-detail-row-label">Dossier</span>
+            <span className="radar-detail-row-value">
+              {contact.dossier.name}
+            </span>
+          </div>
         )}
       </div>
     </>
