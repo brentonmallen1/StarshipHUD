@@ -26,10 +26,6 @@
   position: relative;
 }
 
-.player-layout .main-content {
-  padding-top: 20px;
-}
-
 /* Admin layout */
 .admin-layout {
   display: flex;

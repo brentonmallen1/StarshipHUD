@@ -151,6 +151,7 @@ Example: A "Seal hull breach" task might:
 ## Sounds and Secrets
 
 - Audio actions play on every open GM screen, however the scenario was started
+- While a sound plays, its name and a red **Stop** button show in the GM header, and in the top strip in Player View
 - Players hear nothing from their own devices, and they never see a scenario's name
 - To tell players something, add an **emit_event** action with a message
 - If the browser blocks a sound, click anywhere on the page once, then play it again

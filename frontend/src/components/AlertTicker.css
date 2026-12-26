@@ -1,57 +1,49 @@
-/* Alert Ticker - Expandable Top Bar */
+/* Alert ticker: the left part of the top strip, with a list that drops down */
 
 .alert-ticker {
-  position: fixed;
-  top: var(--condition-band-height, 0px);
-  left: 30px;
-  right: 30px;
-  z-index: 100;
-  background: var(--color-bg-secondary);
-  border-bottom: 1px solid var(--color-critical);
-  border-left: 1px solid var(--color-critical);
-  border-right: 1px solid var(--color-critical);
-  border-bottom-left-radius: 10px;
-  border-bottom-right-radius: 10px;
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-shadow) 30%, transparent);
-  transition: all 0.3s ease;
-  overflow: hidden;
+  min-width: 0;
+  margin-left: -8px; /* lines the icon up with the console's edge */
 }
 
-.alert-ticker.collapsed {
-  max-height: 32px;
-}
-
-.alert-ticker.expanded {
-  max-height: 400px;
-  overflow-y: auto;
-  border-bottom: 0px;
-  /* border-left: 0px;
-  border-right: 0px; */
-}
-
-/* Header - Clickable Latest Alert */
 .alert-ticker-header {
-  width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 16px;
+  gap: 10px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 8px;
   background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
 .alert-ticker-header:hover {
-  background: color-mix(in srgb, var(--color-highlight) 3%, transparent);
+  background: color-mix(in srgb, var(--color-highlight) 6%, transparent);
 }
 
-/* Alert Count Summary */
 .alert-ticker-summary {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.alert-ticker-summary.alert-critical { color: var(--color-critical); }
+.alert-ticker-summary.alert-warning { color: var(--color-degraded); }
+
+.alert-ticker-headline {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alert-ticker-count {
+  font-weight: 700;
 }
 
 .alert-ticker-icon {
@@ -73,48 +65,6 @@
   50% { opacity: 0.5; }
 }
 
-.alert-ticker-count {
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.alert-critical .alert-ticker-count {
-  color: var(--color-critical);
-}
-
-.alert-warning .alert-ticker-count {
-  color: var(--color-degraded);
-}
-
-.alert-ticker-count-label {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.alert-critical .alert-ticker-count-label {
-  color: var(--color-critical);
-}
-
-.alert-warning .alert-ticker-count-label {
-  color: var(--color-degraded);
-}
-
-/* Hint text */
-.alert-ticker-hint {
-  flex: 1;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--color-text-muted);
-  text-align: right;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-}
-
 /* Toggle Icon */
 .alert-ticker-toggle {
   font-size: 0.75rem;
@@ -129,10 +79,16 @@
 
 /* Expanded Alert List */
 .alert-ticker-list {
-  border-top: 1px solid var(--color-border);
+  position: absolute;
+  top: 100%;
+  left: 32px;
+  width: min(720px, calc(100vw - 64px));
+  max-height: 400px;
+  overflow-y: auto;
   background: var(--color-bg-primary);
-  padding-left: 10px;
-  padding-right: 10px;
+  border: 1px solid var(--color-border);
+  border-top: 0;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 50%, transparent);
 }
 
 .alert-ticker-item {
@@ -227,25 +183,25 @@
 }
 
 /* Scrollbar Styling */
-.alert-ticker.expanded::-webkit-scrollbar {
+.alert-ticker-list::-webkit-scrollbar {
   width: 8px;
 }
 
-.alert-ticker.expanded::-webkit-scrollbar-track {
+.alert-ticker-list::-webkit-scrollbar-track {
   background: var(--color-bg-primary);
 }
 
-.alert-ticker.expanded::-webkit-scrollbar-thumb {
+.alert-ticker-list::-webkit-scrollbar-thumb {
   background: var(--color-border);
   border-radius: 4px;
 }
 
-.alert-ticker.expanded::-webkit-scrollbar-thumb:hover {
+.alert-ticker-list::-webkit-scrollbar-thumb:hover {
   background: var(--color-text-muted);
 }
 
-/* Content Offset for Pages */
-/* Pages should add padding-top to account for ticker */
-.has-alert-ticker {
-  padding-top: 32px;
+/* A phone has room for the icon and the count only */
+@media (max-width: 700px) {
+  .alert-ticker-headline { display: none; }
+  .alert-ticker-list { left: 8px; width: calc(100vw - 16px); }
 }

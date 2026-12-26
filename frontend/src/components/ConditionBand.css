@@ -52,7 +52,7 @@
   --color-accent-cyan: color-mix(in srgb, var(--calm-accent) 60%, var(--color-shadow));
 }
 
-/* Edge lighting, under the alert ticker and timers */
+/* Edge lighting, under the top strip */
 .player-layout:is(.posture-yellow, .posture-red, .posture-general_quarters)::after {
   content: '';
   position: fixed;

@@ -57,7 +57,7 @@ test('an emptied optional field stays empty after saving', async ({ page, reques
   await request.delete(`/api/assets/${asset.id}`);
 });
 
-test('a scenario sound plays when a timer runs it, and a soundboard in Player View stops it', async ({ page, request }) => {
+test('a scenario sound plays when a timer runs it, and the soundboard or the top strip stops it', async ({ page, request }) => {
   const shipId = await demoShip(request);
   const url = '/uploads/klaxon.mp3';
   const panel = await (
@@ -106,6 +106,11 @@ test('a scenario sound plays when a timer runs it, and a soundboard in Player Vi
   await expect.poll(async () => (await soundLog()).at(-1), { timeout: 6000 }).toBe(`play ${url} loop=true`);
   await button.click();
   await expect.poll(async () => (await soundLog()).at(-1)).toBe('pause');
+
+  await button.click();
+  await page.getByRole('button', { name: /^Stop / }).click();
+  await expect.poll(async () => (await soundLog()).at(-1)).toBe('pause');
+  await expect(page.getByRole('button', { name: /^Stop / })).toHaveCount(0);
 
   await request.delete(`/api/timers/${timer.id}`);
   await request.delete(`/api/scenarios/${scenario.id}`);
