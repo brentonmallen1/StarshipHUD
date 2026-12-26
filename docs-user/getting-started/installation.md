@@ -114,6 +114,11 @@ docker compose build
 docker compose up -d
 ```
 
+When a new version changes the database, the app first copies it to `backups/` in the data
+directory (for example `starship-2026-12-26-before-upgrade-from-v49.db`). To go back, stop the
+app, replace `starship.db` with that copy, and start the version you had before. If an upgrade
+step fails, the app undoes it and does not start; the log says which step failed.
+
 ## Backup
 
 The database is a SQLite file stored in the Docker volume. To backup:

@@ -45,3 +45,50 @@ async def test_get_db_cascades_ship_delete(monkeypatch, tmp_path):
         assert (await cursor.fetchone())[0] == 0
     finally:
         await gen.aclose()
+
+
+class TestRulesTheDatabaseEnforces:
+    """A request that breaks a database rule gets a reason, not a 500."""
+
+    async def test_unknown_ship(self, client):
+        resp = await client.post("/api/contacts", json={"ship_id": "nope", "name": "Vex"})
+        assert resp.status_code == 422
+        assert "does not exist" in resp.json()["detail"]
+
+    async def test_name_in_use(self, client, ship):
+        system = {"id": "reactor", "ship_id": ship["id"], "name": "Reactor"}
+        assert (await client.post("/api/system-states", json=system)).status_code == 200
+        resp = await client.post("/api/system-states", json=system)
+        assert resp.status_code == 409
+
+    async def test_value_not_allowed(self, client, ship):
+        task = await client.post("/api/tasks", json={"ship_id": ship["id"], "title": "T", "station": "ops"})
+        resp = await client.patch(f"/api/tasks/{task.json()['id']}", json={"status": "bogus"})
+        assert resp.status_code == 422
+
+
+class TestDeletingLinkedRecords:
+    async def test_contact_with_a_sensor_contact(self, client, ship):
+        contact = (await client.post("/api/contacts", json={"ship_id": ship["id"], "name": "Vex"})).json()
+        sensor = (
+            await client.post(
+                "/api/sensor-contacts",
+                json={"ship_id": ship["id"], "label": "Ghost", "contact_id": contact["id"]},
+            )
+        ).json()
+        assert sensor["contact_id"] == contact["id"]
+        assert (await client.delete(f"/api/contacts/{contact['id']}")).status_code == 200
+        assert (await client.get(f"/api/sensor-contacts/{sensor['id']}")).json()["contact_id"] is None
+
+    async def test_incident_with_a_task(self, client, ship):
+        incident = (
+            await client.post("/api/incidents", json={"ship_id": ship["id"], "name": "Fire", "severity": "major"})
+        ).json()
+        task = (
+            await client.post(
+                "/api/tasks",
+                json={"ship_id": ship["id"], "title": "T", "station": "ops", "incident_id": incident["id"]},
+            )
+        ).json()
+        assert (await client.delete(f"/api/incidents/{incident['id']}")).status_code == 200
+        assert (await client.get(f"/api/tasks/{task['id']}")).json()["incident_id"] is None

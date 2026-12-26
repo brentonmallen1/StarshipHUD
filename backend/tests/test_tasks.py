@@ -420,3 +420,16 @@ class TestTaskFinishesOnce:
         assert sorted([first.status_code, second.status_code]) == [200, 409]
         events = (await client.get(f"/api/events?ship_id={ship['id']}")).json()
         assert len([e for e in events if e["type"] == "reward"]) == 1
+
+
+async def test_removing_the_time_limit_stops_the_clock(client, ship):
+    task = (
+        await client.post(
+            "/api/tasks", json={"ship_id": ship["id"], "title": "Timed", "station": "ops", "time_limit": 60}
+        )
+    ).json()
+    assert task["expires_at"]
+    resp = await client.patch(f"/api/tasks/{task['id']}", json={"time_limit": None})
+    assert resp.status_code == 200
+    assert resp.json()["time_limit"] is None
+    assert resp.json()["expires_at"] is None

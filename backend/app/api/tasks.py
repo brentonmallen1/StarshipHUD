@@ -178,7 +178,8 @@ async def update_task(
         updates.append("time_limit = ?")
         values.append(update_data["time_limit"])
         updates.append("expires_at = ?")
-        values.append((datetime.now(UTC) + timedelta(seconds=update_data["time_limit"])).isoformat())
+        limit = update_data["time_limit"]
+        values.append((datetime.now(UTC) + timedelta(seconds=limit)).isoformat() if limit else None)
 
     # Track if task is becoming visible for the first time
     becoming_visible = (

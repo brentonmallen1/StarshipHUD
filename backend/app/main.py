@@ -4,6 +4,7 @@ Starship HUD Backend - FastAPI Application
 
 import asyncio
 import logging
+import sqlite3
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
@@ -50,6 +51,7 @@ from app.services.live import broker
 from app.services.uploads import UploadsStaticFiles
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 
 async def bootstrap_admin():
@@ -173,6 +175,22 @@ async def service_error_handler(request: Request, exc: ServiceError):
     """Services raise domain errors; report them like HTTPException would."""
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
+
+@app.exception_handler(sqlite3.IntegrityError)
+async def integrity_error_handler(request: Request, exc: sqlite3.IntegrityError):
+    """
+    The database's own rules are the last check on a request. Breaking one means the
+    request was wrong (an unknown ship, a name in use), so say that instead of failing
+    with a 500. The log keeps the original, in case it was our mistake after all.
+    """
+    logger.warning("%s %s broke a database rule: %s", request.method, request.url.path, exc)
+    if exc.sqlite_errorname in ("SQLITE_CONSTRAINT_UNIQUE", "SQLITE_CONSTRAINT_PRIMARYKEY"):
+        return JSONResponse(status_code=409, content={"detail": "A record with this name or ID already exists"})
+    if exc.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY":
+        detail = "The ship, or another record this refers to, does not exist"
+    else:
+        detail = "A field has a value that is not allowed"
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.get("/")
