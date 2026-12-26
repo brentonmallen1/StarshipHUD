@@ -65,6 +65,22 @@ export function layoutPixelHeight(layout: readonly RGLLayoutItem[]): number {
   return rows * GRID_ROW_HEIGHT + (rows - 1) * GRID_MARGIN[1] + GRID_PADDING[1] * 2;
 }
 
+// What a 1366x768 player screen leaves for the grid below the top strip, the
+// smallest screen the demo consoles are designed for. e2e/fit.spec.ts holds the
+// editor's figure against a real player console of that size.
+const LAPTOP_GRID_HEIGHT = 720;
+
+/** How much a laptop shrinks this layout, and how many rows too tall it is; null when it fits. */
+export function laptopOverflow(layout: readonly RGLLayoutItem[]): { percent: number; extraRows: number } | null {
+  const scale = fitScale(layout, LAPTOP_GRID_HEIGHT);
+  if (scale === 1) return null;
+  const rows = Math.max(...layout.map((item) => item.y + item.h));
+  const fittingRows = Math.floor(
+    (LAPTOP_GRID_HEIGHT - GRID_PADDING[1] * 2 + GRID_MARGIN[1]) / (GRID_ROW_HEIGHT + GRID_MARGIN[1])
+  );
+  return { percent: Math.floor(scale * 100), extraRows: rows - fittingRows };
+}
+
 /** Uniform scale (<= 1) that makes the grid fit the available height. */
 export function fitScale(layout: readonly RGLLayoutItem[], availableHeight: number): number {
   const contentHeight = layoutPixelHeight(layout);

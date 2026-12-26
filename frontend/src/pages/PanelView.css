@@ -444,6 +444,16 @@
   margin-right: auto;
 }
 
+.fit-warning {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--color-degraded);
+  border: 1px solid var(--color-degraded);
+  border-radius: var(--border-radius);
+  padding: 6px 10px;
+}
+
 .unsaved-indicator {
   color: var(--color-compromised);
   margin-left: 8px;

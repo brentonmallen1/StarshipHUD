@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fitScale, layoutPixelHeight, layoutsEqual, type RGLLayoutItem } from './panelGrid';
+import { fitScale, layoutPixelHeight, layoutsEqual, type RGLLayoutItem, laptopOverflow } from './panelGrid';
 
 // The registry pulls in every widget and its styles; only its minimum sizes are used here
 vi.mock('../components/widgets/widgetRegistry', () => ({ getWidgetType: () => undefined }));
@@ -24,5 +24,19 @@ describe('panel grid', () => {
     expect(layoutsEqual([item('a'), item('b', 4)], [item('b', 4), moved])).toBe(true);
     expect(layoutsEqual([item('a')], [item('a', 1)])).toBe(false);
     expect(layoutsEqual([item('a')], [item('b')])).toBe(false);
+  });
+});
+
+describe('laptopOverflow', () => {
+  const rows = (h: number) => [{ i: 'a', x: 0, y: 0, w: 24, h }];
+
+  it('says nothing about a layout that fits', () => {
+    expect(laptopOverflow([])).toBeNull();
+    expect(laptopOverflow(rows(21))).toBeNull();
+  });
+
+  it('names the shrunk text size and the rows to remove', () => {
+    expect(laptopOverflow(rows(22))).toEqual({ percent: 99, extraRows: 1 });
+    expect(laptopOverflow(rows(32))).toEqual({ percent: 68, extraRows: 11 });
   });
 });

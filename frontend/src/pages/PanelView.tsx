@@ -22,6 +22,7 @@ import {
   GRID_PADDING,
   GRID_ROW_HEIGHT,
   fitScale,
+  laptopOverflow,
   layoutsEqual,
   widgetsToLayout,
   type RGLLayoutItem,
@@ -273,6 +274,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
 
   // Player panels must never scroll: shrink the whole grid uniformly to fit
   const scale = isEditing ? 1 : fitScale(layout, gridHeight);
+  // GM dashboards may scroll, so only player consoles have to fit
+  const overflow = isEditing && !isGmOnlyPanel ? laptopOverflow(layout) : null;
 
   if (isLoading) {
     return (
@@ -377,6 +380,11 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
               <span className="unsaved-indicator">• UNSAVED</span>
             ) : null}
           </span>
+          {overflow && (
+            <span className="fit-warning" role="status">
+              ⚠ Text at {overflow.percent}% on a laptop. Remove {overflow.extraRows} {overflow.extraRows === 1 ? 'row' : 'rows'} to fit.
+            </span>
+          )}
           <button className="btn" onClick={() => setShowWidgetModal(true)}>
             + Add Widget
           </button>

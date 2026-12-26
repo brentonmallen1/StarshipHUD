@@ -8,6 +8,9 @@ async function demoShip(request: APIRequestContext): Promise<string> {
 const asRole = (page: Page, role: 'player' | 'gm') =>
   page.addInitScript((value) => localStorage.setItem('starship-hud-role', value), role);
 
+const gridScale = (page: Page) =>
+  page.locator('.panel-grid-scaler').evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
+
 /** Everything inside a widget whose content is taller than its box */
 const cutOff = (page: Page) =>
   page.locator('.react-grid-item').evaluateAll((items) =>
@@ -41,6 +44,46 @@ for (const [width, height] of [[1920, 1080], [1366, 768]]) {
   });
 }
 
+test('the station consoles show at full size on a laptop', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await asRole(page, 'player');
+  const shipId = await demoShip(request);
+  for (const slug of ['engineering', 'comms', 'operations', 'cargo', 'tactical']) {
+    await page.goto(`/${shipId}/panel/${slug}`);
+    await page.locator('.react-grid-item').first().waitFor();
+    expect(await gridScale(page), slug).toBeCloseTo(1, 2);
+  }
+});
+
+test('the panel editor warns about a layout that shrinks on a laptop', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await asRole(page, 'gm');
+  const shipId = await demoShip(request);
+  const panel = await (await request.post('/api/panels', {
+    data: { ship_id: shipId, name: 'Tall', slug: 'too-tall', station_group: 'operations' },
+  })).json();
+  const spacer = async (y: number, height: number) =>
+    request.post(`/api/panels/${panel.id}/widgets`, {
+      data: { panel_id: panel.id, widget_type: 'title', x: 0, y, width: 24, height, config: {}, bindings: {} },
+    });
+  await spacer(0, 21);
+  await page.goto(`/${shipId}/admin/panel/too-tall`);
+  await expect(page.locator('.edit-toolbar')).toBeVisible();
+  await expect(page.locator('.react-grid-item')).toHaveCount(1);
+  await expect(page.locator('.fit-warning')).toHaveCount(0);
+
+  await spacer(21, 11);
+  await page.reload();
+  const warning = page.locator('.fit-warning');
+  await expect(warning).toContainText('Remove 11 rows');
+  const warned = Number((await warning.textContent())!.match(/(\d+)%/)![1]);
+
+  await page.goto(`/${shipId}/panel/too-tall`);
+  await page.locator('.react-grid-item').first().waitFor();
+  expect(Math.floor((await gridScale(page)) * 100)).toBe(warned);
+  await request.delete(`/api/panels/${panel.id}`);
+});
+
 test('the crew list shows every demo crew member at once', async ({ page, request }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await asRole(page, 'player');
@@ -52,7 +95,7 @@ test('the crew list shows every demo crew member at once', async ({ page, reques
 test('a long table turns pages, and shows every row once', async ({ page, request }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await asRole(page, 'player');
-  await page.goto(`/${await demoShip(request)}/panel/operations`);
+  await page.goto(`/${await demoShip(request)}/panel/cargo`);
   const table = page.locator('.data-table-widget');
   const visibleRows = () => table.locator('tbody tr:visible td:first-child').allTextContents();
   const next = table.getByRole('button', { name: 'Next page' });
