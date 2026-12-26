@@ -177,7 +177,7 @@ Requires [uv](https://docs.astral.sh/uv/), Node 20+ and [just](https://github.co
 
 ```bash
 just setup     # backend and frontend dependencies
-just dev       # API on :8000, app on http://localhost:5173
+just dev       # API on :8000, app on http://localhost:3000
 just db-reset  # start over with the demo ship
 ```
 

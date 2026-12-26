@@ -92,9 +92,9 @@ test: test-backend test-frontend
 test-backend:
     cd backend && uv run pytest -n auto --maxfail=5
 
-# Run frontend tests
+# Run frontend browser tests (Playwright, own ports and database)
 test-frontend:
-    cd frontend && npm test
+    cd frontend && npm run test:e2e
 
 # === Linting ===
 
@@ -110,15 +110,12 @@ lint-frontend:
     cd frontend && npm run lint
 
 # === Formatting ===
-# Run all formatters
-format: format-backend format-frontend
+# Run all formatters (the frontend has none; ESLint covers it)
+format: format-backend
 
 # Format backend code
 format-backend:
     cd backend && uv run ruff format .
-# Format frontend code
-format-frontend:
-    cd frontend && npm run format
 
 # === Quality ===
 # Run all quality checks (lint + format)
@@ -126,7 +123,7 @@ quality: lint format test
 
 quality-backend: lint-backend format-backend test-backend
 
-quality-frontend: lint-frontend format-frontend test-frontend
+quality-frontend: lint-frontend test-frontend
 
 # === Building ===
 
