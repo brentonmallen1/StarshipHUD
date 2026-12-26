@@ -1097,6 +1097,25 @@ async def _m46_timers_auto_trigger(db: aiosqlite.Connection):
         await db.execute("ALTER TABLE timers ADD COLUMN fired_at TEXT")
 
 
+async def _m47_free_stuck_assets(db: aiosqlite.Connection):
+    """
+    Make assets usable again that firing, or running out of ammo, left "not ready".
+
+    Both used to clear is_ready with nothing reliable to set it back. Assets that show
+    neither sign were set by the GM and keep their setting.
+    """
+    await db.execute(
+        """
+        UPDATE assets SET is_ready = 1
+        WHERE is_ready = 0 AND (
+            cooldown_until IS NOT NULL
+            OR (ammo_max > 0 AND ammo_current <= 0)
+            OR id IN (SELECT json_extract(data, '$.asset_id') FROM events WHERE type = 'weapon_fired')
+        )
+        """
+    )
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1166,4 +1185,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (44, "Rename posture_changed events to posture_change", _m44_rename_posture_changed_events),
     (45, "Add theme_preset to ships", _m45_ships_theme_preset),
     (46, "Add auto_trigger and fired_at to timers", _m46_timers_auto_trigger),
+    (47, "Make assets stuck after firing ready again", _m47_free_stuck_assets),
 ]

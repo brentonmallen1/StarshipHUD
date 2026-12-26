@@ -141,10 +141,6 @@ export function AssetDisplayWidget({ instance, isEditing, canEditData }: WidgetR
         // Cooldown complete
         setCooldownProgress(1);
         setCooldownEndTime(null);
-        // Reset is_ready on server and clear cooldown_until if we have ammo (or don't use ammo)
-        if (assetId && (!hasAmmo || ammoCurrent > 0)) {
-          updateAsset.mutate({ id: assetId, data: { is_ready: true, cooldown_until: undefined } });
-        }
         return;
       }
 
@@ -163,7 +159,7 @@ export function AssetDisplayWidget({ instance, isEditing, canEditData }: WidgetR
         cancelAnimationFrame(cooldownTimerRef.current);
       }
     };
-  }, [cooldownEndTime, cooldown, assetId, hasAmmo, ammoCurrent, updateAsset]);
+  }, [cooldownEndTime, cooldown]);
 
   // Fire handler
   const handleFire = () => {
@@ -231,6 +227,7 @@ export function AssetDisplayWidget({ instance, isEditing, canEditData }: WidgetR
     if (!isArmed) return 'SAFE';
     if (hasAmmo && ammoCurrent <= 0) return 'EMPTY';  // Check empty before cooldown
     if (isInCooldown) return 'COOLDOWN';
+    if (!isReady) return 'NOT READY';
     return isLaunchable ? 'LAUNCH' : 'FIRE';
   };
 
@@ -311,8 +308,8 @@ export function AssetDisplayWidget({ instance, isEditing, canEditData }: WidgetR
 
           {/* Ready state indicator */}
           {isArmed && (
-            <span className={`asset-ready-indicator ${!isInCooldown && (!hasAmmo || ammoCurrent > 0) ? 'ready' : 'not-ready'}`}>
-              {isInCooldown ? 'CYCLING' : (hasAmmo && ammoCurrent <= 0) ? 'EMPTY' : 'READY'}
+            <span className={`asset-ready-indicator ${canFire ? 'ready' : 'not-ready'}`}>
+              {isInCooldown ? 'CYCLING' : (hasAmmo && ammoCurrent <= 0) ? 'EMPTY' : isReady ? 'READY' : 'NOT READY'}
             </span>
           )}
         </div>

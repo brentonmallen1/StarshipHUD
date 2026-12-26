@@ -85,7 +85,7 @@ You can run multiple ships in one Starship HUD instance, though most campaigns u
 - `asset_type` - Category (energy_weapon, torpedo, drone, probe, etc.)
 - `status` - Operational status
 - `ammo_current` / `ammo_max` - Ammunition counts
-- `is_armed` / `is_ready` - Readiness state
+- `is_armed` / `is_ready` - Set by the GM; a weapon that is not ready cannot fire. Cooldown and ammo are checked separately
 - `mount_location` - Where it's mounted (port, starboard, dorsal, etc.)
 - `depends_on` - Parent system IDs
 

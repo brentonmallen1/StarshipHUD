@@ -168,3 +168,25 @@ async def test_fresh_db_is_stamped_at_latest(tmp_path):
         version = await apply_migrations(db)
     assert version >= LEGACY_VERSION
     assert version == max(v for v, _, _ in MIGRATIONS)
+
+
+async def test_assets_stuck_after_firing_become_ready(tmp_path):
+    """v47 frees assets that firing or running dry left not ready, and keeps a GM's own hold."""
+    async with aiosqlite.connect(tmp_path / "stuck.db") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        for asset_id, ammo, ammo_max, cooldown_until in [
+            ("cooled", 5, 10, "2026-01-01T00:00:00+00:00"), ("empty", 0, 10, None), ("fired", 0, 0, None), ("held", 5, 10, None)
+        ]:
+            await db.execute(
+                "INSERT INTO assets (id, ship_id, name, asset_type, is_ready, ammo_current, ammo_max, cooldown_until) "
+                "VALUES (?, 's', ?, 'laser', 0, ?, ?, ?)",
+                (asset_id, asset_id, ammo, ammo_max, cooldown_until),
+            )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, data) "
+            "VALUES ('e', 's', 'weapon_fired', 'x', '{\"asset_id\": \"fired\"}')"
+        )
+        await next(fn for version, _, fn in MIGRATIONS if version == 47)(db)
+        rows = await db.execute_fetchall("SELECT id FROM assets WHERE is_ready = 1")
+    assert {row[0] for row in rows} == {"cooled", "empty", "fired"}

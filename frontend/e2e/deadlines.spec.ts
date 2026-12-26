@@ -59,6 +59,29 @@ test('a task counts down on screen and leaves the queue when its time is up', as
   await expect(task).toHaveCount(0, { timeout: 8000 });
 });
 
+test('a weapon fires again after its cooldown', async ({ page, request }) => {
+  const shipId = await demoShip(request);
+  const assets = await (await request.get(`/api/assets?ship_id=${shipId}`)).json();
+  const weapon = assets.find((a: { id: string }) => a.id.endsWith('asset_torpedoes_fore'));
+  await request.patch(`/api/assets/${weapon.id}`, {
+    data: { cooldown: 1, is_armed: true, is_ready: true, status: 'operational', depends_on: [], ammo_current: 5 },
+  });
+  await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'player'));
+  await openPanelWith(page, request, shipId, 'asset_display');
+
+  const fire = page
+    .locator('.asset-display-widget', { hasText: weapon.name })
+    .getByRole('button', { name: 'FIRE', exact: true });
+  await fire.click();
+  await expect(fire).toHaveCount(0);
+  await expect(fire).toBeEnabled({ timeout: 4000 });
+  await fire.click();
+  await expect(fire).toHaveCount(0);
+
+  const after = await (await request.get(`/api/assets/${weapon.id}`)).json();
+  expect(after.ammo_current).toBe(3);
+});
+
 test('a timer that waits for the GM can be triggered at zero', async ({ page, request }) => {
   const shipId = await demoShip(request);
   const scenario = await (
