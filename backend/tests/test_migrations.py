@@ -333,3 +333,18 @@ async def test_v50_clears_links_on_delete_and_keeps_data_and_indexes(tmp_path):
         await db.execute("PRAGMA foreign_keys = ON")
         await db.execute("DELETE FROM incidents")
         assert await db.execute_fetchall("SELECT id, incident_id, title FROM tasks") == [("t", None, "Put it out")]
+
+
+async def test_v51_removes_deleted_systems_from_dependency_lists(tmp_path):
+    async with aiosqlite.connect(tmp_path / "links.db") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        rows = {"a": "[]", "b": '["gone", "a"]', "c": '["a", "b"]', "d": "not json"}
+        for system_id, depends_on in rows.items():
+            await db.execute(
+                "INSERT INTO system_states (id, ship_id, name, depends_on) VALUES (?, 's', ?, ?)",
+                (system_id, system_id, depends_on),
+            )
+        await dict((v, fn) for v, _, fn in MIGRATIONS)[51](db)
+        after = dict(await db.execute_fetchall("SELECT id, depends_on FROM system_states"))
+    assert after == {"a": "[]", "b": '["a"]', "c": '["a", "b"]', "d": "not json"}

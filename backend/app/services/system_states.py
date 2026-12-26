@@ -273,6 +273,28 @@ async def load_ship_systems(db: aiosqlite.Connection, ship_id: str) -> dict[str,
     return {r["id"]: dict(r) for r in await cursor.fetchall()}
 
 
+async def drop_dead_dependencies(db: aiosqlite.Connection) -> None:
+    """
+    Remove deleted systems from every ``depends_on`` list.
+
+    The lists are JSON, so no foreign key clears them, and a list that names a missing
+    system makes the next edit of its owner fail validation.
+    """
+    for table in ("system_states", "assets"):
+        await db.execute(
+            f"""
+            UPDATE {table} SET depends_on = (
+                SELECT json_group_array(value) FROM json_each({table}.depends_on)
+                WHERE value IN (SELECT id FROM system_states)
+            )
+            WHERE json_valid(depends_on) AND EXISTS (
+                SELECT 1 FROM json_each({table}.depends_on)
+                WHERE value NOT IN (SELECT id FROM system_states)
+            )
+            """
+        )
+
+
 async def validate_depends_on(
     db: aiosqlite.Connection,
     ship_id: str,

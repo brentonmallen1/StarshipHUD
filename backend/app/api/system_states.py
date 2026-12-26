@@ -130,6 +130,7 @@ async def delete_system_state(state_id: str, db: aiosqlite.Connection = Depends(
         raise HTTPException(status_code=404, detail="System state not found")
 
     await db.execute("DELETE FROM system_states WHERE id = ?", (state_id,))
+    await service.drop_dead_dependencies(db)
     await db.commit()
     return {"deleted": True}
 

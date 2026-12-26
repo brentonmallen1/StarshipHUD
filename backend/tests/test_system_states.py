@@ -68,6 +68,28 @@ class TestSystemStateCRUD:
         resp = await client.get("/api/system-states/reactor")
         assert resp.status_code == 404
 
+    async def test_deleting_a_system_removes_it_from_what_depended_on_it(self, client, ship):
+        # Given a system and an asset that each depend on two systems
+        for system_id in ("reactor", "coolant"):
+            await create_system(client, ship["id"], system_id, system_id)
+        both = ["reactor", "coolant"]
+        await create_system(client, ship["id"], "engine", "Engine", depends_on=both)
+        resp = await client.post(
+            "/api/assets",
+            json={"ship_id": ship["id"], "name": "Lance", "asset_type": "energy_weapon", "depends_on": both},
+        )
+        assert resp.status_code == 200, resp.text
+        asset_url = f"/api/assets/{resp.json()['id']}"
+
+        # When one of the two is deleted
+        assert (await client.delete("/api/system-states/reactor")).status_code == 200
+
+        # Then only the other is left, and saving the list again works
+        for url in ("/api/system-states/engine", asset_url):
+            left = (await client.get(url)).json()["depends_on"]
+            assert left == ["coolant"]
+            assert (await client.patch(url, json={"depends_on": left})).status_code == 200
+
     async def test_delete_not_found(self, client):
         resp = await client.delete("/api/system-states/nonexistent")
         assert resp.status_code == 404

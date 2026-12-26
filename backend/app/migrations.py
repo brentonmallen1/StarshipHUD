@@ -23,6 +23,8 @@ from pathlib import Path
 
 import aiosqlite
 
+from app.services.system_states import drop_dead_dependencies
+
 # All inline migrations from database.py before versioning was introduced
 # are considered "legacy". Existing databases get stamped at this version.
 LEGACY_VERSION = 34
@@ -1274,4 +1276,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (48, "Replace the environment_summary widget that never existed", _m48_replace_environment_summary),
     (49, "Hide scenario names from players", _m49_hide_scenario_names),
     (50, "Clear links to a deleted record instead of refusing the delete", _m50_unlink_on_delete),
+    (51, "Remove deleted systems from dependency lists", drop_dead_dependencies),
 ]
