@@ -190,26 +190,6 @@ Ship information display showing name, class, and basic stats. Optionally editab
 
 ---
 
-### Environment Summary
-
-Atmospheric conditions, gravity, and habitat status at a glance.
-
-| Property | Value |
-|----------|-------|
-| Type | `environment_summary` |
-| Min Size | 2 x 2 |
-| Default Size | 8 x 18 |
-
-**Bindings:**
-- `system_ids` - Atmosphere, gravity, habitat systems (optional)
-
-**Shows:**
-- Atmosphere quality/composition
-- Gravity level
-- Habitat conditions
-
----
-
 ## Interactive Widgets
 
 Interactive widgets allow player actions or show live updating feeds.

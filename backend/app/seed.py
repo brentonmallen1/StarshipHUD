@@ -597,7 +597,7 @@ async def _seed_full_ship_data(
             {"title": "Hull Integrity"},
             {"system_state_id": f"{ship_id}_hull"},
         ),
-        ("environment_summary", 0, 8, 24, 12, {}, {}),
+        ("system_dependencies", 0, 8, 24, 12, {}, {}),
     ]
 
     for wtype, x, y, w, h, config, bindings in life_support_widgets:

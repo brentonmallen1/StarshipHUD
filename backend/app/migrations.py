@@ -1116,6 +1116,13 @@ async def _m47_free_stuck_assets(db: aiosqlite.Connection):
     )
 
 
+async def _m48_replace_environment_summary(db: aiosqlite.Connection):
+    """The demo ship used a widget type that never existed; show the dependency graph instead."""
+    await db.execute(
+        "UPDATE widget_instances SET widget_type = 'system_dependencies' WHERE widget_type = 'environment_summary'"
+    )
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1186,4 +1193,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (45, "Add theme_preset to ships", _m45_ships_theme_preset),
     (46, "Add auto_trigger and fired_at to timers", _m46_timers_auto_trigger),
     (47, "Make assets stuck after firing ready again", _m47_free_stuck_assets),
+    (48, "Replace the environment_summary widget that never existed", _m48_replace_environment_summary),
 ]
