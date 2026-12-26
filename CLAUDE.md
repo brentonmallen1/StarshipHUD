@@ -151,7 +151,8 @@ frontend/src/
 
 - **Widget grid:** columns from `panel.grid_columns` (default 24), 25px row height; constants and `widgetsToLayout()` in `utils/panelGrid.ts` are shared by player view, editor and GM dashboards. Player view scales the grid down to fit instead of scrolling
 - **State:** React Query for server state (polling via `livePoll(ms)` as a fallback to the SSE stream), React Context for app state
-- **API errors** are `ApiError` with `.status`; a 401 anywhere ends the session
+- **API errors** are `ApiError` with `.status`; a 401 anywhere ends the session. Failed mutations raise a toast by themselves (`MutationErrorToasts`); opt out with your own `onError` or `meta: { errorShownInline: true }`
+- **Clearing a field:** PATCH bodies are `Patch<T>`; send `null` to clear, because `undefined` is dropped and keeps the old value
 - **CSS:** one `.css` per component, BEM-like naming (`.widget-name__element--variant`), status classes (`.status-optimal`), animation classes (`.pulse-critical`, `.flicker-degraded`, `.glitch`)
 - **Design tokens** in `styles/index.css`: `--color-*`, `--space-*`, `--font-*`, `--glow-*`
 - **Ship themes:** the GM picks a preset per ship (`ships.theme_preset`); `styles/themes.css` re-points the tokens under `html[data-theme]`. Structural theme rules target only the `hud-*` role classes, never a widget's own class names. Use tokens for every colour, font and radius (never hex literals) so widgets follow the theme; status colours are never themed

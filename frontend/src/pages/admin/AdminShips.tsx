@@ -36,6 +36,7 @@ function ShipAccessModal({ ship, isAdmin, onClose }: ShipAccessModalProps) {
   });
 
   const grantMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (data: ShipAccessCreate) => shipAccessApi.grant(ship.id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['shipAccess', ship.id] });

@@ -287,9 +287,8 @@ function WaypointsTab({ shipId }: { shipId: string }) {
       });
       setCreatingNew(null);
       resetEditForm();
-    } catch (err) {
-      console.error('Failed to create preset:', err);
-      alert('Failed to create preset. Check console for details.');
+    } catch {
+      // Already reported as a toast; the form stays open for another try
     }
   };
 
@@ -307,9 +306,8 @@ function WaypointsTab({ shipId }: { shipId: string }) {
       });
       setEditingPresetId(null);
       resetEditForm();
-    } catch (err) {
-      console.error('Failed to update preset:', err);
-      alert('Failed to update preset. Check console for details.');
+    } catch {
+      // Already reported as a toast; the form stays open for another try
     }
   };
 

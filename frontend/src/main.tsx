@@ -7,6 +7,7 @@ import { isApiError } from './services/api';
 import { livePoll } from './hooks/useLiveUpdates';
 import { ToastProvider } from './contexts/ToastContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { MutationErrorToasts } from './components/MutationErrorToasts';
 import { ToastContainer } from './components/ui/Toast';
 import './styles/index.css';
 import './styles/themes.css';
@@ -31,6 +32,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             <App />
           </BrowserRouter>
+          <MutationErrorToasts />
           <ToastContainer />
         </ToastProvider>
       </ThemeProvider>

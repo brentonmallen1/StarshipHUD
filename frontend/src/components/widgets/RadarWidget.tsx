@@ -5,10 +5,11 @@ import { scaleLinear } from '@visx/scale';
 import { pointRadial } from 'd3-shape';
 import { useSensorContactsWithDossiers } from '../../hooks/useShipData';
 import { useUpdateSensorContact } from '../../hooks/useMutations';
-import { widgetsApi } from '../../services/api';
+import { isApiError, widgetsApi } from '../../services/api';
 import type { WidgetRendererProps, SensorContactWithDossier, ThreatLevel } from '../../types';
 import { getConfig } from '../../types';
 import type { RadarWidgetConfig } from '../../types';
+import { useToast } from '../../contexts/ToastContext';
 import { WidgetState } from './WidgetState';
 import './RadarWidget.css';
 
@@ -102,6 +103,7 @@ export function RadarWidget({ instance, isEditing, canEditData }: WidgetRenderer
   const initialAlertProximityKm = useRef(alertProximityKm);
 
   // Persist alert settings to widget config with debounce
+  const { addToast } = useToast();
   useEffect(() => {
     // Skip if values haven't changed from initial
     if (
@@ -119,12 +121,14 @@ export function RadarWidget({ instance, isEditing, canEditData }: WidgetRenderer
           alert_proximity_km: alertProximityKm,
         },
       }).catch((err) => {
-        console.error('Failed to save radar settings:', err);
+        // Players can adjust their own view; only the GM's setting is stored
+        if (isApiError(err, 403)) return;
+        addToast({ type: 'error', message: `Radar settings not saved: ${err instanceof Error ? err.message : 'unknown error'}` });
       });
     }, 500);
 
     return () => clearTimeout(timeout);
-  }, [alertThreshold, alertProximityKm, instance.id, instance.config]);
+  }, [alertThreshold, alertProximityKm, instance.id, instance.config, addToast]);
 
   const { data: contacts, isLoading, error } = useSensorContactsWithDossiers();
   const updateContact = useUpdateSensorContact();

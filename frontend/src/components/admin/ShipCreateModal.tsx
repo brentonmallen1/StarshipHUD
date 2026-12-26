@@ -20,6 +20,7 @@ export function ShipCreateModal({ onClose, onCreated }: ShipCreateModalProps) {
   const [seedType, setSeedType] = useState<'blank' | 'full'>('blank');
 
   const createMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (data: ShipCreate) => shipsApi.create(data),
     onSuccess: (ship) => {
       queryClient.invalidateQueries({ queryKey: ['ships'] });

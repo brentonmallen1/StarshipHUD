@@ -118,6 +118,7 @@ export function AdminUsers() {
   });
 
   const createMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (data: UserCreate) => usersApi.create(data),
     onSuccess: (result: UserCreateResponse) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
