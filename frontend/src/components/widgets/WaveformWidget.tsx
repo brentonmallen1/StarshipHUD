@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react';
 import type { WidgetRendererProps } from '../../types';
+import { animateCanvas } from '../../utils/motion';
 import { useBoundSystem } from '../../hooks/useBoundSystem';
 import { resolveStatusColor } from '../../utils/status';
 import { getConfig, WAVEFORM_DEFAULTS, type WaveformConfig, type WaveType } from '../../types';
@@ -111,7 +112,6 @@ export function WaveformWidget({
   const showName = config.show_name ?? WAVEFORM_DEFAULTS.show_name;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animFrameRef = useRef<number>(0);
   const timeRef = useRef(0);
 
   const { systemId, system, status } = useBoundSystem(instance, systemStates);
@@ -216,11 +216,9 @@ export function WaveformWidget({
       ctx.shadowBlur = 0;
 
       timeRef.current += 0.03 * params.speed;
-      animFrameRef.current = requestAnimationFrame(draw);
     };
 
-    animFrameRef.current = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(animFrameRef.current);
+    return animateCanvas(canvas, draw);
   }, [status, healthPct, waveType]);
 
   if (isEditing) {

@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react';
 import type { WidgetRendererProps } from '../../types';
 import { getConfig, PULSE_DEFAULTS, type PulseConfig, type PulseOrigin } from '../../types';
 import { resolveCssColor, tokenColor } from '../../utils/color';
+import { animateCanvas, fxOpacity } from '../../utils/motion';
 import './PulseWidget.css';
 
 const THICKNESS_PX = { thin: 1, normal: 2, thick: 3 } as const;
@@ -46,8 +47,6 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
   const frequencyVariance = config.frequency_variance ?? D.frequency_variance;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animFrameRef = useRef<number>(0);
-  const startTimeRef = useRef<number>(0);
   const pingsRef = useRef<number[]>([]);
   const lastPingRef = useRef<number>(0);
   const nextIntervalRef = useRef<number>(pingFrequency);
@@ -64,22 +63,15 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
     const glowBlur = GLOW_BLUR[glow] ?? 10;
     const glowAlpha = GLOW_ALPHA[glow] ?? 0.25;
 
-    startTimeRef.current = performance.now() / 1000;
     pingsRef.current = [];
     lastPingRef.current = 0;
 
-    const draw = (timestamp: number) => {
-      const now = timestamp / 1000;
-      const elapsed = now - startTimeRef.current;
-
+    const draw = (elapsed: number, still: boolean) => {
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       const w = rect.width;
       const h = rect.height;
-      if (w === 0 || h === 0) {
-        animFrameRef.current = requestAnimationFrame(draw);
-        return;
-      }
+      if (w === 0 || h === 0) return;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -89,29 +81,7 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
 
       ctx.clearRect(0, 0, w, h);
 
-      // --- Effect modifiers ---
-      let opacity = 1;
-      switch (effect) {
-        case 'flicker': {
-          const p = (elapsed * 1.25) % 1;
-          if (p < 0.15) opacity = 0.4;
-          else if (p < 0.3) opacity = 0.9;
-          else if (p < 0.45) opacity = 0.5;
-          else if (p < 0.6) opacity = 1;
-          else if (p < 0.75) opacity = 0.6;
-          else if (p < 0.9) opacity = 0.85;
-          break;
-        }
-        case 'jitter':
-          // Slight radius wobble — handled per-ring below
-          break;
-        case 'pulse':
-          opacity = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(elapsed * (2 * Math.PI / 1.5)));
-          break;
-        case 'strobe':
-          opacity = ((elapsed / 0.3) % 1) < 0.5 ? 1 : 0;
-          break;
-      }
+      const opacity = fxOpacity(effect, elapsed);
 
       // --- Grid: faint concentric arcs from origin ---
       if (showGrid) {
@@ -128,7 +98,10 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
       }
 
       // --- Spawn new pings (with optional variance) ---
-      if (elapsed - lastPingRef.current >= nextIntervalRef.current) {
+      if (still) {
+        // No earlier frames started any rings, so place some part way out
+        pingsRef.current = [elapsed - 2.5, elapsed - 1.5, elapsed - 0.5];
+      } else if (elapsed - lastPingRef.current >= nextIntervalRef.current) {
         pingsRef.current.push(elapsed);
         lastPingRef.current = elapsed;
         // Calculate next interval with variance
@@ -139,7 +112,7 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
       // --- Draw pulse rings ---
       pingsRef.current = pingsRef.current.filter((birthTime) => {
         const age = elapsed - birthTime;
-        if (age > PING_LIFESPAN) return false;
+        if (age < 0 || age > PING_LIFESPAN) return false;
 
         const progress = age / PING_LIFESPAN;
         let pingRadius = progress * maxRadius;
@@ -177,11 +150,9 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
         return true;
       });
 
-      animFrameRef.current = requestAnimationFrame(draw);
     };
 
-    animFrameRef.current = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(animFrameRef.current);
+    return animateCanvas(canvas, draw);
   }, [isEditing, origin, color, pingFrequency, glow, thickness, effect, showGrid, frequencyVariance]);
 
   if (isEditing) {
