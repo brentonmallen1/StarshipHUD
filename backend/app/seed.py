@@ -1486,7 +1486,7 @@ async def _seed_full_ship_data(
             "encrypted": True,
             "signal_strength": 67,
             "frequency": "Classified",
-            "text": "[ENCRYPTED TRANSMISSION]",
+            "text": "Come alone to the dark side of the third moon. Bring the cargo from bay two and tell your captain nothing.",
         },
         {
             "sender_name": "Deep Space Relay 7",

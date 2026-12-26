@@ -130,7 +130,7 @@ async def world(anon, authz_db):
     w["transmission"] = await post(
         "/api/events",
         {"ship_id": sid, "type": "transmission_received", "message": "Incoming",
-         "data": {"text": "hello", "encrypted": True, "decrypted": False, "decryption_attempts": 0}},
+         "data": {"text": "hello", "encrypted": True, "difficulty": "hard", "decrypted": False, "decryption_attempts": 0}},
     )
     w["log"] = await post("/api/events", {"ship_id": sid, "type": "log_entry", "message": "Captain's log"})
     w["secret_event"] = await post(
@@ -260,6 +260,7 @@ async def test_player_forbidden_gm_mutations(world):
         ("alert", "/api/events/{id}", {"message": "nothing to see"}, "message"),
         ("alert", "/api/events/{id}", {"data": {"acknowledged": True, "location": "Deck 9"}}, "data.location"),
         ("alert", "/api/events/{id}", {"transmitted": False}, "transmitted"),
+        ("transmission", "/api/events/{id}", {"data": {"decrypted": True}}, "data.decrypted"),
         ("log", "/api/events/{id}", {"data": {"acknowledged": True}}, "data.acknowledged"),
     ],
 )
@@ -379,11 +380,9 @@ async def test_player_allowed_actions(world):
     await ok("DELETE", f"/api/events/{w['alert']['id']}")
 
     # Transmissions: decryption attempt then clear from console
-    tx = await ok("GET", f"/api/events/{w['transmission']['id']}")
-    data = {**tx["data"], "decryption_attempts": 1, "decryption_cooldown_until": "2026-01-01T00:00:30Z"}
-    await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"data": data})
-    data = {k: v for k, v in data.items() if k != "decryption_cooldown_until"} | {"decrypted": True}
-    await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"data": data})
+    await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": False})
+    tx = await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": True})
+    assert tx["data"]["text"] == "hello"
     await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"transmitted": False})
 
     # Widget runtime config
@@ -470,6 +469,30 @@ async def test_player_reads_are_filtered(world):
     assert [o["id"] for o in objects] == [w["visible_object"]["id"]]
 
     assert [s["id"] for s in (await p.get("/api/ships")).json()] == [sid]
+
+
+async def test_player_cannot_read_an_undecrypted_message(world):
+    """Given an encrypted message, when a player reads it by any route, then its text is blacked out."""
+    p, sid, tx_id = world["player"], world["ship_id"], world["transmission"]["id"]
+
+    async def texts():
+        rows = (await p.get(f"/api/events?ship_id={sid}")).json() + (await p.get(f"/api/events/feed/{sid}")).json()
+        rows.append((await p.get(f"/api/events/{tx_id}")).json())
+        return [e["data"]["text"] for e in rows if e["id"] == tx_id]
+
+    assert await texts() == ["█████"] * 3
+    failed = await p.post(f"/api/events/{tx_id}/decryption", json={"success": False})
+    assert failed.json()["data"]["text"] == "█████"
+    gm_view = (await world["gm"].get(f"/api/events/{tx_id}")).json()
+    assert gm_view["data"]["text"] == "hello"
+
+    assert (await p.post(f"/api/events/{tx_id}/decryption", json={"success": True})).status_code == 200
+    assert await texts() == ["hello"] * 3
+    # Clearing an undecrypted message must not hand its text back either
+    resp = await world["gm"].patch(f"/api/events/{tx_id}", json={"data": world["transmission"]["data"]})
+    assert resp.status_code == 200
+    cleared = await p.patch(f"/api/events/{tx_id}", json={"transmitted": False})
+    assert cleared.json()["data"]["text"] == "█████"
 
 
 @pytest.mark.parametrize("who", ["gm", "admin"])

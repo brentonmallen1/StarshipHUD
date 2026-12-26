@@ -172,7 +172,7 @@ Sensor contacts can link to contact dossiers once identified.
 **Key Fields:**
 - `sender_name` - Who sent it
 - `channel` - Communication channel (distress, hail, internal, broadcast, encrypted)
-- `encrypted` - Whether it needs decryption
+- `encrypted` - Whether it needs decryption. Until then the server sends players the text blacked out (easy messages keep the start of each fragment, which the minigame needs)
 - `signal_strength` - How clear the signal is (0-100)
 - `text` - Message content
 

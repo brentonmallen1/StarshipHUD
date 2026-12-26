@@ -345,19 +345,11 @@ def fields(table: str, param: str, allowed: set[str], aliases: dict[str, str] | 
 ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "cascade_failure"}
 
 # Event data keys a player may change, by event type.
-PLAYER_EVENT_DATA_KEYS = {
-    **{t: {"acknowledged", "acknowledged_at"} for t in ALERT_EVENT_TYPES},
-    "transmission_received": {
-        "decrypted",
-        "decryption_attempts",
-        "decryption_locked",
-        "decryption_cooldown_until",
-    },
-}
+PLAYER_EVENT_DATA_KEYS = {t: {"acknowledged", "acknowledged_at"} for t in ALERT_EVENT_TYPES}
 
 
 async def _event_patch(ctx: RuleContext) -> None:
-    """Players may acknowledge alerts, record decryption attempts and clear received transmissions."""
+    """Players may acknowledge alerts and clear received transmissions."""
     row = await ctx.fetch("SELECT * FROM events WHERE id = ?", "event_id")
     event_type = row["type"]
     changed = changed_fields(ctx.request, ctx.body, row)
@@ -430,6 +422,7 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
     # Alerts (acknowledge/clear) and transmissions (decrypt/clear)
     ("PATCH", "/api/events/{event_id}"): _event_patch,
     ("DELETE", "/api/events/{event_id}"): _event_delete,
+    ("POST", "/api/events/{event_id}/decryption"): allow(),
     # Widgets persist runtime config (pinned contacts, ticks, notes)
     ("PATCH", "/api/panels/widgets/{widget_id}"): fields("widget_instances", "widget_id", {"config"}),
     # Player waypoints on the sector map overlay

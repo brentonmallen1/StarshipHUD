@@ -42,6 +42,7 @@ export function DecryptionModal({ transmission, onClose, onSuccess }: Decryption
 
   // Generate the game scenario based on difficulty and seed
   const scenario = useMemo<AnyGameScenario>(() => {
+    // Mostly blacked out for players: the server keeps the message until it is decrypted
     const plaintext = data.text ?? 'Message content unavailable.';
 
     // Split plaintext into chunks for progressive reveal
@@ -143,8 +144,6 @@ export function DecryptionModal({ transmission, onClose, onSuccess }: Decryption
     attemptDecryption.mutate({
       id: transmission.id,
       success: gameResult.success,
-      cooldownSeconds: config.cooldownSeconds,
-      maxRetries: config.maxRetries,
     }, {
       onSuccess: () => {
         if (gameResult.success) {
@@ -153,7 +152,7 @@ export function DecryptionModal({ transmission, onClose, onSuccess }: Decryption
         }
       }
     });
-  }, [attemptDecryption, transmission.id, config, onSuccess]);
+  }, [attemptDecryption, transmission.id, onSuccess]);
 
   const handleStart = useCallback(() => {
     setPhase('playing');
@@ -294,7 +293,9 @@ export function DecryptionModal({ transmission, onClose, onSuccess }: Decryption
                 <div className="result-content">
                   <div className="decrypted-message">
                     <span className="message-label">MESSAGE:</span>
-                    <p className="message-text">{data.text}</p>
+                    <p className="message-text">
+                      {(attemptDecryption.data?.data as TransmissionData | undefined)?.text ?? 'Decoding…'}
+                    </p>
                   </div>
                 </div>
               ) : (

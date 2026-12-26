@@ -285,17 +285,14 @@ export const eventsApi = {
     if (options?.source) params.append('source', options.source);
     return request<ShipEvent[]>(`/events?${params.toString()}`);
   },
-  getFeed: (shipId: string, limit = 20, transmitted?: boolean) => {
-    const params = new URLSearchParams();
-    params.append('limit', String(limit));
-    if (transmitted !== undefined) params.append('transmitted', String(transmitted));
-    return request<ShipEvent[]>(`/events/feed/${shipId}?${params.toString()}`);
-  },
   get: (id: string) => request<ShipEvent>(`/events/${id}`),
   create: (data: { ship_id: string; type: string; severity: string; message: string; data?: Record<string, unknown>; transmitted?: boolean; source?: string }) =>
     request<ShipEvent>('/events', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: Patch<ShipEvent>) =>
     request<ShipEvent>(`/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  /** A success returns the readable message; until then players only have it blacked out. */
+  attemptDecryption: (id: string, success: boolean) =>
+    request<ShipEvent>(`/events/${id}/decryption`, { method: 'POST', body: JSON.stringify({ success }) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/events/${id}`, { method: 'DELETE' }),
 };
