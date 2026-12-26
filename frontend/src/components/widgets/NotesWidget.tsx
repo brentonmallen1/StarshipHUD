@@ -11,7 +11,6 @@ const NotesEditModal = lazy(() => import('./NotesEditModal').then((m) => ({ defa
 
 export function NotesWidget({
   instance,
-  isEditing,
   canEditData,
   onConfigChange,
 }: WidgetRendererProps) {
@@ -25,21 +24,6 @@ export function NotesWidget({
   const handleSave = (newConfig: NotesWidgetConfig) => {
     onConfigChange?.({ ...newConfig });
   };
-
-  // Editing mode: show placeholder preview
-  if (isEditing) {
-    return (
-      <div className="notes-widget notes-widget--editing">
-        <div className="hud-header notes-widget__header">
-          <h3 className="hud-title notes-widget__title">Notes</h3>
-        </div>
-        <div className="notes-widget__preview">
-          <span className="notes-widget__preview-icon">&#9998;</span>
-          <span className="notes-widget__preview-label">Markdown Notes</span>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="notes-widget">

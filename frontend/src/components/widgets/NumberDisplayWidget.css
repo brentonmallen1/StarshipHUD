@@ -9,25 +9,6 @@
   position: relative;
 }
 
-.number-display-widget--editing {
-  gap: var(--space-xs);
-}
-
-.number-display-widget__edit-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.number-display-widget__edit-hint {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-dim);
-}
-
 .number-display-widget__content {
   display: flex;
   flex-direction: column;

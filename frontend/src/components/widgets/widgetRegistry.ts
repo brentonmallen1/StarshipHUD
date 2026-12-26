@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import type { WidgetConfigEditorProps, WidgetTypeDefinition, WidgetTag } from '../../types';
+import type { WidgetConfigEditorProps, WidgetInstance, WidgetTypeDefinition, WidgetTag } from '../../types';
 import {
   ARC_GAUGE_DEFAULTS,
   CARGO_BAY_DEFAULTS,
@@ -344,6 +344,7 @@ export const WIDGET_TYPES: Record<string, WidgetTypeDefinition> = {
     isCompact: ({ height }) => height <= 7,
     Renderer: AssetDisplayWidget,
     ConfigEditor: lazyEditor('AssetDisplayConfigEditor'),
+    binding: 'asset',
   },
 
   system_dependencies: {
@@ -696,4 +697,10 @@ export function validateWidgetDimensions(
   }
 
   return { valid: true };
+}
+
+/** The widget shows one system or asset, and the GM has not chosen it yet. */
+export function isUnlinked({ widget_type, bindings }: WidgetInstance): boolean {
+  const binding = getWidgetType(widget_type)?.binding;
+  return (binding === 'system' && !bindings?.system_state_id) || (binding === 'asset' && !bindings?.asset_id);
 }

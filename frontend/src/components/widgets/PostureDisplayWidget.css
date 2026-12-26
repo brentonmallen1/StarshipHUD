@@ -244,11 +244,6 @@
   margin: 0;
 }
 
-/* States */
-.posture-display-widget.editing .posture-preview {
-  padding: 8px;
-}
-
 /* Interactive Posture Selector */
 .posture-selector-wrapper {
   position: relative;

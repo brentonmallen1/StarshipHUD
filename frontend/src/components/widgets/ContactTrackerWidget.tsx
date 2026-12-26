@@ -32,7 +32,7 @@ const THREAT_LABELS: Record<ThreatLevel, string> = {
   friendly: 'FRIENDLY',
 };
 
-export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfigChange }: WidgetRendererProps) {
+export function ContactTrackerWidget({ instance, canEditData, onConfigChange }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const config = getConfig<ContactTrackerConfig>(instance.config);
   const { data: contacts, isLoading, error } = useContacts();
@@ -226,19 +226,6 @@ export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfi
         <div className="tracker-content">
           <WidgetState kind="error" message="Contact database unavailable" />
         </div>
-      </div>
-    );
-  }
-
-  if (isEditing) {
-    return (
-      <div className="contact-tracker-widget editing">
-        <div className="hud-header tracker-header">
-          <h3 className="hud-title tracker-title">Contact Tracker</h3>
-        </div>
-        <p className="editing-hint">
-          Displays all known contacts with threat indicators, pinning, and expandable details.
-        </p>
       </div>
     );
   }

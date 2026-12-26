@@ -63,7 +63,7 @@ const STATUS_LABELS: Record<CrewStatus, string> = {
   missing: 'MISSING',
 };
 
-export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRendererProps) {
+export function CrewStatusWidget({ instance, canEditData }: WidgetRendererProps) {
   const config = getConfig<CrewStatusConfig>(instance.config);
   const { data: crew, isLoading, error } = useCrew();
   const updateCrew = useUpdateCrew();
@@ -182,19 +182,6 @@ export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRen
         <div className="crew-content">
           <WidgetState kind="error" message="Crew manifest unavailable" />
         </div>
-      </div>
-    );
-  }
-
-  if (isEditing) {
-    return (
-      <div className="crew-status-widget editing">
-        <div className="hud-header crew-header">
-          <h3 className="hud-title crew-title">Crew Status</h3>
-        </div>
-        <p className="editing-hint">
-          Displays crew members with health status and conditions.
-        </p>
       </div>
     );
   }

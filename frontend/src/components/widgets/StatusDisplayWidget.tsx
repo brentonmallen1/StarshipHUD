@@ -18,7 +18,7 @@ function LimitingParentLabel({ limitingParent }: { limitingParent: { id: string;
   );
 }
 
-export function StatusDisplayWidget({ instance, systemStates, isEditing, canEditData }: WidgetRendererProps) {
+export function StatusDisplayWidget({ instance, systemStates, canEditData }: WidgetRendererProps) {
   const config = getConfig<StatusDisplayConfig>(instance.config);
   const { systemId, system, status } = useBoundSystem(instance, systemStates);
 
@@ -73,19 +73,6 @@ export function StatusDisplayWidget({ instance, systemStates, isEditing, canEdit
     }
     setIsDropdownOpen(false);
   };
-
-  if (isEditing) {
-    return (
-      <div className={`status-display-widget${isVertical ? ' vertical' : ''} editing status-${status}`}>
-        <span className="hud-title status-display-title">{title}</span>
-        {systemId ? (
-          <div className="editing-hint">Bound to: {systemId}</div>
-        ) : (
-          <div className="editing-hint">Static config (no binding)</div>
-        )}
-      </div>
-    );
-  }
 
   // Vertical variant - icon-based display with optional abbreviated label
   if (isVertical) {

@@ -9,7 +9,6 @@
   overflow: hidden;
 }
 
-.system-deps-widget.editing,
 .system-deps-widget.loading,
 .system-deps-widget.error,
 .system-deps-widget.empty {
@@ -24,14 +23,6 @@
   letter-spacing: 0.05em;
   color: var(--color-text-secondary);
   margin: 0;
-}
-
-.system-deps-widget .editing-hint {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  margin-top: 8px;
-  line-height: 1.4;
 }
 
 /* Header */

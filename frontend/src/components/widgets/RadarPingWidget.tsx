@@ -12,7 +12,7 @@ const GLOW_ALPHA = { low: 0.15, medium: 0.25, high: 0.4 } as const;
 const TRAIL_ANGLE = Math.PI / 4; // 45-degree sweep trail
 const PING_LIFESPAN = 3; // seconds a ping ring lives
 
-export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
+export function RadarPingWidget({ instance }: WidgetRendererProps) {
   const config = getConfig<RadarPingConfig>(instance.config);
   const D = RADAR_PING_DEFAULTS;
   const mode = config.mode ?? D.mode;
@@ -38,7 +38,6 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
   const lastPingRef = useRef<number>(0);
 
   useEffect(() => {
-    if (isEditing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -200,16 +199,7 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
     };
 
     return animateCanvas(canvas, draw);
-  }, [isEditing, mode, speed, color, direction, glow, thickness, effect, showGrid, pingFrequency, initialDelay]);
-
-  if (isEditing) {
-    return (
-      <div className="radar-ping-widget radar-ping-widget--editing">
-        <span className="radar-ping-widget__label">RADAR PING</span>
-        <span className="radar-ping-widget__hint">Radial sweep animation</span>
-      </div>
-    );
-  }
+  }, [mode, speed, color, direction, glow, thickness, effect, showGrid, pingFrequency, initialDelay]);
 
   return (
     <div className="radar-ping-widget">

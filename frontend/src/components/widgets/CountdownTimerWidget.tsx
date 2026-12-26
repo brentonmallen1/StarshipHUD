@@ -345,7 +345,7 @@ function SingleTimer({ timer, compact = false, showLabel = true, canEditData, on
 
 // ─── Main Widget Component ──────────────────────────────────────────
 
-export function CountdownTimerWidget({ instance, isEditing, canEditData: canEditDataProp, onConfigChange }: WidgetRendererProps) {
+export function CountdownTimerWidget({ instance, canEditData: canEditDataProp, onConfigChange }: WidgetRendererProps) {
   // Editing here is a GM action the server rejects for players
   const isGM = useIsGM();
   const canEditData = canEditDataProp && isGM;
@@ -406,19 +406,6 @@ export function CountdownTimerWidget({ instance, isEditing, canEditData: canEdit
 
   // Determine layout class
   const layoutClass = isCompact ? 'countdown-timer-widget--compact' : 'countdown-timer-widget--grid';
-
-  if (isEditing) {
-    return (
-      <div ref={containerRef} className="countdown-timer-widget editing">
-        <div className="widget-placeholder">
-          <div className="placeholder-icon">TIMERS</div>
-          <div className="placeholder-text">
-            {timerId ? `Timer: ${timerId}` : 'All Timers'}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (timersToShow.length === 0) {
     return (

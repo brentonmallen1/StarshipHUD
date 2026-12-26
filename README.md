@@ -101,7 +101,7 @@ colour alone.
 
 ### For the GM
 
-- **Panel builder**: drag, resize and configure 35 widget types on a grid, for any station you
+- **Panel builder**: drag, resize and configure 35 widget types with a live preview, for any station you
   want. Each widget has its own settings and can be bound to a ship system.
 - **Systems that depend on each other.** Set thresholds, link systems into a dependency tree, and
   a failing power grid drags down everything it feeds.

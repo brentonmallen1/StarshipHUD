@@ -35,7 +35,6 @@ interface SortableSoundButtonProps {
   button: SoundButton;
   isPlaying: boolean;
   canEditData: boolean;
-  isEditing: boolean;
   onPlay: (button: SoundButton) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
@@ -45,7 +44,6 @@ function SortableSoundButton({
   button,
   isPlaying,
   canEditData,
-  isEditing,
   onPlay,
   onEdit,
   onDelete,
@@ -71,7 +69,7 @@ function SortableSoundButton({
       style={style}
       className={`soundboard__button-wrapper ${isPlaying ? 'soundboard__button-wrapper--playing' : ''}`}
     >
-      {canEditData && !isEditing && (
+      {canEditData && (
         <button
           type="button"
           className="soundboard__drag-handle"
@@ -87,7 +85,6 @@ function SortableSoundButton({
         type="button"
         className={`soundboard__button ${isPlaying ? 'soundboard__button--playing' : ''} ${button.loop ? 'soundboard__button--loop' : ''}`}
         onClick={() => onPlay(button)}
-        disabled={isEditing}
         title={isPlaying ? 'Click to stop' : `Play: ${button.label}`}
       >
         <span className="soundboard__button-label">{button.label}</span>
@@ -103,7 +100,7 @@ function SortableSoundButton({
         {button.loop && <span className="soundboard__loop-icon">↻</span>}
       </button>
 
-      {canEditData && !isEditing && (
+      {canEditData && (
         <div className="soundboard__actions">
           <button
             type="button"
@@ -247,7 +244,6 @@ function SoundButtonModal({ button, onSave, onClose }: SoundButtonModalProps) {
 
 export function SoundboardWidget({
   instance,
-  isEditing,
   canEditData,
   onConfigChange,
 }: WidgetRendererProps) {
@@ -318,7 +314,6 @@ export function SoundboardWidget({
   // Play/stop handler
   const handlePlayButton = useCallback(
     (button: SoundButton) => {
-      if (isEditing) return;
 
       // If this button is already playing, stop it
       if (audioPlayer.state.currentUrl === button.audioUrl) {
@@ -331,7 +326,7 @@ export function SoundboardWidget({
         });
       }
     },
-    [audioPlayer, isEditing]
+    [audioPlayer]
   );
 
   // CRUD handlers
@@ -379,18 +374,6 @@ export function SoundboardWidget({
   );
 
   const buttonIds = localButtons.map((b) => b.id);
-
-  // Editing mode placeholder
-  if (isEditing) {
-    return (
-      <div className="soundboard-widget soundboard-widget--editing">
-        <span className="soundboard-widget__label">{localTitle.toUpperCase()}</span>
-        <span className="soundboard-widget__hint">
-          {localButtons.length} button{localButtons.length !== 1 ? 's' : ''}
-        </span>
-      </div>
-    );
-  }
 
   return (
     <div
@@ -456,7 +439,6 @@ export function SoundboardWidget({
                     button={button}
                     isPlaying={audioPlayer.state.currentUrl === button.audioUrl && audioPlayer.state.isPlaying}
                     canEditData={canEditData}
-                    isEditing={isEditing}
                     onPlay={handlePlayButton}
                     onEdit={(id) => {
                       const b = localButtons.find((btn) => btn.id === id);

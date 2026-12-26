@@ -16,10 +16,10 @@ const THREAT_LEVEL_COLORS: Record<ThreatLevel, string> = {
   friendly: 'var(--color-optimal)',
 };
 
-export function AssetDisplayWidget({ instance, systemStates, isEditing, canEditData, isCompact }: WidgetRendererProps) {
+export function AssetDisplayWidget({ instance, systemStates, canEditData, isCompact }: WidgetRendererProps) {
   const weapon = useWeapon(instance, canEditData);
   const {
-    assetId, boundAsset, title, assetTypeLabel, ownStatus, status, limitingParent,
+    assetId, boundAsset, title, assetTypeLabel, status, limitingParent,
     ammoCurrent, ammoMax, ammoPercentage, hasAmmo, isEmpty, stats,
     isInoperable, isArmed, isReady, isInCooldown, cooldownProgress, canFire, isFiring, isFirePending, isLaunchable,
     canEdit, canEditArmed, canEditTarget, currentTarget, availableTargets, assetPermissions, updateAsset,
@@ -48,42 +48,6 @@ export function AssetDisplayWidget({ instance, systemStates, isEditing, canEditD
     if (!isReady) return 'NOT READY';
     return isLaunchable ? 'LAUNCH' : 'FIRE';
   };
-
-  // A linked compact widget previews itself; an unlinked one must say so, not show made-up values
-  if (isEditing && !(isCompact && assetId)) {
-    return (
-      <div className="asset-display-widget editing">
-        <div className="hud-header asset-header">
-          <h3 className="hud-title asset-title">{title}</h3>
-          <span className={`hud-chip asset-status status-${ownStatus}`}>{ownStatus}</span>
-        </div>
-        <div className="asset-type">{assetTypeLabel}</div>
-        {assetId ? (
-          <div className="asset-binding-info">
-            Bound to: {assetId}
-          </div>
-        ) : (
-          <div className="asset-binding-info">
-            Static config (no binding)
-          </div>
-        )}
-        <div className="asset-stats">
-          {stats.slice(0, 1).map(({ label, value }) => (
-            <div key={label} className="asset-stat">
-              <span className="asset-stat-label">{label}</span>
-              <span className="asset-stat-value">{value}</span>
-            </div>
-          ))}
-          {hasAmmo && (
-            <div className="asset-stat">
-              <span className="asset-stat-label">Ammo</span>
-              <span className="asset-stat-value">{ammoCurrent}/{ammoMax}</span>
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   const editModal = canEdit && (
     <PlayerEditModal

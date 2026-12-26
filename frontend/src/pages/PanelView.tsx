@@ -15,7 +15,7 @@ import { D20Loader } from '../components/ui/D20Loader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConsoleOffline } from '../components/ui/ConsoleOffline';
 import { useIsGM } from '../contexts/RoleContext';
-import type { WidgetInstance } from '../types';
+import type { WidgetBindings, WidgetInstance } from '../types';
 import {
   GRID_DRAG_CANCEL,
   GRID_MARGIN,
@@ -215,7 +215,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
     y: number,
     width: number,
     height: number,
-    config: Record<string, unknown>
+    config: Record<string, unknown>,
+    bindings: WidgetBindings
   ) => {
     if (!panel?.id) return;
 
@@ -229,7 +230,7 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
       width,
       height,
       config,
-      bindings: {},
+      bindings,
     });
     await refetch();
   };
@@ -416,6 +417,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
         <WidgetCreationModal
           panelId={panel.id}
           gridColumns={panel.grid_columns}
+          gridWidth={gridWidth}
+          systemStates={[...systemStates.values()]}
           gridRows={panel.grid_rows}
           existingWidgets={panel.widgets ?? []}
           stationGroup={panel.station_group}
@@ -427,6 +430,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
       {selectedWidget && (
         <WidgetConfigModal
           widget={selectedWidget}
+          gridColumns={panel.grid_columns}
+          gridWidth={gridWidth}
           onClose={() => setSelectedWidget(null)}
           onSave={handleUpdateWidget}
           onDelete={handleDeleteWidget}

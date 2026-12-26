@@ -809,7 +809,6 @@ export interface SectorMapWithObjects extends SectorMap {
 export interface WidgetRendererProps {
   instance: WidgetInstance;
   systemStates: Map<string, SystemState>;
-  isEditing: boolean;
   isSelected: boolean;
   canEditData: boolean;
   /** The box is short enough for the compact view (`WidgetTypeDefinition.isCompact`) */
@@ -853,9 +852,10 @@ export interface WidgetTypeDefinition {
    */
   defaultConfig?: Record<string, unknown>;
   /**
-   * Which `bindings.system_state_id` picker the config modal shows:
-   * 'system' — the widget visualises one system; 'optional-system' — binding
-   * is optional (e.g. only used to dim by status); 'none' (default) — no picker.
+   * What the widget shows, and so which system picker its settings offer:
+   * 'system' — one system; 'optional-system' — a system is optional (e.g. only
+   * used to dim by status); 'asset' — one asset, picked in its own ConfigEditor;
+   * 'none' (default) — nothing. An unset 'system' or 'asset' is marked "not linked".
    */
   binding?: WidgetBindingKind;
   /**
@@ -865,7 +865,7 @@ export interface WidgetTypeDefinition {
   isCompact?: (instance: WidgetInstance) => boolean;
 }
 
-export type WidgetBindingKind = 'none' | 'system' | 'optional-system';
+export type WidgetBindingKind = 'none' | 'system' | 'optional-system' | 'asset';
 
 /**
  * Props for a widget's `ConfigEditor`. Editors are controlled: they render

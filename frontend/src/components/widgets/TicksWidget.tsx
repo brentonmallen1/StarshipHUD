@@ -17,7 +17,6 @@ import './TicksWidget.css';
  */
 export function TicksWidget({
   instance,
-  isEditing,
   canEditData,
   onConfigChange,
 }: WidgetRendererProps) {
@@ -52,7 +51,7 @@ export function TicksWidget({
   const handleTickClick = useCallback(
     (index: number) => {
       // Disable clicks when not editable, in editing mode, or when data editing is off
-      if (!editable || isEditing || !canEditData || !onConfigChange) return;
+      if (!editable || !canEditData || !onConfigChange) return;
 
       // If clicking a filled tick, unfill it and all after it
       // If clicking an unfilled tick, fill it and all before it
@@ -64,7 +63,7 @@ export function TicksWidget({
       // Persist to config in background
       onConfigChange({ filled_count: newFilledCount });
     },
-    [editable, localFilledCount, isEditing, canEditData, onConfigChange]
+    [editable, localFilledCount, canEditData, onConfigChange]
   );
 
   // Compute which ticks are affected by hovering
@@ -74,7 +73,7 @@ export function TicksWidget({
       if (filled) classes.push('ticks-widget__tick--filled');
 
       // Only show hover effects when interactive
-      if (hoveredIndex !== null && editable && canEditData && !isEditing) {
+      if (hoveredIndex !== null && editable && canEditData) {
         const isHoveringUnfilled = hoveredIndex >= localFilledCount;
 
         if (isHoveringUnfilled) {
@@ -92,7 +91,7 @@ export function TicksWidget({
 
       return classes.join(' ');
     },
-    [hoveredIndex, localFilledCount, editable, canEditData, isEditing]
+    [hoveredIndex, localFilledCount, editable, canEditData]
   );
 
   // Generate ticks array using local state for immediate feedback
@@ -105,7 +104,7 @@ export function TicksWidget({
 
   return (
     <div
-      className={`ticks-widget ticks-widget--${orientation} ticks-widget--${tickSize}${isEditing ? ' ticks-widget--editing' : ''}`}
+      className={`ticks-widget ticks-widget--${orientation} ticks-widget--${tickSize}`}
       style={{ '--tick-color': colorValue } as React.CSSProperties}
       onMouseLeave={() => setHoveredIndex(null)}
     >
@@ -117,8 +116,8 @@ export function TicksWidget({
             type="button"
             className={getTickClasses(tick.index, tick.filled)}
             onClick={() => handleTickClick(tick.index)}
-            onMouseEnter={() => editable && canEditData && !isEditing && setHoveredIndex(tick.index)}
-            disabled={!editable || isEditing || !canEditData}
+            onMouseEnter={() => editable && canEditData && setHoveredIndex(tick.index)}
+            disabled={!editable || !canEditData}
             aria-label={`Tick ${tick.index + 1} of ${tickCount}, ${tick.filled ? 'filled' : 'empty'}`}
             aria-pressed={tick.filled}
           />

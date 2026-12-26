@@ -103,8 +103,8 @@ test('the panel editor previews the compact view, and its controls do nothing', 
       data: { panel_id: id, widget_type: 'asset_display', x: 0, y: 21, width: 12, height: 6, config: {} },
     })
   ).json();
-  await expect(page.getByText('Static config (no binding)')).toBeVisible();
-  await expect(page.locator('.weapon-compact')).toHaveCount(4);
+  await expect(page.getByText('not linked')).toBeVisible();
+  await expect(page.locator('.weapon-compact')).toHaveCount(5);
   await request.delete(`/api/panels/widgets/${extra.id}`);
 
   // Growing the box past the compact height switches the preview before anything is saved

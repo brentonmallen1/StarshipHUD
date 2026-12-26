@@ -171,7 +171,7 @@ function LayerTab({ layer, isActive, onClick }: LayerTabProps) {
   );
 }
 
-export function HolomapWidget({ instance, isEditing }: WidgetRendererProps) {
+export function HolomapWidget({ instance }: WidgetRendererProps) {
   const contextShipId = useCurrentShipId();
   const config = getConfig<HolomapConfig>(instance.config);
 
@@ -245,32 +245,6 @@ export function HolomapWidget({ instance, isEditing }: WidgetRendererProps) {
   }, [activeLayer?.markers]);
 
   const showLegend = config.show_legend !== false;
-
-  // Editing mode: show simple placeholder (config is in modal)
-  if (isEditing) {
-    const showingAll = !config.layer_ids || config.layer_ids.length === 0;
-    const displayLayers = displayLayerIds
-      .map((id) => allLayers?.find((l) => l.id === id))
-      .filter(Boolean);
-    return (
-      <div className="holomap-widget editing">
-        <div className="hud-title widget-title">Holomap</div>
-        {displayLayers.length > 0 ? (
-          <div className="editing-hint">
-            <span className="editing-label">{showingAll ? 'Showing all layers:' : 'Visible layers:'}</span>
-            <ul className="editing-list">
-              {displayLayers.map((layer) => (
-                <li key={layer!.id}>{layer!.name}</li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="editing-hint">No layers configured</p>
-        )}
-        <p className="editing-hint editing-action">Double-click to configure</p>
-      </div>
-    );
-  }
 
   if (layersLoading) {
     return (

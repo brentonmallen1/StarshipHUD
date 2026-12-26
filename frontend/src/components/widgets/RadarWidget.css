@@ -531,14 +531,3 @@
   stroke: var(--color-degraded);
 }
 
-/* Editing preview */
-.radar-widget.editing .radar-scope-container {
-  opacity: 0.7;
-}
-
-.radar-preview-text {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  fill: var(--color-text-muted);
-  text-anchor: middle;
-}

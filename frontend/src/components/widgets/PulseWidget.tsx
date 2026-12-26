@@ -34,7 +34,7 @@ function getMaxRadius(ox: number, oy: number, w: number, h: number): number {
   );
 }
 
-export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
+export function PulseWidget({ instance }: WidgetRendererProps) {
   const config = getConfig<PulseConfig>(instance.config);
   const D = PULSE_DEFAULTS;
   const origin = config.origin ?? D.origin;
@@ -52,7 +52,6 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
   const nextIntervalRef = useRef<number>(pingFrequency);
 
   useEffect(() => {
-    if (isEditing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -153,16 +152,7 @@ export function PulseWidget({ instance, isEditing }: WidgetRendererProps) {
     };
 
     return animateCanvas(canvas, draw);
-  }, [isEditing, origin, color, pingFrequency, glow, thickness, effect, showGrid, frequencyVariance]);
-
-  if (isEditing) {
-    return (
-      <div className="pulse-widget pulse-widget--editing">
-        <span className="pulse-widget__label">PULSE</span>
-        <span className="pulse-widget__hint">Expanding rings from edge</span>
-      </div>
-    );
-  }
+  }, [origin, color, pingFrequency, glow, thickness, effect, showGrid, frequencyVariance]);
 
   return (
     <div className="pulse-widget">

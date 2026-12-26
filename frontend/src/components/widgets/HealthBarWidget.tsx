@@ -70,7 +70,7 @@ function SegmentedBar({
   );
 }
 
-export function HealthBarWidget({ instance, systemStates, isEditing, canEditData, isCompact }: WidgetRendererProps) {
+export function HealthBarWidget({ instance, systemStates, canEditData, isCompact }: WidgetRendererProps) {
   const config = getConfig<HealthBarConfig>(instance.config);
   const { systemId, system, status } = useBoundSystem(instance, systemStates);
 
@@ -112,20 +112,6 @@ export function HealthBarWidget({ instance, systemStates, isEditing, canEditData
       updateSystemState.mutate({ id: systemId, data: { value: newValue } });
     }
   };
-
-  // A linked compact widget previews itself; an unlinked one must say so, not show made-up values
-  if (isEditing && !(isCompact && systemId)) {
-    return (
-      <div className={`health-bar-widget${isVertical ? ' vertical' : ''} editing status-${status}`}>
-        <span className="hud-title health-bar-title">{title}</span>
-        {systemId ? (
-          <div className="editing-hint">Bound to: {systemId}</div>
-        ) : (
-          <div className="editing-hint">Static config (no binding)</div>
-        )}
-      </div>
-    );
-  }
 
   const editControls = canEdit && (
     <div className="inline-edit-controls">

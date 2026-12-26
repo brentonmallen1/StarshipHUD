@@ -92,7 +92,7 @@ const formatNarrativeMessage = (event: ShipEvent): string => {
   }
 };
 
-export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
+export function ShipLogWidget({ instance }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const config = getConfig<ShipLogConfig>(instance.config);
   const maxEvents = config.maxEvents ?? SHIP_LOG_DEFAULTS.maxEvents;
@@ -143,7 +143,6 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
   };
 
   const handleEntryClick = (eventId: string) => {
-    if (isEditing) return;
     setExpandedEvent(expandedEvent === eventId ? null : eventId);
   };
 
@@ -186,7 +185,6 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
             key={ch.value}
             className={`hud-chip ship-log__channel ${channel === ch.value ? 'ship-log__channel--active' : ''}`}
             onClick={() => setChannel(ch.value)}
-            disabled={isEditing}
           >
             {ch.label}
           </button>

@@ -8,25 +8,6 @@
   gap: var(--space-xs);
 }
 
-.soundboard-widget--editing {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-
-.soundboard-widget__label {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--color-text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.soundboard-widget__hint {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
 /* Title header */
 .soundboard__header {
   flex-shrink: 0;

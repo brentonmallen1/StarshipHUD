@@ -10,7 +10,6 @@ import './NumberDisplayWidget.css';
 export function NumberDisplayWidget({
   instance,
   systemStates,
-  isEditing,
   canEditData,
 }: WidgetRendererProps) {
   const config = getConfig<NumberDisplayConfig>(instance.config);
@@ -63,17 +62,6 @@ export function NumberDisplayWidget({
       updateSystemState.mutate({ id: systemId, data: { value: newValue } });
     }
   };
-
-  if (isEditing) {
-    return (
-      <div className={`number-display-widget number-display-widget--editing number-display-widget--${size}`}>
-        <span className="number-display-widget__edit-label">NUMBER</span>
-        <span className="number-display-widget__edit-hint">
-          {systemId ? 'System bound' : 'No system bound'}
-        </span>
-      </div>
-    );
-  }
 
   return (
     <div className={`number-display-widget number-display-widget--${size} status-${status}`}>

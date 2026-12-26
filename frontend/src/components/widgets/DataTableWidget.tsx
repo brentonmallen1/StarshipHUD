@@ -25,7 +25,7 @@ import './DataTableWidget.css';
 
 type TableRow = Asset | Cargo | Contact;
 
-export function DataTableWidget({ instance, isEditing, canEditData, isCompact }: WidgetRendererProps) {
+export function DataTableWidget({ instance, canEditData, isCompact }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const config = getConfig<DataTableConfig>(instance.config);
   const dataSource = config.dataSource || DATA_TABLE_DEFAULTS.dataSource;
@@ -219,20 +219,6 @@ export function DataTableWidget({ instance, isEditing, canEditData, isCompact }:
 
     return String(value);
   };
-
-  if (isEditing && !isCompact) {
-    return (
-      <div className="data-table-widget editing">
-        <div className="hud-header data-table-header">
-          <span className="data-table-source">{dataSource.toUpperCase()}</span>
-          <span className="hud-count data-table-count">{data.length} items</span>
-        </div>
-        <p className="editing-hint">
-          Data table displaying {dataSource} records. Players can view and edit records when data editing is enabled.
-        </p>
-      </div>
-    );
-  }
 
   if (activeQuery.isLoading) {
     return (

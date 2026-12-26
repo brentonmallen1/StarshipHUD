@@ -18,7 +18,7 @@ const GRID_INSET = 32;
 const MIN_CELL = 20;
 const FALLBACK_CELL = 28;
 
-export function CargoBayWidget({ instance, canEditData, isEditing }: WidgetRendererProps) {
+export function CargoBayWidget({ instance, canEditData }: WidgetRendererProps) {
   const config = getConfig<CargoBayConfig>(instance.config);
   const showInventory = config.show_inventory ?? CARGO_BAY_DEFAULTS.show_inventory;
 
@@ -115,30 +115,6 @@ export function CargoBayWidget({ instance, canEditData, isEditing }: WidgetRende
     },
     [updateCargo]
   );
-
-  // Editing mode: show simple placeholder (config is in modal)
-  if (isEditing) {
-    const displayBays = filteredBays.length > 0 ? filteredBays : bays || [];
-    const showingAll = !config.bay_ids || config.bay_ids.length === 0;
-    return (
-      <div className="cargo-bay-widget editing">
-        <div className="hud-title widget-title">Cargo Bay</div>
-        {displayBays.length > 0 ? (
-          <div className="editing-hint">
-            <span className="editing-label">{showingAll ? 'Showing all bays:' : 'Visible bays:'}</span>
-            <ul className="editing-list">
-              {displayBays.map((b) => (
-                <li key={b.id}>{b.name}</li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="editing-hint">No cargo bays configured</p>
-        )}
-        <p className="editing-hint editing-action">Double-click to configure</p>
-      </div>
-    );
-  }
 
   if (baysLoading) {
     return (

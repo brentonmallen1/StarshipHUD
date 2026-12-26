@@ -11,29 +11,6 @@
   overflow: hidden;
 }
 
-/* Editing mode placeholder */
-.scene-clocks-widget--editing {
-  align-items: center;
-  justify-content: center;
-  opacity: 0.85;
-}
-
-.scene-clocks-widget__label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.scene-clocks-widget__hint {
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-dim);
-  margin-top: var(--space-xs);
-}
-
 /* ─── Empty State ──────────────────────────────────────────────── */
 
 .scene-clocks__empty {

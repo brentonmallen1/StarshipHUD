@@ -146,7 +146,6 @@ function trianglePath(r: number): string {
 export function ShieldDisplayWidget({
   instance,
   systemStates,
-  isEditing,
   canEditData,
 }: WidgetRendererProps) {
   const config = getConfig<ShieldDisplayConfig>(instance.config);
@@ -209,17 +208,6 @@ export function ShieldDisplayWidget({
 
   // Unique clip-path ID so multiple widget instances don't collide
   const clipId = `shield-clip-${instance.id}`;
-
-  if (isEditing) {
-    return (
-      <div className="shield-display-widget shield-display-widget--editing">
-        <span className="shield-display-widget__edit-label">SHIELD DISPLAY</span>
-        <span className="shield-display-widget__edit-hint">
-          {count > 0 ? `${count} segment${count > 1 ? 's' : ''} configured` : 'No segments configured'}
-        </span>
-      </div>
-    );
-  }
 
   if (!geometry) return <div className="shield-display-widget" ref={containerRef} />;
 

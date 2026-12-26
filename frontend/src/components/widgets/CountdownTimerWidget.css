@@ -18,28 +18,6 @@
   justify-content: center;
 }
 
-.countdown-timer-widget.editing {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.countdown-timer-widget .widget-placeholder {
-  text-align: center;
-  color: var(--color-text-muted);
-}
-
-.countdown-timer-widget .placeholder-icon {
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  margin-bottom: var(--space-xs);
-}
-
-.countdown-timer-widget .placeholder-text {
-  font-size: var(--font-size-xs);
-}
-
 .countdown-timer-widget .no-timers {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);

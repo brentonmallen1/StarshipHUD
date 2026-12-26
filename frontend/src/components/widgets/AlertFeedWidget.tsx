@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import type { WidgetRendererProps, ShipEvent } from '../../types';
+import type { ShipEvent } from '../../types';
 import { useEvents } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useAcknowledgeAlert, useClearAlert, useAcknowledgeAllAlerts, useClearAllAlerts } from '../../hooks/useMutations';
@@ -29,7 +29,7 @@ interface AlertData {
   cascade_reason?: CascadeReason;
 }
 
-export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
+export function AlertFeedWidget() {
   const shipId = useCurrentShipId();
   const [filter, setFilter] = useState<'all' | 'unacknowledged'>('unacknowledged');
 
@@ -78,22 +78,20 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
   const acknowledgedCount = acknowledgedAlerts.length;
 
   const handleAcknowledge = (alertId: string) => {
-    if (isEditing) return;
     acknowledgeAlert.mutate(alertId);
   };
 
   const handleClear = (alertId: string) => {
-    if (isEditing) return;
     clearAlert.mutate(alertId);
   };
 
   const handleAcknowledgeAll = () => {
-    if (isEditing || unacknowledgedAlerts.length === 0) return;
+    if (unacknowledgedAlerts.length === 0) return;
     acknowledgeAllAlerts.mutate(unacknowledgedAlerts.map(a => a.id));
   };
 
   const handleClearAll = () => {
-    if (isEditing || acknowledgedAlerts.length === 0) return;
+    if (acknowledgedAlerts.length === 0) return;
     clearAllAlerts.mutate(acknowledgedAlerts.map(a => a.id));
   };
 
@@ -174,7 +172,6 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
         <button
           className={`hud-chip filter-btn ${filter === 'unacknowledged' ? 'active' : ''}`}
           onClick={() => setFilter('unacknowledged')}
-          disabled={isEditing}
           aria-pressed={filter === 'unacknowledged'}
           aria-label={`Show active alerts only. ${unacknowledgedCount} active alerts`}
         >
@@ -183,7 +180,6 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
         <button
           className={`hud-chip filter-btn ${filter === 'all' ? 'active' : ''}`}
           onClick={() => setFilter('all')}
-          disabled={isEditing}
           aria-pressed={filter === 'all'}
           aria-label={`Show all alerts. ${alerts.length} total alerts`}
         >
@@ -191,7 +187,7 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
         </button>
       </div>
 
-      {!isEditing && (unacknowledgedCount > 0 || acknowledgedCount > 0) && (
+      {(unacknowledgedCount > 0 || acknowledgedCount > 0) && (
         <div className="alert-bulk-actions" role="group" aria-label="Bulk alert actions">
           {unacknowledgedCount > 0 && (
             <button
@@ -269,7 +265,7 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
               )}
 
               <div className="alert-actions">
-                {!isAcknowledged && !isEditing && (
+                {!isAcknowledged && (
                   <button
                     className="hud-action acknowledge-btn"
                     onClick={() => handleAcknowledge(alert.id)}
@@ -279,7 +275,7 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
                     {acknowledgeAlert.isPending ? 'Acknowledging...' : 'Acknowledge'}
                   </button>
                 )}
-                {isAcknowledged && !isEditing && (
+                {isAcknowledged && (
                   <button
                     className="hud-action clear-btn"
                     onClick={() => handleClear(alert.id)}

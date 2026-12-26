@@ -17,7 +17,7 @@ const ROE_LABELS: [keyof RulesOfEngagement, string][] = [
 
 const POSTURE_ORDER: Posture[] = ['green', 'yellow', 'red', 'general_quarters', 'silent_running'];
 
-export function PostureDisplayWidget({ isEditing, canEditData }: WidgetRendererProps) {
+export function PostureDisplayWidget({ canEditData }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const { data: posture, isLoading, error } = usePosture();
   const updatePosture = useUpdatePosture();
@@ -31,26 +31,6 @@ export function PostureDisplayWidget({ isEditing, canEditData }: WidgetRendererP
     }
     setIsOpen(false);
   };
-
-  if (isEditing) {
-    return (
-      <div className="posture-display-widget editing">
-        <div className="hud-header posture-header">
-          <h3 className="hud-title posture-title">Posture & ROE</h3>
-        </div>
-        <div className="posture-preview">
-          <div className="hud-tile hud-tile--outlined posture-badge posture-yellow">
-            <span className="posture-level">YELLOW</span>
-            <span className="posture-label">Condition Yellow</span>
-          </div>
-          <div className="hud-row roe-section">
-            <div className="roe-label">Rules of Engagement</div>
-            <div className="roe-value">Defensive Only</div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

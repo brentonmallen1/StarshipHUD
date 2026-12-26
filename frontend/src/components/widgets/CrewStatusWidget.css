@@ -10,16 +10,6 @@
   overflow: hidden;
 }
 
-.crew-status-widget.editing {
-  padding: 12px;
-}
-
-.editing-hint {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin: 8px 0 0 0;
-}
-
 /* Header */
 .crew-header {
   display: flex;

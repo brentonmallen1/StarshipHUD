@@ -188,22 +188,6 @@
   opacity: 1;
 }
 
-/* Editing mode hint */
-.data-table-widget.editing {
-  padding: 16px;
-}
-
-.data-table-widget.editing .editing-hint {
-  margin: 8px 0 0 0;
-  padding: 12px;
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  background: color-mix(in srgb, var(--color-accent-cyan) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-accent-cyan) 20%, transparent);
-  border-radius: 4px;
-  line-height: 1.5;
-}
-
 /* Row hover animation */
 .data-table tbody tr {
   transition: background-color 0.15s ease, transform 0.15s ease;

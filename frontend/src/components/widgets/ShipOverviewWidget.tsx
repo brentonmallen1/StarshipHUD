@@ -8,30 +8,13 @@ import { WidgetState } from './WidgetState';
 import { useIsGM } from '../../contexts/RoleContext';
 import './ShipOverviewWidget.css';
 
-export function ShipOverviewWidget({ isEditing, canEditData: canEditDataProp }: WidgetRendererProps) {
+export function ShipOverviewWidget({ canEditData: canEditDataProp }: WidgetRendererProps) {
   // Editing here is a GM action the server rejects for players
   const isGM = useIsGM();
   const canEditData = canEditDataProp && isGM;
   const { data: ship, isLoading, error } = useShip();
   const updateShipMutation = useUpdateShip();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  if (isEditing) {
-    return (
-      <div className="ship-overview-widget editing">
-        <div className="hud-header ship-overview-header">
-          <h3 className="hud-title ship-overview-title">Ship Overview</h3>
-        </div>
-        <div className="ship-overview-preview">
-          <div className="ship-name-preview">{ship?.name || 'Ship Name'}</div>
-          <div className="ship-meta-preview">
-            <span className="ship-class-preview">{ship?.ship_class || 'Ship Class'}</span>
-            <span className="ship-registry-preview">{ship?.registry || 'Registry'}</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

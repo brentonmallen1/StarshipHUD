@@ -71,7 +71,7 @@ function getThreatColor(threat: ThreatLevel): string {
 // Default alert proximity in km (absolute, not relative to scale)
 const DEFAULT_ALERT_PROXIMITY_KM = 5000;
 
-export function RadarWidget({ instance, isEditing, canEditData }: WidgetRendererProps) {
+export function RadarWidget({ instance, canEditData }: WidgetRendererProps) {
   const config = getConfig<RadarWidgetConfig>(instance.config);
 
   const rangeScales = config.range_scales ?? DEFAULT_RANGE_SCALES;
@@ -192,28 +192,6 @@ export function RadarWidget({ instance, isEditing, canEditData }: WidgetRenderer
       setSelectedContactId(null);
     }
   }, [contacts, selectedContactId]);
-
-  if (isEditing) {
-    return (
-      <div className="radar-widget editing">
-        <div className="hud-header radar-header">
-          <h3 className="hud-title radar-title">Radar</h3>
-        </div>
-        <div className="radar-scope-container">
-          <RadarScope
-            width={200}
-            height={200}
-            currentScale={10000}
-            contacts={[]}
-            allContacts={[]}
-            selectedContactId={null}
-            onContactClick={() => {}}
-            showSweep={false}
-          />
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

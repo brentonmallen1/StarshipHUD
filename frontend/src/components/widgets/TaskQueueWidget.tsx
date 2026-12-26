@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState, useMemo } from 'react';
-import type { WidgetRendererProps, Task, StationGroup } from '../../types';
+import type { Task, StationGroup } from '../../types';
 import { useTasks } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useClaimTask, useCompleteTask, useCreateTask } from '../../hooks/useMutations';
@@ -25,7 +25,7 @@ const STATUS_DISPLAY: Record<string, string> = {
   expired: 'EXPIRED',
 };
 
-export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
+export function TaskQueueWidget() {
   const shipId = useCurrentShipId();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
 
@@ -61,12 +61,10 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
   }, [hasCountdown]);
 
   const handleClaimTask = (taskId: string) => {
-    if (isEditing) return;
     claimTask.mutate(taskId);
   };
 
   const handleCompleteTask = (taskId: string) => {
-    if (isEditing) return;
     completeTask.mutate({ taskId, status: 'succeeded' });
   };
 
@@ -137,7 +135,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
           <div className="hud-count task-count">
             {activeTasks.length} {activeTasks.length === 1 ? 'task' : 'tasks'}
           </div>
-          {!isEditing && (
+          {(
             <button
               className="hud-action task-add-btn"
               onClick={() => setIsFormModalOpen(true)}
@@ -189,7 +187,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
               </div>
             )}
 
-            {!isEditing && (
+            {(
               <div className="task-actions">
                 {task.status === 'pending' && (
                   <button
