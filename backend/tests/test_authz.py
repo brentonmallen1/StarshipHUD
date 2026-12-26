@@ -529,3 +529,41 @@ async def test_claim_records_who_claimed(world, authz_db):
     await world["gm"].patch(f"/api/tasks/{world['hidden_task']['id']}", json={"visible": True})
     second = await world["player"].post(url.format(world["hidden_task"]["id"]))
     assert second.json()["claimed_by"] == "Ensign Kim"
+
+
+async def test_players_never_see_or_set_task_consequences(world):
+    """What happens on failure is a spoiler to read and a way around GM-only actions to write."""
+    outcome = [{"type": "set_posture", "value": "red"}]
+    base = {"ship_id": world["ship_id"], "station": "engineering"}
+    task = (await world["gm"].post("/api/tasks", json={**base, "title": "Trap", "on_failure": outcome})).json()
+    assert task["on_failure"] == outcome
+
+    player = world["player"]
+    seen = [
+        next(t for t in (await player.get(f"/api/tasks?ship_id={world['ship_id']}")).json() if t["id"] == task["id"]),
+        (await player.get(f"/api/tasks/{task['id']}")).json(),
+        (await player.post(f"/api/tasks/{task['id']}/claim")).json(),
+    ]
+    assert [t["on_failure"] for t in seen] == [[], [], []]
+
+    for field in ("on_success", "on_failure", "on_expire"):
+        denied = await player.post("/api/tasks", json={**base, "title": "Mine", field: outcome})
+        assert denied.status_code == 403
+    assert (await player.post("/api/tasks", json={**base, "title": "Mine", "on_success": []})).status_code == 200
+
+
+async def test_players_never_see_scenario_names(world):
+    scenario = (
+        await world["gm"].post(
+            "/api/scenarios",
+            json={"ship_id": world["ship_id"], "name": "The captain is a traitor",
+                  "actions": [{"type": "set_posture", "value": "red"}, {"type": "emit_event", "data": {}}]},
+        )
+    ).json()
+    assert (await world["gm"].post(f"/api/scenarios/{scenario['id']}/execute")).status_code == 200
+
+    url = f"/api/events?ship_id={world['ship_id']}"
+    assert "traitor" in (await world["gm"].get(url)).text
+    seen = await world["player"].get(url)
+    assert "posture_change" in seen.text
+    assert "traitor" not in seen.text

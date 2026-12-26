@@ -208,7 +208,7 @@ Sensor contacts can link to contact dossiers once identified.
 - `station` - Which station handles this
 - `status` - pending, active, succeeded, failed, expired
 - `time_limit` - Seconds allowed (optional)
-- `on_success` / `on_failure` / `on_expire` - Consequence actions
+- `on_success` / `on_failure` / `on_expire` - Consequence actions (GM only: players receive empty lists and cannot set them)
 
 ---
 

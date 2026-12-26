@@ -342,7 +342,7 @@ def fields(table: str, param: str, allowed: set[str], aliases: dict[str, str] | 
 
 # Event types the player alert feed lists and lets players acknowledge/clear
 # (mirrors ALERT_EVENT_TYPES in frontend AlertFeedWidget).
-ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "scenario_executed", "cascade_failure"}
+ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "cascade_failure"}
 
 # Event data keys a player may change, by event type.
 PLAYER_EVENT_DATA_KEYS = {
@@ -387,6 +387,11 @@ async def _event_delete(ctx: RuleContext) -> None:
         raise _forbid("Players may only clear alerts")
 
 
+async def _task_create(ctx: RuleContext) -> None:
+    """Players may add tasks, but consequences change the ship, so only the GM sets those."""
+    _deny_fields({f for f in ("on_success", "on_failure", "on_expire") if (ctx.body or {}).get(f)})
+
+
 async def _waypoint_create(ctx: RuleContext) -> None:
     if (ctx.body or {}).get("created_by") != "player":
         raise _forbid("Players may only create waypoints with created_by='player'")
@@ -419,7 +424,7 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/contacts"): allow(),
     ("PATCH", "/api/contacts/{contact_id}"): allow(),
     # Task queue widget
-    ("POST", "/api/tasks"): allow(),
+    ("POST", "/api/tasks"): _task_create,
     ("POST", "/api/tasks/{task_id}/claim"): allow(),
     ("POST", "/api/tasks/{task_id}/complete"): allow(),
     # Alerts (acknowledge/clear) and transmissions (decrypt/clear)

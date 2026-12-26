@@ -21,7 +21,6 @@ const TYPE_TO_CHANNEL: Record<string, LogChannel> = {
   status_change: 'ship',
   posture_change: 'ship',
   system_reset: 'ship',
-  scenario_executed: 'ship',
   system_boot: 'ship',
   transmission_received: 'comms',
   log_entry: 'comms',
@@ -59,7 +58,6 @@ const getEventIcon = (event: ShipEvent): string => {
     case 'transmission_received': return 'TX';
     case 'status_change': return '~';
     case 'posture_change': return '#';
-    case 'scenario_executed': return '*';
     case 'system_reset': return '@';
     case 'task_completed': return 'OK';
     case 'task_created': return '+';

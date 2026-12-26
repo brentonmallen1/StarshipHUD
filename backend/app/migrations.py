@@ -1123,6 +1123,15 @@ async def _m48_replace_environment_summary(db: aiosqlite.Connection):
     )
 
 
+async def _m49_hide_scenario_names(db: aiosqlite.Connection):
+    """Scenario titles are GM information; take past ones out of the player log too."""
+    await db.execute("UPDATE events SET transmitted = 0 WHERE type = 'scenario_executed'")
+    await db.execute(
+        "UPDATE events SET data = json_set(data, '$.reason', NULL)"
+        " WHERE type = 'posture_change' AND json_extract(data, '$.reason') LIKE 'Scenario: %'"
+    )
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1194,4 +1203,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (46, "Add auto_trigger and fired_at to timers", _m46_timers_auto_trigger),
     (47, "Make assets stuck after firing ready again", _m47_free_stuck_assets),
     (48, "Replace the environment_summary widget that never existed", _m48_replace_environment_summary),
+    (49, "Hide scenario names from players", _m49_hide_scenario_names),
 ]

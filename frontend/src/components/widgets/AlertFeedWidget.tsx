@@ -7,7 +7,7 @@ import { WidgetState } from './WidgetState';
 import './AlertFeedWidget.css';
 
 // Event types that should appear in the alert feed
-const ALERT_EVENT_TYPES = ['alert', 'status_change', 'posture_change', 'scenario_executed', 'cascade_failure'];
+const ALERT_EVENT_TYPES = ['alert', 'status_change', 'posture_change', 'cascade_failure'];
 
 interface CascadeReason {
   id: string;
@@ -129,7 +129,6 @@ export function AlertFeedWidget({ isEditing }: WidgetRendererProps) {
       case 'status_change': return 'Systems';
       case 'cascade_failure': return 'Cascade';
       case 'posture_change': return 'Command';
-      case 'scenario_executed': return 'Operations';
       case 'alert': return 'Alert';
       default: return 'General';
     }

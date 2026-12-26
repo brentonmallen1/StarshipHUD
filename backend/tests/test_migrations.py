@@ -7,6 +7,7 @@ and then receive migrations v35+. The legacy state is reconstructed from
 SCHEMA by undoing exactly what those later migrations add.
 """
 
+import json
 import re
 
 import aiosqlite
@@ -190,3 +191,30 @@ async def test_assets_stuck_after_firing_become_ready(tmp_path):
         await next(fn for version, _, fn in MIGRATIONS if version == 47)(db)
         rows = await db.execute_fetchall("SELECT id FROM assets WHERE is_ready = 1")
     assert {row[0] for row in rows} == {"cooled", "empty", "fired"}
+
+
+async def test_old_demo_widget_and_scenario_names_are_cleaned_up(tmp_path):
+    """v48 replaces a widget type that never existed; v49 hides past scenario names from players."""
+    async with aiosqlite.connect(tmp_path / "clean.db") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        await db.execute(
+            "INSERT INTO panels (id, ship_id, name, slug, station_group) VALUES ('p', 's', 'P', 'p', 'command')"
+        )
+        for widget in ("environment_summary", "title"):
+            await db.execute("INSERT INTO widget_instances (id, panel_id, widget_type) VALUES (?, 'p', ?)", (widget, widget))
+        for event in ("scenario_executed", "alert"):
+            await db.execute("INSERT INTO events (id, ship_id, type, message) VALUES (?, 's', ?, 'x')", (event, event))
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, transmitted, data)"
+            " VALUES ('posture', 's', 'posture_change', 'x', 1, ?)",
+            ('{"posture": "red", "reason": "Scenario: The captain is a traitor"}',),
+        )
+        for version, _, migrate in MIGRATIONS:
+            if version in (48, 49):
+                await migrate(db)
+        widgets = await db.execute_fetchall("SELECT widget_type FROM widget_instances ORDER BY id")
+        visible = await db.execute_fetchall("SELECT id, data FROM events WHERE transmitted = 1 ORDER BY id")
+    assert [w[0] for w in widgets] == ["system_dependencies", "title"]
+    assert [e[0] for e in visible] == ["alert", "posture"]
+    assert json.loads(visible[1][1]) == {"posture": "red", "reason": None}

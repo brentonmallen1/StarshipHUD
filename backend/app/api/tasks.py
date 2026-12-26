@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.config import settings
 from app.database import get_db
 from app.models.task import TaskCreate, TaskUpdate
-from app.services.authz import AuthzDep
+from app.services.authz import Authz, AuthzDep
 from app.services.events import emit_event
 from app.services.tasks import finish_task
 from app.utils import safe_json_loads
@@ -20,13 +20,15 @@ from app.utils import safe_json_loads
 router = APIRouter()
 
 
-def parse_task(row: aiosqlite.Row) -> dict:
-    """Parse task row, converting JSON fields."""
+def parse_task(row: aiosqlite.Row, authz: Authz) -> dict:
+    """Parse task row, converting JSON fields. Players don't see what success or failure will do."""
     result = dict(row)
     result["on_success"] = safe_json_loads(result["on_success"], default=[], field_name="on_success")
     result["on_failure"] = safe_json_loads(result["on_failure"], default=[], field_name="on_failure")
     result["on_expire"] = safe_json_loads(result["on_expire"], default=[], field_name="on_expire")
     result["visible"] = bool(result.get("visible", 1))
+    if authz.is_player:
+        result.update(on_success=[], on_failure=[], on_expire=[])
     return result
 
 
@@ -62,22 +64,23 @@ async def list_tasks(
 
     cursor = await db.execute(query, params)
     rows = await cursor.fetchall()
-    return [parse_task(row) for row in rows]
+    return [parse_task(row, authz) for row in rows]
 
 
 @router.get("/{task_id}")
-async def get_task(task_id: str, db: aiosqlite.Connection = Depends(get_db)):
+async def get_task(task_id: str, authz: AuthzDep, db: aiosqlite.Connection = Depends(get_db)):
     """Get a task by ID."""
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
     row = await cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Task not found")
-    return parse_task(row)
+    return parse_task(row, authz)
 
 
 @router.post("")
 async def create_task(
     task: TaskCreate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Create a new task."""
@@ -123,13 +126,14 @@ async def create_task(
     await db.commit()
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await cursor.fetchone(), authz)
 
 
 @router.patch("/{task_id}")
 async def update_task(
     task_id: str,
     task: TaskUpdate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Update a task."""
@@ -208,7 +212,7 @@ async def update_task(
     await db.commit()
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await cursor.fetchone(), authz)
 
 
 async def _claimant_name(db: aiosqlite.Connection, user: dict, ship_id: str) -> str:
@@ -243,20 +247,21 @@ async def claim_task(
         raise HTTPException(status_code=400, detail="Task is not pending")
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await cursor.fetchone(), authz)
 
 
 @router.post("/{task_id}/complete")
 async def complete_task(
     task_id: str,
     status: str,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Complete a task (succeeded or failed)."""
     if status not in ["succeeded", "failed"]:
         raise HTTPException(status_code=400, detail="Invalid completion status")
 
-    return parse_task(await finish_task(db, task_id, status))
+    return parse_task(await finish_task(db, task_id, status), authz)
 
 
 @router.delete("/{task_id}")
