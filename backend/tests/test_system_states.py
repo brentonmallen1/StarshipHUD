@@ -397,6 +397,23 @@ class TestCascadeEvents:
         assert len(events) >= 1
         assert any("Shields" in e["message"] for e in events)
 
+    async def test_cascade_alert_is_not_repeated(self, client, ship):
+        """An unrelated change, or a recovery, must not repeat alerts for systems already capped."""
+        await create_system(client, ship["id"], "reactor", "Reactor")
+        await create_system(client, ship["id"], "hull", "Hull")
+        await create_system(client, ship["id"], "shields", "Shields", depends_on=["reactor"])
+
+        async def alerts_after(system, status):
+            await client.patch(f"/api/system-states/{system}", json={"status": status})
+            events = (await client.get(f"/api/events?ship_id={ship['id']}&type=cascade_failure")).json()
+            return [e["data"]["effective_status"] for e in events]
+
+        assert await alerts_after("reactor", "compromised") == ["compromised"]
+        assert await alerts_after("hull", "critical") == ["compromised"]
+        assert await alerts_after("reactor", "degraded") == ["compromised"]
+        # A further loss is news
+        assert sorted(await alerts_after("reactor", "critical")) == ["compromised", "critical"]
+
     async def test_no_cascade_event_without_dependencies(self, client, ship):
         """Systems without dependencies should not trigger cascade events."""
         await create_system(client, ship["id"], "hull", "Hull")

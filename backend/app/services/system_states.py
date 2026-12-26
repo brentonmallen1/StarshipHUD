@@ -317,8 +317,16 @@ class EventSpec:
     transmitted: bool = True
 
 
-def compute_cascade_events(changed_system_id: str, all_systems: dict[str, dict]) -> list[EventSpec]:
-    """cascade_failure events for every system currently capped below its own status by a parent."""
+def compute_cascade_events(before: dict, all_systems: dict[str, dict]) -> list[EventSpec]:
+    """
+    cascade_failure events for the systems that a change to one system made worse.
+
+    ``before`` is the changed system's old row; ``all_systems`` already holds the new one.
+    Systems that were capped just as badly already are skipped: repeating their alert
+    on every later change buries the new ones.
+    """
+    changed_system_id = before["id"]
+    previous_systems = {**all_systems, changed_system_id: before}
     specs: list[EventSpec] = []
     for sys_id, system in all_systems.items():
         if sys_id == changed_system_id:
@@ -329,6 +337,9 @@ def compute_cascade_events(changed_system_id: str, all_systems: dict[str, dict])
         own_status = SystemStatus(system["status"])
         effective_status = compute_effective_status(sys_id, all_systems)
         if STATUS_ORDER.index(effective_status) >= STATUS_ORDER.index(own_status):
+            continue
+        previous_status = compute_effective_status(sys_id, previous_systems)
+        if STATUS_ORDER.index(effective_status) >= STATUS_ORDER.index(previous_status):
             continue
 
         capping_parent = find_capping_parent(sys_id, all_systems)
@@ -359,16 +370,6 @@ async def write_events(db: aiosqlite.Connection, ship_id: str, specs: list[Event
         await emit_event(db, ship_id, s.type, s.message, severity=s.severity, data=s.data, transmitted=s.transmitted)
         for s in specs
     ]
-
-
-async def emit_cascade_events(
-    changed_system_id: str,
-    ship_id: str,
-    all_systems: dict[str, dict],
-    db: aiosqlite.Connection,
-) -> list[str]:
-    """Emit cascade_failure events for child systems capped by a parent; returns event ids."""
-    return await write_events(db, ship_id, compute_cascade_events(changed_system_id, all_systems))
 
 
 # ---------------------------------------------------------------------------
@@ -505,7 +506,7 @@ async def apply_system_state_update(
                 data={"system_id": system_id, "changes": changes},
             )
         )
-        result.events.extend(compute_cascade_events(system_id, systems))
+        result.events.extend(compute_cascade_events(current, systems))
         if not dry_run:
             result.event_ids = await write_events(db, ship_id, result.events)
     return result
