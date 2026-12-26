@@ -32,14 +32,13 @@ export default defineConfig({
   },
   server: {
     port: 3000,
+    // No changeOrigin: the API compares Host with the page's origin before it accepts a change
     proxy: {
       '/api': {
         target: apiTarget,
-        changeOrigin: true,
       },
       '/uploads': {
         target: apiTarget,
-        changeOrigin: true,
       },
     },
   },

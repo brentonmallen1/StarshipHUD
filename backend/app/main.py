@@ -7,8 +7,10 @@ import logging
 import sqlite3
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.datastructures import Headers
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -132,6 +134,43 @@ app.add_middleware(
 )
 
 
+MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _is_api_mutation(scope) -> bool:
+    return scope["type"] == "http" and scope["method"] in MUTATING_METHODS and scope["path"].startswith("/api/")
+
+
+class SameOriginMiddleware:
+    """Refuse changes sent by a page from another site.
+
+    CORS only stops another site reading the answer; the change itself would still
+    happen. Without login nothing else stands between any web page the GM opens and the
+    ship. Clients that are not browsers send no Origin and are unaffected.
+
+    Only host names are compared, because reverse proxies often drop the port from Host.
+    X-Forwarded-Host covers proxies that replace Host; a page on another site cannot
+    send it, since that needs a CORS permission it does not have.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if _is_api_mutation(scope):
+            headers = Headers(scope=scope)
+            origin = headers.get("origin")
+            if origin is not None and origin not in settings.cors_origins:
+                hosts = [headers.get("host", ""), *headers.get("x-forwarded-host", "").split(",")]
+                own_names = {urlsplit(f"//{host.strip()}").hostname for host in hosts}
+                if (urlsplit(origin).hostname or origin) not in own_names:
+                    logger.warning("Refused a change to %s sent from %s", scope["path"], origin)
+                    detail = f"Changes from {origin} are not allowed; open the HUD at its own address"
+                    await JSONResponse(status_code=403, content={"detail": detail})(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
 class ChangeNotifyMiddleware:
     """Bump the live-update version after every successful API mutation.
 
@@ -139,18 +178,11 @@ class ChangeNotifyMiddleware:
     through untouched.
     """
 
-    MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
-
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if (
-            scope["type"] != "http"
-            or scope["method"] not in self.MUTATING
-            or not scope["path"].startswith("/api/")
-            or scope["path"].startswith("/api/auth/")
-        ):
+        if not _is_api_mutation(scope) or scope["path"].startswith("/api/auth/"):
             await self.app(scope, receive, send)
             return
 
@@ -168,6 +200,7 @@ class ChangeNotifyMiddleware:
 
 
 app.add_middleware(ChangeNotifyMiddleware)
+app.add_middleware(SameOriginMiddleware)
 
 
 @app.exception_handler(ServiceError)
