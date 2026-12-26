@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { shipsApi, isApiError } from '../../services/api';
 import { ShipContext } from '../../contexts/ShipContext';
 import { useLiveUpdates } from '../../hooks/useLiveUpdates';
+import { AudioPlayerProvider } from '../../contexts/AudioPlayerContext';
+import { ScenarioAudio } from '../ScenarioAudio';
 import './Layout.css';
 
 /**
@@ -64,7 +66,10 @@ export function ShipLayout() {
           <span>SIGNAL LOST &mdash; RE-ESTABLISHING LINK</span>
         </div>
       )}
-      <Outlet />
+      <AudioPlayerProvider>
+        <ScenarioAudio />
+        <Outlet />
+      </AudioPlayerProvider>
     </ShipContext.Provider>
   );
 }

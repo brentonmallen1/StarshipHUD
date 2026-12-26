@@ -137,6 +137,17 @@ export function useEvents(shipIdOverride?: string, limit = 50) {
   });
 }
 
+/** Latest scenario runs; the server lists them for the GM only. */
+export function useScenarioRuns(enabled: boolean) {
+  const shipId = useEffectiveShipId();
+  return useQuery({
+    queryKey: ['events', shipId, 'scenario-runs'],
+    queryFn: () => eventsApi.list(shipId!, { types: 'scenario_executed', limit: 10 }),
+    refetchInterval: livePoll(3000),
+    enabled: enabled && !!shipId,
+  });
+}
+
 export function useShipLog(shipIdOverride?: string, limit = 250) {
   const shipId = useEffectiveShipId(shipIdOverride);
   return useQuery({

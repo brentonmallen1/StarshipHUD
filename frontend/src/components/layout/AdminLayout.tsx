@@ -2,7 +2,6 @@ import { useState, useCallback, useMemo } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useShipContext } from '../../contexts/ShipContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { AudioPlayerProvider } from '../../contexts/AudioPlayerContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { GmTimerFloating } from '../admin/GmTimerFloating';
 import './Layout.css';
@@ -101,7 +100,6 @@ export function AdminLayout() {
   }, []);
 
   return (
-    <AudioPlayerProvider>
       <div className="app-container admin-layout">
         <a href="#main-content" className="skip-to-content">Skip to content</a>
         <header className="admin-header">
@@ -190,6 +188,5 @@ export function AdminLayout() {
       </main>
       <GmTimerFloating />
       </div>
-    </AudioPlayerProvider>
   );
 }

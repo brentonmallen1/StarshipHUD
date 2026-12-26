@@ -148,6 +148,13 @@ Example: A "Seal hull breach" task might:
 - On failure: Spawn follow-up task, reduce atmosphere
 - On expire: Set hull to critical, spawn evacuation incident
 
+## Sounds and Secrets
+
+- Audio actions play on every open GM screen, however the scenario was started
+- Players hear nothing from their own devices, and they never see a scenario's name
+- To tell players something, add an **emit_event** action with a message
+- If the browser blocks a sound, click anywhere on the page once, then play it again
+
 ## Timers and Scenarios
 
 A countdown timer can run a scenario when it reaches zero. Choose one under **Trigger Scenario** in the timer form.
@@ -156,7 +163,6 @@ A countdown timer can run a scenario when it reaches zero. Choose one under **Tr
 - **Switched off** - The timer stays at zero until you press **Trigger**
 - **Trigger** also works before zero, and each timer runs its scenario once
 - If time runs out while the server is off, the timer waits for you, and overdue tasks close without consequences
-- Audio actions do not play when a timer runs the scenario
 
 ## Scenario Design Tips
 
