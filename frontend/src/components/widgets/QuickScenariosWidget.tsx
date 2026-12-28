@@ -6,12 +6,14 @@ import type { WidgetRendererProps } from '../../types';
 import { getConfig, QUICK_SCENARIOS_DEFAULTS, type QuickScenariosConfig } from '../../types';
 import { WidgetState } from './WidgetState';
 import { useIsGM } from '../../contexts/RoleContext';
+import { useCurrentShipId } from '../../contexts/ShipContext';
 import './QuickScenariosWidget.css';
 
 export function QuickScenariosWidget({ instance }: WidgetRendererProps) {
   const queryClient = useQueryClient();
   // Scenarios are GM-only on the server; players get a locked console instead
   const isGM = useIsGM();
+  const scenariosPage = `/${useCurrentShipId()}/admin/scenarios`;
   const { data: scenarios, isLoading, error } = useScenarios(undefined, { enabled: isGM });
 
   const config = getConfig<QuickScenariosConfig>(instance.config);
@@ -26,6 +28,7 @@ export function QuickScenariosWidget({ instance }: WidgetRendererProps) {
       queryClient.invalidateQueries({ queryKey: ['posture'] });
       queryClient.invalidateQueries({ queryKey: ['alerts'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['undoable-runs'] });
     },
   });
 
@@ -69,7 +72,7 @@ export function QuickScenariosWidget({ instance }: WidgetRendererProps) {
     <div className="quick-scenarios-widget">
       <div className="hud-header quick-scenarios-header">
         <h3 className="hud-title quick-scenarios-title">Quick Scenarios</h3>
-        <Link to="/admin/scenarios" className="manage-link" title="Manage scenarios">
+        <Link to={scenariosPage} className="manage-link" title="Manage scenarios">
           Manage
         </Link>
       </div>
@@ -77,7 +80,7 @@ export function QuickScenariosWidget({ instance }: WidgetRendererProps) {
       <div className="quick-scenarios-content">
         {displayScenarios.length === 0 ? (
           <WidgetState kind="empty" message="No scenarios configured">
-            <Link to="/admin/scenarios" className="btn btn-small">
+            <Link to={scenariosPage} className="btn btn-small">
               Create Scenario
             </Link>
           </WidgetState>
@@ -107,7 +110,7 @@ export function QuickScenariosWidget({ instance }: WidgetRendererProps) {
 
         {hasMore && (
           <div className="scenarios-overflow">
-            <Link to="/admin/scenarios" className="view-all-link">
+            <Link to={scenariosPage} className="view-all-link">
               +{(scenarios?.length ?? 0) - maxVisible} more scenarios
             </Link>
           </div>
