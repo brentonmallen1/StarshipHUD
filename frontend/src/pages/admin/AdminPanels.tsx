@@ -5,6 +5,7 @@ import { useCurrentShipId } from '../../contexts/ShipContext';
 import { PanelCreationModal } from '../../components/PanelCreationModal';
 import { PanelEditModal } from '../../components/PanelEditModal';
 import { panelsApi } from '../../services/api';
+import { useViewscreen } from '../../hooks/useViewscreen';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Panel, Role, StationGroup } from '../../types';
 import { RowActions } from '../../components/ui/RowActions';
@@ -14,6 +15,7 @@ export function AdminPanels() {
   const shipId = useCurrentShipId();
   const navigate = useNavigate();
   const { data: panels, isLoading, refetch } = usePanels();
+  const putOnViewscreen = useViewscreen(shipId);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingPanel, setEditingPanel] = useState<Panel | null>(null);
 
@@ -105,6 +107,10 @@ export function AdminPanels() {
                   name={panel.name}
                   menu={[
                     { label: 'Edit Details', onSelect: () => setEditingPanel(panel) },
+                    // Players can't open a GM-only panel, so the viewscreen can't either
+                    ...(panel.role_visibility.includes('player')
+                      ? [{ label: 'Put on viewscreen', onSelect: () => putOnViewscreen(panel.slug) }]
+                      : []),
                     { label: 'View', onSelect: () => navigate(`/${shipId}/panel/${panel.slug}`) },
                     { label: 'Delete', danger: true, onSelect: () => handleDeletePanel(panel) },
                   ]}

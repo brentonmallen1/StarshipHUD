@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
+import { isViewscreen } from '../../utils/viewscreen';
 import { EmptyState } from './EmptyState';
 
 interface ConsoleOfflineProps {
@@ -22,7 +23,8 @@ export function ConsoleOffline({
       icon="⊘"
       title={title}
       description={description}
-      action={{
+      // The GM's pages choose what the viewscreen shows
+      action={isViewscreen() ? undefined : {
         label: 'Return to console selector',
         onClick: () => navigate(shipId ? `/${shipId}/panels` : '/ships', { state: { fromApp: true } }),
       }}

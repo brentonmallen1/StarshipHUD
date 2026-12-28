@@ -497,6 +497,35 @@ async def test_player_cannot_read_an_undecrypted_message(world):
     assert cleared.json()["data"]["text"] == "█████"
 
 
+@pytest.mark.parametrize("logins", [True, False])
+async def test_view_as_player_hides_gm_material_from_a_gm(world, monkeypatch, logins):
+    # Given a GM's browser, with logins on or off, that asks as a player
+    monkeypatch.setattr(settings, "auth_enabled", logins)
+    gm, sid, as_player = world["gm"], world["ship_id"], {"X-View-As": "player"}
+    await world["admin"].patch(f"/api/panels/{world['panel']['id']}", json={"role_visibility": ["gm"]})
+
+    async def labels(headers):
+        resp = await gm.get(f"/api/sensor-contacts?ship_id={sid}", headers=headers)
+        return {c["label"] for c in resp.json()}
+
+    assert await labels({}) == {"Blip", "Cloaked"}
+    assert await labels(as_player) == {"Blip"}
+    # Then a GM-only console, a GM-only list and a GM's action are all refused
+    panel = f"/api/ships/{sid}/panels/bridge"
+    assert (await gm.get(panel)).status_code == 200
+    assert (await gm.get(panel, headers=as_player)).status_code == 404
+    assert (await gm.get(f"/api/scenarios?ship_id={sid}", headers=as_player)).status_code == 403
+    assert (await gm.delete(f"/api/crew/{world['crew']['id']}", headers=as_player)).status_code == 403
+
+
+async def test_view_as_never_raises_a_role(world):
+    url = f"/api/sensor-contacts?ship_id={world['ship_id']}"
+    for role in ("gm", "admin"):
+        resp = await world["player"].get(url, headers={"X-View-As": role})
+        assert {c["label"] for c in resp.json()} == {"Blip"}
+    assert (await world["outsider"].get(url, headers={"X-View-As": "player"})).status_code == 403
+
+
 async def test_open_screens_reach_only_the_gm(world):
     url = f"/api/live/{world['ship_id']}/screens"
     # With logins on, a player can't pass for someone else

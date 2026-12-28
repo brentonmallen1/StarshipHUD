@@ -40,6 +40,8 @@ async function request<T>(
   const response = await fetch(`${API_BASE}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
+      // The server leaves out what players may not see, although the caller is a GM
+      ...(isViewscreen() && { 'X-View-As': 'player' }),
       ...options.headers,
     },
     ...options,
@@ -841,3 +843,4 @@ import type {
   OpenScreen,
   Patch,
 } from '../types';
+import { isViewscreen } from '../utils/viewscreen';

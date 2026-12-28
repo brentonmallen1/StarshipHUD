@@ -18,6 +18,10 @@ List endpoints use the returned `Authz` to force visibility filters for players.
 
 When auth is disabled every caller is the mock admin from `get_current_user`, so
 none of this changes behaviour in "trusted table" mode.
+
+A request with the header `X-View-As: player` is answered as a player's, whoever sends
+it. The viewscreen uses it: a GM's browser opens that window, but the whole table reads it.
+The header can only lower a role, never raise one.
 """
 
 from __future__ import annotations
@@ -482,7 +486,8 @@ async def authorize_request(
     db: aiosqlite.Connection = Depends(get_db),
 ) -> Authz:
     """Authenticate + authorize a domain API request (see module docstring)."""
-    if not settings.auth_enabled or _global_role(user) == Role.ADMIN:
+    as_player = request.headers.get("x-view-as") == Role.PLAYER
+    if not as_player and (not settings.auth_enabled or _global_role(user) == Role.ADMIN):
         authz = Authz(user=user, role=Role.ADMIN)
         request.state.authz = authz
         return authz
@@ -499,6 +504,8 @@ async def authorize_request(
         role = _min_role([await get_ship_role(db, user, sid) for sid in ship_ids])
     else:
         role = _global_role(user)
+    if as_player:
+        role = Role.PLAYER
 
     authz = Authz(user=user, role=role, ship_ids=ship_ids)
     request.state.authz = authz

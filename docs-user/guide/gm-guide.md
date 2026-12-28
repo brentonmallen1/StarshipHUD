@@ -104,6 +104,16 @@ Before your players arrive:
 - **At the consoles** lists every open player screen, with the player's name and console. A screen that closes leaves the list within a minute. So does a phone that locks, and it comes back when the player unlocks it.
 - **The number on the button** counts those screens.
 
+#### The Viewscreen
+
+A TV or projector can show one console to the whole table:
+
+1. Go to **HUD → Panels**, open a console's **...** menu, and choose **Put on viewscreen**
+2. Drag the new window to the TV and make it full screen
+3. To show another console, choose **Put on viewscreen** for that one. The same window changes, so you move it only once
+
+The viewscreen shows only what players may see, although your browser opened it. GM-only panels can't go on it. It works from the browser that opened it, so use the computer that the TV is connected to.
+
 ### During Play
 
 #### Direct Manipulation

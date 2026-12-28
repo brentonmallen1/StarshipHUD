@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ShipLayout } from './components/layout/ShipLayout';
 import { PlayerLayout } from './components/layout/PlayerLayout';
+import { ViewscreenLayout } from './components/layout/ViewscreenLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { RequireAuth } from './components/RequireAuth';
 import { PanelView } from './pages/PanelView';
@@ -63,6 +64,10 @@ function App() {
               <Route path="panels" element={<PanelIndex />} />
               <Route path="panel/:panelSlug" element={<PanelView />} />
               <Route path="*" element={<ConsoleOffline />} />
+            </Route>
+
+            <Route path="viewscreen/:panelSlug" element={<ViewscreenLayout />}>
+              <Route index element={<PanelView />} />
             </Route>
 
             {/* Admin routes (GM only) */}
