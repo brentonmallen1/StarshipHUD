@@ -70,8 +70,9 @@ export function ShipLayout() {
     <ShipContext.Provider value={{ shipId, ship: ship ?? null, isLoading: false }}>
       <SignalLostContext.Provider value={!!error}>
         <AudioPlayerProvider>
-          <ScenarioAudio />
-          <Klaxon />
+          {/* One per ship: each compares against how its own ship was when the screen opened */}
+          <ScenarioAudio key={`audio-${shipId}`} />
+          <Klaxon key={`klaxon-${shipId}`} />
           <Outlet />
         </AudioPlayerProvider>
       </SignalLostContext.Provider>

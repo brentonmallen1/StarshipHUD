@@ -693,6 +693,17 @@ class TestImportFromAnOlderApp:
             " VALUES ('a', ?, 'Lance', 'laser', 0, 0, 10)", (ship_id,)
         )
         await db.execute(
+            "INSERT INTO assets (id, ship_id, name, asset_type, is_ready, ammo_current, ammo_max)"
+            " VALUES ('fired', ?, 'Railgun', 'railgun', 0, 5, 10)", (ship_id,)
+        )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, data) VALUES ('f', ?, 'weapon_fired', 'x', ?)",
+            (ship_id, json.dumps({"asset_id": "fired"})),
+        )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message) VALUES ('p', ?, 'posture_changed', 'x')", (ship_id,)
+        )
+        await db.execute(
             "INSERT INTO events (id, ship_id, type, message, transmitted) VALUES ('e', ?, 'scenario_executed', 'Betrayal', 1)",
             (ship_id,),
         )
@@ -700,9 +711,10 @@ class TestImportFromAnOlderApp:
 
     async def _state(self, db, ship_id) -> tuple:
         widget = "SELECT widget_type FROM widget_instances WHERE panel_id IN (SELECT id FROM panels WHERE ship_id = ?)"
-        ready = "SELECT is_ready FROM assets WHERE ship_id = ?"
+        ready = "SELECT SUM(is_ready) FROM assets WHERE ship_id = ?"
         shown = "SELECT transmitted FROM events WHERE type = 'scenario_executed' AND ship_id = ?"
-        return tuple([(await db.execute_fetchall(sql, (ship_id,)))[0][0] for sql in (widget, ready, shown)])
+        posture = "SELECT type FROM events WHERE type LIKE 'posture%' AND ship_id = ?"
+        return tuple([(await db.execute_fetchall(sql, (ship_id,)))[0][0] for sql in (widget, ready, shown, posture)])
 
     async def test_an_older_export_gets_the_repairs_and_other_ships_do_not(self, client, db, ship, uploads_dir):
         # Given an export that does not say which schema it came from
@@ -711,8 +723,8 @@ class TestImportFromAnOlderApp:
         # When it is imported next to the original
         imported = (await _import(client, archive, new_name="Copy")).json()["ship"]["id"]
         # Then only the imported ship is repaired
-        assert await self._state(db, imported) == ("system_dependencies", 1, 0)
-        assert await self._state(db, ship["id"]) == ("environment_summary", 0, 1)
+        assert await self._state(db, imported) == ("system_dependencies", 2, 0, "posture_change")
+        assert await self._state(db, ship["id"]) == ("environment_summary", 0, 1, "posture_changed")
 
     async def test_a_current_export_is_imported_as_it_is(self, client, db, ship, uploads_dir):
         await self._seed(client, db, ship["id"])
@@ -720,7 +732,7 @@ class TestImportFromAnOlderApp:
             await _export(client, ship["id"]), manifest_fn=lambda m: m.update(schema_version=max(v for v, *_ in MIGRATIONS))
         )
         imported = (await _import(client, current, new_name="Copy")).json()["ship"]["id"]
-        assert await self._state(db, imported) == ("environment_summary", 0, 1)
+        assert await self._state(db, imported) == ("environment_summary", 0, 1, "posture_changed")
 
     async def test_an_export_names_its_schema_version(self, client, db, ship, uploads_dir):
         await db.executescript(

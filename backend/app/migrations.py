@@ -1112,10 +1112,13 @@ async def _m42_create_system_categories(db: aiosqlite.Connection):
 # Migration registry — add new migrations here
 # ---------------------------------------------------------------------------
 
-async def _m44_rename_posture_changed_events(db: aiosqlite.Connection):
+async def _m44_rename_posture_changed_events(db: aiosqlite.Connection, ship_id: str | None = None):
     """Posture events were written as 'posture_changed' while the alert feed and
     ship log look for 'posture_change', so they never showed up there."""
-    await db.execute("UPDATE events SET type = 'posture_change' WHERE type = 'posture_changed'")
+    await db.execute(
+        "UPDATE events SET type = 'posture_change' WHERE type = 'posture_changed' AND ship_id = COALESCE(?, ship_id)",
+        (ship_id,),
+    )
 
 
 async def _m45_ships_theme_preset(db: aiosqlite.Connection):
@@ -1182,7 +1185,12 @@ async def _m49_hide_scenario_names(db: aiosqlite.Connection, ship_id: str | None
 async def repair_imported_ship(db: aiosqlite.Connection, ship_id: str, schema_version: object):
     """Give a ship exported by an older app the data repairs its database would have had on upgrade."""
     exported_at = schema_version if isinstance(schema_version, int) else 0
-    repairs = ((47, _m47_free_stuck_assets), (48, _m48_replace_environment_summary), (49, _m49_hide_scenario_names))
+    repairs = (
+        (44, _m44_rename_posture_changed_events),
+        (47, _m47_free_stuck_assets),
+        (48, _m48_replace_environment_summary),
+        (49, _m49_hide_scenario_names),
+    )
     for version, repair in repairs:
         if exported_at < version:
             await repair(db, ship_id)

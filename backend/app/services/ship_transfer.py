@@ -145,9 +145,9 @@ JSON_ID_COLUMNS = {
     "incidents": {"linked_system_ids": "system_states"},
 }
 
-# Keys in a widget's config and bindings that hold record IDs (one or a list),
+# Keys in a widget's config and bindings, and in an event's data, that hold record IDs (one or a list),
 # at any depth: a shield display keeps its systems inside ``segments``.
-WIDGET_ID_KEYS = {
+JSON_ID_KEYS = {
     "system_state_id": "system_states",
     "system_state_ids": "system_states",
     "primary_id": "system_states",
@@ -431,21 +431,22 @@ def remap_ids(data: dict[str, list[dict]], new_ship_id: str) -> tuple[dict[str, 
     return remapped_data, id_mappings
 
 
-def remap_widget_ids(
+def remap_json_ids(
     data: dict[str, list[dict]], id_mappings: dict[str, dict[str, str]]
 ) -> dict[str, list[dict]]:
-    """Remap the record IDs in widget bindings and config (see WIDGET_ID_KEYS)."""
+    """Remap the record IDs in widget bindings and config, and in event data (see JSON_ID_KEYS)."""
 
     def swap(key: str | None, value: str) -> str:
-        return id_mappings.get(WIDGET_ID_KEYS.get(key or "", ""), {}).get(value, value)
+        return id_mappings.get(JSON_ID_KEYS.get(key or "", ""), {}).get(value, value)
 
-    for widget in data.get("widget_instances", []):
-        for col in ("bindings", "config"):
-            value = widget.get(col)
-            if isinstance(value, str):
-                value = safe_json_loads(value, default={})
-            if isinstance(value, dict):
-                widget[col] = json.dumps(_map_json_strings(value, swap))
+    for table, columns in (("widget_instances", ("bindings", "config")), ("events", ("data",))):
+        for row in data.get(table, []):
+            for col in columns:
+                value = row.get(col)
+                if isinstance(value, str):
+                    value = safe_json_loads(value, default={})
+                if isinstance(value, dict):
+                    row[col] = json.dumps(_map_json_strings(value, swap))
     return data
 
 
@@ -702,7 +703,7 @@ async def import_ship_from_zip(
 
         try:
             remapped_data, id_mappings = remap_ids(data, new_ship_id)
-            remapped_data = remap_widget_ids(remapped_data, id_mappings)
+            remapped_data = remap_json_ids(remapped_data, id_mappings)
             remapped_data = remap_action_targets(remapped_data, id_mappings)
             _rebase_deadlines(remapped_data, manifest.get("export_date"))
 
