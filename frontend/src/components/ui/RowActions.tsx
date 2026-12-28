@@ -129,6 +129,14 @@ interface ActionMenuProps {
   onClose: () => void;
 }
 
+/** Right-aligned under the button, or above it when there is no room below */
+function placeAt(menu: HTMLElement, button: HTMLElement) {
+  const at = button.getBoundingClientRect();
+  const fitsBelow = at.bottom + menu.offsetHeight <= window.innerHeight;
+  menu.style.top = `${fitsBelow ? at.bottom : at.top - menu.offsetHeight}px`;
+  menu.style.left = `${Math.max(0, at.right - menu.offsetWidth)}px`;
+}
+
 function ActionMenu({ id, label, button, actions, onSelect, onClose }: ActionMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   const latestOnClose = useRef(onClose);
@@ -150,23 +158,28 @@ function ActionMenu({ id, label, button, actions, onSelect, onClose }: ActionMen
       if (!menu.contains(target) && !button.contains(target)) close();
     };
     document.addEventListener('pointerdown', closeOutside);
-    // It would stay behind while its row moves away
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
+    // Scrolled out of its table, the row can't be seen and the menu would lie over another one
+    const outOfSight = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) close();
+    });
+    outOfSight.observe(button);
     return () => {
+      outOfSight.disconnect();
       document.removeEventListener('pointerdown', closeOutside);
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
     };
   }, [button]);
 
-  // On every render, because a row that arrives or leaves above moves this one
+  // The menu follows its button. Closing instead would also happen when the GM did nothing:
+  // a section that unfolds scrolls its table, and a row that arrives above moves this one
   useLayoutEffect(() => {
-    const menu = ref.current!;
-    const at = button.getBoundingClientRect();
-    const fitsBelow = at.bottom + menu.offsetHeight <= window.innerHeight;
-    menu.style.top = `${fitsBelow ? at.bottom : at.top - menu.offsetHeight}px`;
-    menu.style.left = `${Math.max(0, at.right - menu.offsetWidth)}px`;
+    const place = () => placeAt(ref.current!, button);
+    place(); // on every render, for the rows
+    window.addEventListener('scroll', place, true);
+    window.addEventListener('resize', place);
+    return () => {
+      window.removeEventListener('scroll', place, true);
+      window.removeEventListener('resize', place);
+    };
   });
 
   const handleKeyDown = (e: KeyboardEvent) => {

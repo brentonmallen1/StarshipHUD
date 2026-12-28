@@ -78,8 +78,9 @@ test('a weapon fires again after its cooldown', async ({ page, request }) => {
   await fire.click();
   await expect(fire).toHaveCount(0);
 
-  const after = await (await request.get(`/api/assets/${weapon.id}`)).json();
-  expect(after.ammo_current).toBe(3);
+  // The button already changes while the shot is on its way to the server
+  const ammo = async () => (await (await request.get(`/api/assets/${weapon.id}`)).json()).ammo_current;
+  await expect.poll(ammo).toBe(3);
 });
 
 test('a timer that waits for the GM can be triggered at zero', async ({ page, request }) => {

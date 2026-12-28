@@ -108,18 +108,56 @@ test('the menu follows its row when another one arrives above', async ({ page, r
   const shipId = await open(page, request, 'alerts');
   const add = (message: string) =>
     request.post('/api/events', { data: { ship_id: shipId, type: 'alert', severity: 'info', message, transmitted: false } });
-  await add('Older alert');
+  const older = `Older alert ${Date.now()}`;
+  await add(older);
   await page.getByRole('button', { name: 'Alerts (' }).click();
-  const more = page.getByRole('button', { name: 'More actions for Older alert' });
+  const more = page.getByRole('button', { name: `More actions for ${older}` });
   await more.click();
   const before = (await more.boundingBox())!;
 
-  await add('Newer alert');
-  await expect(page.getByText('Newer alert')).toBeVisible();
+  const newer = `Newer alert ${Date.now()}`;
+  await add(newer);
+  await expect(page.getByText(newer)).toBeVisible();
 
   const after = (await more.boundingBox())!;
   expect(after.y).toBeGreaterThan(before.y);
   expect((await page.getByRole('menu').boundingBox())!.y).toBeCloseTo(after.y + after.height, 0);
+});
+
+test('the menu stays open and follows its button when the page scrolls', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await open(page, request, 'systems');
+  const more = page.getByRole('button', { name: 'More actions' }).nth(2);
+  await more.click();
+  const before = (await more.boundingBox())!;
+
+  await page.mouse.move(300, 300);
+  await page.mouse.wheel(0, 60);
+  await expect.poll(async () => (await more.boundingBox())!.y).toBeLessThan(before.y);
+
+  await expect
+    .poll(async () => {
+      const [menu, button] = [(await page.getByRole('menu').boundingBox())!, (await more.boundingBox())!];
+      const gap = menu.y < button.y ? button.y - menu.y - menu.height : menu.y - button.y - button.height;
+      return Math.abs(gap);
+    })
+    .toBeLessThan(1);
+});
+
+test('the menu closes when its row scrolls out of the table', async ({ page, request }) => {
+  const shipId = await open(page, request, 'alerts');
+  for (let i = 0; i < 15; i++) {
+    await request.post('/api/events', {
+      data: { ship_id: shipId, type: 'alert', severity: 'info', message: `Filler ${i}`, transmitted: false },
+    });
+  }
+  await page.getByRole('button', { name: 'Alerts (' }).click();
+  await page.locator('.row-actions__more').first().click();
+  await expect(page.getByRole('menu')).toBeVisible();
+
+  const table = page.locator('.admin-table-scrollable');
+  await table.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 const PAGES = [
