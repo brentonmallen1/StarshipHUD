@@ -106,7 +106,7 @@ async def world(anon, authz_db):
     w["cargo"] = await post("/api/cargo", {"ship_id": sid, "name": "Crate"})
     w["bay"] = await post("/api/cargo-bays", {"ship_id": sid, "name": "Bay 1"})
     w["contact"] = await post("/api/contacts", {"ship_id": sid, "name": "Vex"})
-    w["crew"] = await post("/api/crew", {"ship_id": sid, "name": "Ensign Kim"})
+    w["crew"] = await post("/api/crew", {"ship_id": sid, "name": "Ensign Kim", "notes": "GM: a spy"})
     w["visible_sc"] = await post(
         "/api/sensor-contacts", {"ship_id": sid, "label": "Blip", "visible": True, "notes": "GM: it's a trap"}
     )
@@ -492,6 +492,22 @@ async def test_player_cannot_read_an_undecrypted_message(world):
     assert resp.status_code == 200
     cleared = await p.patch(f"/api/events/{tx_id}", json={"transmitted": False})
     assert cleared.json()["data"]["text"] == "█████"
+
+
+async def test_crew_notes_reach_only_the_gm(world):
+    """Given a GM's note on a crew member, when players and GMs ask, then only GMs get it."""
+    path = f"/api/crew/{world['crew']['id']}"
+
+    async def notes(who):
+        c = world[who]
+        listed = (await c.get(f"/api/crew?ship_id={world['ship_id']}")).json()
+        changed = await c.patch(path, json={"status": "light_duty"})
+        assert changed.status_code == 200, changed.text
+        return [m["notes"] for m in (*listed, (await c.get(path)).json(), changed.json())]
+
+    assert await notes("player") == [None] * 3
+    # The GM asks second: a player's status change must not have erased the note
+    assert await notes("gm") == ["GM: a spy"] * 3
 
 
 @pytest.mark.parametrize("who", ["gm", "admin"])
