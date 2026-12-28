@@ -4,7 +4,7 @@ Asset API endpoints (weapons, drones, probes).
 
 import json
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -217,13 +217,6 @@ async def update_asset(
                 detail=f"Invalid depends_on references (must be system states): {list(invalid_ids)}",
             )
 
-    # AMMO/READY STATE LOGIC: If ammo_current is being set to 0, force is_ready to false
-    if "ammo_current" in update_data:
-        new_ammo = update_data["ammo_current"]
-        # Only apply if this is a weapon that uses ammo
-        if current_dict["ammo_max"] > 0 and new_ammo <= 0:
-            update_data["is_ready"] = False
-
     # Build update query
     updates = []
     values = []
@@ -283,7 +276,7 @@ async def fire_asset(
     """
     Fire a weapon asset.
     - Decrements ammo_current by 1 (for weapons that use ammo)
-    - Sets is_ready to false (starts cooldown)
+    - Starts the cooldown, if the weapon has one
     - Emits a weapon_fired event to the ship log
     - Returns error if weapon cannot fire
     """
@@ -303,7 +296,12 @@ async def fire_asset(
     if not current_dict["is_armed"]:
         raise HTTPException(status_code=400, detail="Weapon is not armed")
 
+    # is_ready is the GM's manual hold; the cooldown is a time, so it ends without a write
     if not current_dict["is_ready"]:
+        raise HTTPException(status_code=400, detail="Weapon is not ready")
+
+    now_dt = datetime.now(UTC)
+    if current_dict["cooldown_until"] and datetime.fromisoformat(current_dict["cooldown_until"]) > now_dt:
         raise HTTPException(status_code=400, detail="Weapon is not ready (on cooldown)")
 
     # Check ammo (only for weapons that use ammo)
@@ -317,9 +315,6 @@ async def fire_asset(
         raise HTTPException(status_code=400, detail=f"Weapon cannot fire: status is {effective_status}")
 
     # Perform the fire action
-    from datetime import timedelta
-
-    now_dt = datetime.now(UTC)
     now = now_dt.isoformat()
     ammo_before = current_dict["ammo_current"]
     new_ammo = ammo_before
@@ -334,11 +329,10 @@ async def fire_asset(
     if cooldown_seconds > 0:
         cooldown_until = (now_dt + timedelta(seconds=cooldown_seconds)).isoformat()
 
-    # Set is_ready to false and cooldown_until
     await db.execute(
         """
         UPDATE assets
-        SET ammo_current = ?, is_ready = 0, cooldown_until = ?, updated_at = ?
+        SET ammo_current = ?, cooldown_until = ?, updated_at = ?
         WHERE id = ?
         """,
         (new_ammo, cooldown_until, now, asset_id),

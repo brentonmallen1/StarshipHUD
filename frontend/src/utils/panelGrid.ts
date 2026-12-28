@@ -5,8 +5,8 @@ import type { WidgetInstance } from '../types';
  * Shared react-grid-layout settings for every panel renderer (player view,
  * panel editor, GM dashboards) so they always lay out identically.
  */
-export const GRID_ROW_HEIGHT = 25;
-export const GRID_MARGIN: [number, number] = [8, 8];
+export const GRID_ROW_HEIGHT = 17;
+export const GRID_MARGIN: [number, number] = [16, 16];
 export const GRID_PADDING: [number, number] = [8, 8];
 
 // Rows the editor offers for placement/sizing. 24 rows (~800px) fits a 1080p
@@ -63,6 +63,22 @@ export function layoutPixelHeight(layout: readonly RGLLayoutItem[]): number {
   const rows = layout.reduce((max, item) => Math.max(max, item.y + item.h), 0);
   if (rows === 0) return 0;
   return rows * GRID_ROW_HEIGHT + (rows - 1) * GRID_MARGIN[1] + GRID_PADDING[1] * 2;
+}
+
+// What a 1366x768 player screen leaves for the grid below the top strip, the
+// smallest screen the demo consoles are designed for. e2e/fit.spec.ts holds the
+// editor's figure against a real player console of that size.
+const LAPTOP_GRID_HEIGHT = 720;
+
+/** How much a laptop shrinks this layout, and how many rows too tall it is; null when it fits. */
+export function laptopOverflow(layout: readonly RGLLayoutItem[]): { percent: number; extraRows: number } | null {
+  const scale = fitScale(layout, LAPTOP_GRID_HEIGHT);
+  if (scale === 1) return null;
+  const rows = Math.max(...layout.map((item) => item.y + item.h));
+  const fittingRows = Math.floor(
+    (LAPTOP_GRID_HEIGHT - GRID_PADDING[1] * 2 + GRID_MARGIN[1]) / (GRID_ROW_HEIGHT + GRID_MARGIN[1])
+  );
+  return { percent: Math.floor(scale * 100), extraRows: rows - fittingRows };
 }
 
 /** Uniform scale (<= 1) that makes the grid fit the available height. */

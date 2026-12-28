@@ -212,9 +212,8 @@ class _Runner:
             )
         )
         if not self.dry_run:
-            event_id = await apply_posture(
-                self.db, self.ship_id, action.value, set_by="scenario", reason=f"Scenario: {self.run.scenario['name']}"
-            )
+            # No reason: players see this event, and the scenario's name is GM information
+            event_id = await apply_posture(self.db, self.ship_id, action.value, set_by="scenario")
             self.run.events_emitted.append(event_id)
         return True
 
@@ -223,7 +222,7 @@ class _Runner:
         spec = EventSpec(
             type=data.get("type", "scenario_event"),
             severity=data.get("severity", "info"),
-            message=data.get("message", f"Scenario: {self.run.scenario['name']}"),
+            message=data.get("message", "Scenario event"),
             data=data,
         )
         self._record_events([spec])
@@ -418,7 +417,14 @@ async def run_scenario(db: aiosqlite.Connection, scenario_id: str, *, dry_run: b
                     scenario["ship_id"],
                     "scenario_executed",
                     message,
-                    data={"scenario_id": scenario_id, "actions_executed": run.actions_executed},
+                    # GM only: the title gives the plot away. GM screens also read the sounds
+                    # to play from here, so they play however the scenario was started.
+                    data={
+                        "scenario_id": scenario_id,
+                        "actions_executed": run.actions_executed,
+                        "audio_commands": run.audio_commands,
+                    },
+                    transmitted=False,
                 )
             )
     except BaseException as e:

@@ -4,6 +4,7 @@ import './RadarPingWidget.css';
 import { hashString } from '../../utils/hash';
 import { getConfig, RADAR_PING_DEFAULTS, type RadarPingConfig } from '../../types';
 import { resolveCssColor, tokenColor } from '../../utils/color';
+import { animateCanvas, fxOpacity } from '../../utils/motion';
 
 const THICKNESS_PX = { thin: 1, normal: 2, thick: 3 } as const;
 const GLOW_BLUR = { low: 4, medium: 10, high: 20 } as const;
@@ -11,7 +12,7 @@ const GLOW_ALPHA = { low: 0.15, medium: 0.25, high: 0.4 } as const;
 const TRAIL_ANGLE = Math.PI / 4; // 45-degree sweep trail
 const PING_LIFESPAN = 3; // seconds a ping ring lives
 
-export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
+export function RadarPingWidget({ instance }: WidgetRendererProps) {
   const config = getConfig<RadarPingConfig>(instance.config);
   const D = RADAR_PING_DEFAULTS;
   const mode = config.mode ?? D.mode;
@@ -33,13 +34,10 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
   const initialDelay = delayVariance > 0 ? baseSpeed * delayVariance * seed : 0;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animFrameRef = useRef<number>(0);
-  const startTimeRef = useRef<number>(0);
   const pingsRef = useRef<number[]>([]);
   const lastPingRef = useRef<number>(0);
 
   useEffect(() => {
-    if (isEditing) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -54,23 +52,17 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
     const showSweep = mode === 'sweep' || mode === 'both';
     const showPulse = mode === 'pulse' || mode === 'both';
 
-    // Apply initial delay by offsetting start time
-    startTimeRef.current = performance.now() / 1000 - initialDelay;
     pingsRef.current = [];
     lastPingRef.current = 0;
 
-    const draw = (timestamp: number) => {
-      const now = timestamp / 1000;
-      const elapsed = now - startTimeRef.current;
+    const draw = (sinceStart: number, still: boolean) => {
+      const elapsed = sinceStart + initialDelay;
 
       const rect = canvas.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
       const w = rect.width;
       const h = rect.height;
-      if (w === 0 || h === 0) {
-        animFrameRef.current = requestAnimationFrame(draw);
-        return;
-      }
+      if (w === 0 || h === 0) return;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -82,31 +74,9 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
       ctx.clearRect(0, 0, w, h);
 
       // --- Compute effect modifiers ---
-      let sweepOpacity = 1;
-      let angleOffset = 0;
-      switch (effect) {
-        case 'flicker': {
-          const p = (elapsed * 1.25) % 1;
-          if (p < 0.15) sweepOpacity = 0.4;
-          else if (p < 0.3) sweepOpacity = 0.9;
-          else if (p < 0.45) sweepOpacity = 0.5;
-          else if (p < 0.6) sweepOpacity = 1;
-          else if (p < 0.75) sweepOpacity = 0.6;
-          else if (p < 0.9) sweepOpacity = 0.85;
-          break;
-        }
-        case 'jitter': {
-          const jAmt = 3 / Math.max(radius, 1);
-          angleOffset = Math.sin(elapsed * (2 * Math.PI / 0.15)) * jAmt;
-          break;
-        }
-        case 'pulse':
-          sweepOpacity = 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(elapsed * (2 * Math.PI / 1.5)));
-          break;
-        case 'strobe':
-          sweepOpacity = ((elapsed / 0.3) % 1) < 0.5 ? 1 : 0;
-          break;
-      }
+      const sweepOpacity = fxOpacity(effect, elapsed);
+      const angleOffset =
+        effect === 'jitter' ? (Math.sin((elapsed * 2 * Math.PI) / 0.15) * 3) / Math.max(radius, 1) : 0;
 
       // --- Grid ---
       if (showGrid) {
@@ -183,7 +153,10 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
 
       // --- Pulse rings ---
       if (showPulse) {
-        if (elapsed - lastPingRef.current >= pingFrequency) {
+        if (still) {
+          // No earlier frames started any rings, so place some part way out
+          pingsRef.current = [elapsed - 2.5, elapsed - 1.5, elapsed - 0.5];
+        } else if (elapsed - lastPingRef.current >= pingFrequency) {
           pingsRef.current.push(elapsed);
           lastPingRef.current = elapsed;
         }
@@ -191,7 +164,7 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
         ctx.save();
         pingsRef.current = pingsRef.current.filter((birthTime) => {
           const age = elapsed - birthTime;
-          if (age > PING_LIFESPAN) return false;
+          if (age < 0 || age > PING_LIFESPAN) return false;
 
           const progress = age / PING_LIFESPAN;
           const pingRadius = progress * radius;
@@ -223,21 +196,10 @@ export function RadarPingWidget({ instance, isEditing }: WidgetRendererProps) {
       ctx.fill();
       ctx.restore();
 
-      animFrameRef.current = requestAnimationFrame(draw);
     };
 
-    animFrameRef.current = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(animFrameRef.current);
-  }, [isEditing, mode, speed, color, direction, glow, thickness, effect, showGrid, pingFrequency, initialDelay]);
-
-  if (isEditing) {
-    return (
-      <div className="radar-ping-widget radar-ping-widget--editing">
-        <span className="radar-ping-widget__label">RADAR PING</span>
-        <span className="radar-ping-widget__hint">Radial sweep animation</span>
-      </div>
-    );
-  }
+    return animateCanvas(canvas, draw);
+  }, [mode, speed, color, direction, glow, thickness, effect, showGrid, pingFrequency, initialDelay]);
 
   return (
     <div className="radar-ping-widget">

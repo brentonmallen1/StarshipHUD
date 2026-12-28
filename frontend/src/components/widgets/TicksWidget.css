@@ -108,15 +108,6 @@
   outline-offset: 2px;
 }
 
-/* Editing mode - subtle indicator */
-.ticks-widget--editing {
-  opacity: 0.85;
-}
-
-.ticks-widget--editing .ticks-widget__tick {
-  pointer-events: none;
-}
-
 /* ─── Size variants ─────────────────────────────────────────────── */
 
 /* Small: cursor-bar sized (narrow) */

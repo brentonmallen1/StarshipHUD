@@ -16,6 +16,7 @@ import type { SystemStatus, SystemState, StatusThresholds, SystemCategory } from
 import { getEffectiveStatus, resolveStatusColor } from '../../utils/status';
 import { tokenColor } from '../../utils/color';
 import '../../components/admin/ShipEditModal.css';
+import { ModalFrame } from '../../components/ui/ModalFrame';
 import './Admin.css';
 
 function generateRandomColor(): string {
@@ -139,7 +140,7 @@ export function AdminSystems() {
   };
 
   const saveChanges = (systemId: string) => {
-    const data: { name?: string; value?: number; status?: SystemStatus; depends_on?: string[]; category_id?: string; category?: string } = {};
+    const data: { name?: string; value?: number; status?: SystemStatus; depends_on?: string[]; category_id?: string | null; category?: string | null } = {};
 
     if (editName.trim() !== originalName) {
       data.name = editName.trim();
@@ -159,10 +160,10 @@ export function AdminSystems() {
     }
 
     if (editSystemCategoryId !== originalSystemCategoryId) {
-      data.category_id = editSystemCategoryId || undefined;
+      data.category_id = editSystemCategoryId || null;
       // Also update category name for backward compatibility
       const selectedCat = categories?.find(c => c.id === editSystemCategoryId);
-      data.category = selectedCat?.name;
+      data.category = selectedCat?.name ?? null;
     }
 
     if (Object.keys(data).length > 0) {
@@ -1078,14 +1079,7 @@ export function AdminSystems() {
 
       {/* Create System Modal */}
       {showCreateModal && (
-        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
-          <div
-            className="modal-content modal-small"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Add System"
-            onClick={e => e.stopPropagation()}
-          >
+        <ModalFrame label="Add System" className="modal-content modal-small" onClose={() => setShowCreateModal(false)}>
             <div className="modal-header">
               <h2 className="modal-title">Add System</h2>
               <button className="modal-close" onClick={() => setShowCreateModal(false)}>×</button>
@@ -1158,8 +1152,7 @@ export function AdminSystems() {
                 {createSystem.isPending ? 'Adding...' : 'Add System'}
               </button>
             </div>
-          </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   );

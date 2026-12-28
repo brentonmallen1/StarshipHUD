@@ -1,5 +1,7 @@
 """Tests for the Tasks API."""
 
+import asyncio
+
 
 
 async def create_task(client, ship_id, title="Repair Hull", **kwargs):
@@ -402,3 +404,32 @@ class TestTaskVisibility:
 
         events = (await client.get(f"/api/events?ship_id={ship['id']}&type=task_created")).json()
         assert any("Reveal Task" in e["message"] for e in events)
+
+
+class TestTaskFinishesOnce:
+    async def test_double_click_applies_consequences_once(self, concurrent_client):
+        client = concurrent_client
+        ship = (await client.post("/api/ships", json={"name": "Race", "seed_type": "blank"})).json()
+        task = await create_task(
+            client, ship["id"], on_success=[{"type": "emit_event", "data": {"type": "reward", "message": "Bonus"}}]
+        )
+        url = f"/api/tasks/{task['id']}/complete?status=succeeded"
+
+        first, second = await asyncio.gather(client.post(url), client.post(url))
+
+        assert sorted([first.status_code, second.status_code]) == [200, 409]
+        events = (await client.get(f"/api/events?ship_id={ship['id']}")).json()
+        assert len([e for e in events if e["type"] == "reward"]) == 1
+
+
+async def test_removing_the_time_limit_stops_the_clock(client, ship):
+    task = (
+        await client.post(
+            "/api/tasks", json={"ship_id": ship["id"], "title": "Timed", "station": "ops", "time_limit": 60}
+        )
+    ).json()
+    assert task["expires_at"]
+    resp = await client.patch(f"/api/tasks/{task['id']}", json={"time_limit": None})
+    assert resp.status_code == 200
+    assert resp.json()["time_limit"] is None
+    assert resp.json()["expires_at"] is None

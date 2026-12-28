@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sectorMapApi } from '../../services/api';
-import type { SectorMap, SectorSprite, SectorMapObject, SectorWaypoint, GmWaypointPreset } from '../../types';
+import type { SectorMap, SectorSprite, SectorMapObject, SectorWaypoint, GmWaypointPreset, Patch } from '../../types';
 
 // Map mutations
 export function useCreateSectorMap() {
@@ -17,7 +17,7 @@ export function useCreateSectorMap() {
 export function useUpdateSectorMap() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<SectorMap> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<SectorMap> }) =>
       sectorMapApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sector-maps'] });
@@ -75,7 +75,7 @@ export function useCreateSectorSprite() {
 export function useUpdateSectorSprite() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<SectorSprite> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<SectorSprite> }) =>
       sectorMapApi.updateSprite(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sector-sprites'] });
@@ -115,7 +115,7 @@ export function useCreateMapObject() {
 export function useUpdateMapObject() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<SectorMapObject> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<SectorMapObject> }) =>
       sectorMapApi.updateObject(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sector-map'] });
@@ -149,7 +149,7 @@ export function useCreateWaypoint() {
 export function useUpdateWaypoint() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<SectorWaypoint> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<SectorWaypoint> }) =>
       sectorMapApi.updateWaypoint(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['sector-map'] });
@@ -195,7 +195,7 @@ export function useCreateGmPreset() {
 export function useUpdateGmPreset() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<GmWaypointPreset> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<GmWaypointPreset> }) =>
       sectorMapApi.updateGmPreset(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['gm-waypoint-presets'] });

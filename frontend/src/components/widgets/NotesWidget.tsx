@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { createPortal } from 'react-dom';
-import MarkdownPreview from '@uiw/react-markdown-preview';
 import type { WidgetRendererProps } from '../../types';
 import { getConfig, type NotesWidgetConfig } from '../../types/widget-configs';
-import { NotesEditModal } from './NotesEditModal';
 import { NOTES_DEFAULTS } from '../../types/widget-configs';
 import './NotesWidget.css';
 
+// The Markdown libraries are larger than all other widgets together; load them only for notes
+const MarkdownPreview = lazy(() => import('@uiw/react-markdown-preview/nohighlight'));
+const NotesEditModal = lazy(() => import('./NotesEditModal').then((m) => ({ default: m.NotesEditModal })));
+
 export function NotesWidget({
   instance,
-  isEditing,
   canEditData,
   onConfigChange,
 }: WidgetRendererProps) {
@@ -23,21 +24,6 @@ export function NotesWidget({
   const handleSave = (newConfig: NotesWidgetConfig) => {
     onConfigChange?.({ ...newConfig });
   };
-
-  // Editing mode: show placeholder preview
-  if (isEditing) {
-    return (
-      <div className="notes-widget notes-widget--editing">
-        <div className="hud-header notes-widget__header">
-          <h3 className="hud-title notes-widget__title">Notes</h3>
-        </div>
-        <div className="notes-widget__preview">
-          <span className="notes-widget__preview-icon">&#9998;</span>
-          <span className="notes-widget__preview-label">Markdown Notes</span>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="notes-widget">
@@ -68,11 +54,13 @@ export function NotesWidget({
 
       <div className="notes-widget__content">
         {content ? (
-          <MarkdownPreview
-            source={content}
-            className="notes-widget__markdown"
-            style={{ background: 'transparent' }}
-          />
+          <Suspense fallback={null}>
+            <MarkdownPreview
+              source={content}
+              className="notes-widget__markdown"
+              style={{ background: 'transparent' }}
+            />
+          </Suspense>
         ) : (
           <div className="notes-widget__empty">
             <span className="notes-widget__empty-icon">&#9998;</span>
@@ -89,15 +77,17 @@ export function NotesWidget({
         )}
       </div>
 
-      {createPortal(
-        <NotesEditModal
-          isOpen={isModalOpen}
-          title={title}
-          showTitle={showTitle}
-          content={content}
-          onClose={() => setIsModalOpen(false)}
-          onSave={handleSave}
-        />,
+      {isModalOpen && createPortal(
+        <Suspense fallback={null}>
+          <NotesEditModal
+            isOpen
+            title={title}
+            showTitle={showTitle}
+            content={content}
+            onClose={() => setIsModalOpen(false)}
+            onSave={handleSave}
+          />
+        </Suspense>,
         document.body
       )}
     </div>

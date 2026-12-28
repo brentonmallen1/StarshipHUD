@@ -1,19 +1,8 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 // Shared connection state so polling hooks can back off while the stream is up
 let connected = false;
-const listeners = new Set<() => void>();
-
-function setConnected(value: boolean) {
-  if (connected === value) return;
-  connected = value;
-  listeners.forEach((listener) => listener());
-}
-
-export function isLiveConnected(): boolean {
-  return connected;
-}
 
 // While the change stream is up, polling is only a safety net
 export const LIVE_FALLBACK_POLL_MS = 30000;
@@ -23,15 +12,11 @@ export function livePoll(ms: number): () => number {
   return () => (connected ? Math.max(ms, LIVE_FALLBACK_POLL_MS) : ms);
 }
 
-export function useLiveConnected(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => connected
-  );
-}
+const REOPEN_MIN_MS = 3000;
+const REOPEN_MAX_MS = 30000;
+// The server sends a keepalive every 15 s, so this much silence means the
+// connection died without the browser noticing (a dropped Wi-Fi link does this)
+const SILENCE_MS = 40000;
 
 /**
  * Subscribe to the ship's server-sent change stream and refetch active
@@ -44,26 +29,67 @@ export function useLiveUpdates(shipId: string | undefined) {
   useEffect(() => {
     if (!shipId || typeof EventSource === 'undefined') return;
 
-    const source = new EventSource(`/api/live/${shipId}`);
-    let hadError = false;
+    let source: EventSource;
+    let missedChanges = false;
+    let reopenDelay = REOPEN_MIN_MS;
+    let reopenTimer: number | undefined;
+    let silenceTimer: number | undefined;
 
-    source.onopen = () => {
-      setConnected(true);
-      // Catch up on anything missed while disconnected
-      if (hadError) queryClient.invalidateQueries();
-      hadError = false;
+    // ShipLayout's heartbeat decides whether the signal is lost; ask it now
+    const checkSignal = () => queryClient.invalidateQueries({ queryKey: ['ship', shipId] });
+
+    const heard = () => {
+      window.clearTimeout(silenceTimer);
+      silenceTimer = window.setTimeout(() => {
+        dropped();
+        reopen();
+      }, SILENCE_MS);
     };
-    source.onerror = () => {
-      hadError = true;
-      setConnected(false);
+    const dropped = () => {
+      window.clearTimeout(silenceTimer);
+      missedChanges = true;
+      connected = false;
+      checkSignal();
     };
-    source.addEventListener('change', () => {
-      queryClient.invalidateQueries();
-    });
+    const reopen = () => {
+      source.close();
+      window.clearTimeout(reopenTimer);
+      reopenTimer = window.setTimeout(open, reopenDelay);
+      reopenDelay = Math.min(reopenDelay * 2, REOPEN_MAX_MS);
+    };
+    const open = () => {
+      source = new EventSource(`/api/live/${shipId}`);
+      source.onopen = () => {
+        connected = true;
+        reopenDelay = REOPEN_MIN_MS;
+        heard();
+        if (missedChanges) queryClient.invalidateQueries();
+        missedChanges = false;
+      };
+      source.onerror = () => {
+        dropped();
+        // The browser retries a broken connection, but gives up for good on an
+        // HTTP error such as the proxy's 502 while the backend restarts
+        if (source.readyState === EventSource.CLOSED) reopen();
+      };
+      source.addEventListener('keepalive', heard);
+      source.addEventListener('change', () => {
+        heard();
+        queryClient.invalidateQueries();
+      });
+    };
+
+    open();
+    window.addEventListener('offline', checkSignal);
+    window.addEventListener('online', checkSignal);
 
     return () => {
+      window.removeEventListener('offline', checkSignal);
+      window.removeEventListener('online', checkSignal);
+      window.clearTimeout(reopenTimer);
+      window.clearTimeout(silenceTimer);
       source.close();
-      setConnected(false);
+      connected = false;
     };
   }, [shipId, queryClient]);
 }

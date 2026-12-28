@@ -5,6 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { shipTransferApi } from '../../services/api';
 import { ShipImportModal } from '../../components/admin/ShipImportModal';
 import { ShipThemePicker } from '../../components/admin/ShipThemePicker';
+import { isKlaxonOn, playKlaxon, setKlaxonOn } from '../../utils/klaxon';
 import './AdminSettings.css';
 
 export function AdminSettings() {
@@ -18,6 +19,8 @@ export function AdminSettings() {
   const [accentPrimary, setAccentPrimary] = useState(theme.accent_primary);
   const [accentSecondary, setAccentSecondary] = useState(theme.accent_secondary);
   const [isSaving, setIsSaving] = useState(false);
+
+  const [klaxonOn, setKlaxonOnState] = useState(isKlaxonOn);
 
   // Ship backup state
   const [isExporting, setIsExporting] = useState(false);
@@ -35,6 +38,17 @@ export function AdminSettings() {
       // Small delay to allow download to start
       setTimeout(() => setIsExporting(false), 1000);
     }
+  };
+
+  const handleKlaxonChange = (on: boolean) => {
+    setKlaxonOn(on);
+    setKlaxonOnState(on);
+  };
+
+  const handleKlaxonTest = () => {
+    playKlaxon().catch((err: Error) => {
+      if (err.name !== 'AbortError') addToast({ message: 'The klaxon could not be played', type: 'error' });
+    });
   };
 
   // Check if there are unsaved changes
@@ -254,6 +268,22 @@ export function AdminSettings() {
                 Sample Button
               </button>
             </div>
+          </div>
+        </section>
+
+        <section className="settings-section">
+          <h3 className="settings-section-title">Red Alert Klaxon (this device)</h3>
+          <p className="settings-description">
+            Sounds once on GM screens when the ship goes to red alert or general quarters.
+          </p>
+          <div className="settings-klaxon">
+            <label className="settings-check">
+              <input type="checkbox" checked={klaxonOn} onChange={(e) => handleKlaxonChange(e.target.checked)} />
+              Sound the klaxon
+            </label>
+            <button type="button" className="btn btn-ghost" onClick={handleKlaxonTest}>
+              Test sound
+            </button>
           </div>
         </section>
 

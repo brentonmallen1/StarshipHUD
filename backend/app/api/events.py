@@ -8,9 +8,10 @@ import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.database import get_db
-from app.models.event import Event, EventCreate, EventUpdate
-from app.services.authz import AuthzDep
+from app.models.event import DecryptionAttempt, Event, EventCreate, EventUpdate
+from app.services.authz import Authz, AuthzDep
 from app.services.events import emit_event
+from app.services.transmissions import for_player, record_decryption
 from app.utils import safe_json_loads
 
 router = APIRouter()
@@ -22,6 +23,12 @@ def parse_event(row: aiosqlite.Row) -> dict:
     result["transmitted"] = bool(result.get("transmitted", 1))
     result["source"] = result.get("source", "system")
     return result
+
+
+def event_for(authz: Authz, row: aiosqlite.Row) -> dict:
+    """The event as this caller may see it: players get no undecrypted message text."""
+    event = parse_event(row)
+    return for_player(event) if authz.is_player else event
 
 
 @router.get("", response_model=list[Event])
@@ -73,17 +80,17 @@ async def list_events(
 
     cursor = await db.execute(query, params)
     rows = await cursor.fetchall()
-    return [parse_event(row) for row in rows]
+    return [event_for(authz, row) for row in rows]
 
 
 @router.get("/{event_id}", response_model=Event)
-async def get_event(event_id: str, db: aiosqlite.Connection = Depends(get_db)):
+async def get_event(event_id: str, authz: AuthzDep, db: aiosqlite.Connection = Depends(get_db)):
     """Get an event by ID."""
     cursor = await db.execute("SELECT * FROM events WHERE id = ?", (event_id,))
     row = await cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Event not found")
-    return parse_event(row)
+    return event_for(authz, row)
 
 
 @router.post("", response_model=Event)
@@ -121,6 +128,7 @@ async def delete_event(event_id: str, db: aiosqlite.Connection = Depends(get_db)
 async def update_event(
     event_id: str,
     updates: EventUpdate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Update an event (GM only)."""
@@ -159,7 +167,20 @@ async def update_event(
         await db.commit()
 
     cursor = await db.execute("SELECT * FROM events WHERE id = ?", (event_id,))
-    return parse_event(await cursor.fetchone())
+    return event_for(authz, await cursor.fetchone())
+
+
+@router.post("/{event_id}/decryption", response_model=Event)
+async def attempt_decryption(
+    event_id: str,
+    attempt: DecryptionAttempt,
+    authz: AuthzDep,
+    db: aiosqlite.Connection = Depends(get_db),
+):
+    """Record a finished decryption minigame. A success returns the readable message."""
+    await record_decryption(db, event_id, attempt.success)
+    cursor = await db.execute("SELECT * FROM events WHERE id = ?", (event_id,))
+    return event_for(authz, await cursor.fetchone())
 
 
 @router.get("/feed/{ship_id}")
@@ -197,4 +218,4 @@ async def get_event_feed(
 
     cursor = await db.execute(query, params)
     rows = await cursor.fetchall()
-    return [parse_event(row) for row in rows]
+    return [event_for(authz, row) for row in rows]

@@ -58,7 +58,6 @@ function buildSegments(percentage: number): DisplaySegment[] {
 export function ArcGaugeWidget({
   instance,
   systemStates,
-  isEditing,
   canEditData,
 }: WidgetRendererProps) {
   const config = getConfig<ArcGaugeConfig>(instance.config);
@@ -185,17 +184,6 @@ export function ArcGaugeWidget({
       );
     }
   };
-
-  if (isEditing) {
-    return (
-      <div className="arc-gauge-widget arc-gauge-widget--editing">
-        <span className="arc-gauge-widget__edit-label">ARC GAUGE</span>
-        <span className="arc-gauge-widget__edit-hint">
-          {systemId ? 'System bound' : 'No system bound'}
-        </span>
-      </div>
-    );
-  }
 
   return (
     <div className={`arc-gauge-widget status-${status}`} ref={containerRef}>

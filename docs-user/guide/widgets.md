@@ -83,6 +83,8 @@ The bar color changes based on the value:
 - Medium values → amber
 - Low values → red
 
+**Compact form:** at 3 grid rows or less, the bar is replaced by the name, status and value in large text.
+
 ### Asset Display
 
 Individual weapon, drone, or probe with ammunition count and status.
@@ -90,6 +92,8 @@ Individual weapon, drone, or probe with ammunition count and status.
 - **Use for:** Weapon loadouts, deployable assets
 - **Bindings:** `system_state_id` - the asset system
 - **Config:** Asset type, show ammo count
+
+**Compact form:** at 7 grid rows or less, the widget shows the name, status, ammunition or cooldown, and the Arm and Fire controls. The expand button opens the rest in a window: radar contacts to aim at, the systems it depends on, and all its numbers.
 
 ### System Dependencies
 
@@ -106,6 +110,8 @@ Tabular display of structured data from a dataset.
 - **Use for:** Cargo manifests, crew rosters, mission logs
 - **Bindings:** `dataset_id` - the data source
 - **Config:** Columns to display, sorting
+
+**Compact form:** an assets table at 5 grid rows or less becomes a short list of name, status and ammunition. If it cannot show every asset, it shows the worst status first. The expand button opens the full table.
 
 ### Environment Summary
 

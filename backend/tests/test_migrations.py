@@ -7,10 +7,13 @@ and then receive migrations v35+. The legacy state is reconstructed from
 SCHEMA by undoing exactly what those later migrations add.
 """
 
+import json
 import re
 
 import aiosqlite
+import pytest
 
+from app import database, migrations
 from app.database import SCHEMA
 from app.migrations import LEGACY_VERSION, MIGRATIONS, apply_migrations
 
@@ -168,3 +171,180 @@ async def test_fresh_db_is_stamped_at_latest(tmp_path):
         version = await apply_migrations(db)
     assert version >= LEGACY_VERSION
     assert version == max(v for v, _, _ in MIGRATIONS)
+
+
+async def test_assets_stuck_after_firing_become_ready(tmp_path):
+    """v47 frees assets that firing or running dry left not ready, and keeps a GM's own hold."""
+    async with aiosqlite.connect(tmp_path / "stuck.db") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        for asset_id, ammo, ammo_max, cooldown_until in [
+            ("cooled", 5, 10, "2026-01-01T00:00:00+00:00"), ("empty", 0, 10, None), ("fired", 0, 0, None), ("held", 5, 10, None)
+        ]:
+            await db.execute(
+                "INSERT INTO assets (id, ship_id, name, asset_type, is_ready, ammo_current, ammo_max, cooldown_until) "
+                "VALUES (?, 's', ?, 'laser', 0, ?, ?, ?)",
+                (asset_id, asset_id, ammo, ammo_max, cooldown_until),
+            )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, data) "
+            "VALUES ('e', 's', 'weapon_fired', 'x', '{\"asset_id\": \"fired\"}')"
+        )
+        await next(fn for version, _, fn in MIGRATIONS if version == 47)(db)
+        rows = await db.execute_fetchall("SELECT id FROM assets WHERE is_ready = 1")
+    assert {row[0] for row in rows} == {"cooled", "empty", "fired"}
+
+
+async def test_old_demo_widget_and_scenario_names_are_cleaned_up(tmp_path):
+    """v48 replaces a widget type that never existed; v49 hides past scenario names from players."""
+    async with aiosqlite.connect(tmp_path / "clean.db") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        await db.execute(
+            "INSERT INTO panels (id, ship_id, name, slug, station_group) VALUES ('p', 's', 'P', 'p', 'command')"
+        )
+        for widget in ("environment_summary", "title"):
+            await db.execute("INSERT INTO widget_instances (id, panel_id, widget_type) VALUES (?, 'p', ?)", (widget, widget))
+        for event in ("scenario_executed", "alert"):
+            await db.execute("INSERT INTO events (id, ship_id, type, message) VALUES (?, 's', ?, 'x')", (event, event))
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, transmitted, data)"
+            " VALUES ('posture', 's', 'posture_change', 'x', 1, ?)",
+            ('{"posture": "red", "reason": "Scenario: The captain is a traitor"}',),
+        )
+        for version, _, migrate in MIGRATIONS:
+            if version in (48, 49):
+                await migrate(db)
+        widgets = await db.execute_fetchall("SELECT widget_type FROM widget_instances ORDER BY id")
+        visible = await db.execute_fetchall("SELECT id, data FROM events WHERE transmitted = 1 ORDER BY id")
+    assert [w[0] for w in widgets] == ["system_dependencies", "title"]
+    assert [e[0] for e in visible] == ["alert", "posture"]
+    assert json.loads(visible[1][1]) == {"posture": "red", "reason": None}
+
+
+# --- Upgrades that fail ---
+
+
+async def _tables(path) -> set[str]:
+    async with aiosqlite.connect(path) as db:
+        return {r[0] for r in await db.execute_fetchall("SELECT name FROM sqlite_master WHERE type = 'table'")}
+
+
+async def _legacy_file(path) -> None:
+    """A database from before version tracking, with one ship that has a timer."""
+    async with aiosqlite.connect(path) as db:
+        await db.executescript(legacy_v34_schema())
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Old Ship')")
+        await db.execute("INSERT INTO timers (id, ship_id, label, end_time) VALUES ('t', 's', 'Jump', '2026-01-01')")
+        await db.commit()
+
+
+async def test_failed_migration_is_undone_and_the_next_start_succeeds(tmp_path, monkeypatch):
+    # Given an upgrade whose last step rebuilds a table and breaks halfway
+    path = tmp_path / "starship.db"
+    await _legacy_file(path)
+    monkeypatch.setattr(database, "DB_PATH", str(path))
+    monkeypatch.setattr(database.settings, "seed_demo_ship", False)
+    last = MIGRATIONS[-1][0]
+
+    async def breaks_halfway(db):
+        await db.execute("CREATE TABLE timers_new (id TEXT)")
+        await db.execute("DROP TABLE timers")
+        raise ValueError("boom")
+
+    broken = [*MIGRATIONS, (last + 1, "Breaks", breaks_halfway)]
+    monkeypatch.setattr(migrations, "MIGRATIONS", broken)
+    # When the app starts
+    with pytest.raises(RuntimeError, match=f"v{last + 1}.*undone"):
+        await database.init_db()
+    # Then the step left nothing behind, and a fixed release starts with the data intact
+    assert "timers_new" not in await _tables(path)
+    assert "timers" in await _tables(path)
+    monkeypatch.setattr(migrations, "MIGRATIONS", MIGRATIONS)
+    await database.init_db()
+    async with aiosqlite.connect(path) as db:
+        assert await db.execute_fetchall("SELECT id, label FROM timers") == [("t", "Jump")]
+
+
+async def test_rebuilding_a_table_keeps_the_rows_that_point_at_it(tmp_path):
+    """Dropping the old table must not cascade, even when the caller has foreign keys on."""
+    async with aiosqlite.connect(tmp_path / "old.db") as db:
+        old_key = "REFERENCES cargo_categories(id)"
+        await db.executescript(SCHEMA.replace(f"{old_key} ON DELETE SET NULL", old_key))
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        await db.execute("INSERT INTO cargo (id, ship_id, name) VALUES ('c', 's', 'Crate')")
+        await db.execute("INSERT INTO cargo_bays (id, ship_id, name) VALUES ('b', 's', 'Bay')")
+        await db.execute("INSERT INTO cargo_placements (id, cargo_id, bay_id, x, y) VALUES ('p', 'c', 'b', 0, 0)")
+        await db.commit()
+        await db.execute("PRAGMA foreign_keys = ON")
+        await apply_migrations(db)
+        assert await db.execute_fetchall("SELECT id, cargo_id FROM cargo_placements") == [("p", "c")]
+        assert await db.execute_fetchall("PRAGMA foreign_key_check") == []
+        assert (await db.execute_fetchall("PRAGMA foreign_keys"))[0][0] == 1
+
+
+async def test_database_is_copied_before_an_upgrade_only(tmp_path, monkeypatch):
+    path = tmp_path / "starship.db"
+    await _legacy_file(path)
+    monkeypatch.setattr(database, "DB_PATH", str(path))
+    monkeypatch.setattr(database.settings, "seed_demo_ship", False)
+    await database.init_db()
+    copies = list((tmp_path / "backups").iterdir())
+    assert len(copies) == 1
+    # The copy is the database as it was: the old columns, and the data
+    async with aiosqlite.connect(copies[0]) as db:
+        assert await db.execute_fetchall("SELECT name FROM ships") == [("Old Ship",)]
+        assert "category_id" not in {r[1] for r in await db.execute_fetchall("PRAGMA table_info(system_states)")}
+    copies[0].unlink()
+    # A start with nothing to upgrade makes no copy
+    await database.init_db()
+    assert list((tmp_path / "backups").iterdir()) == []
+
+
+async def test_new_database_makes_no_copy(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "starship.db"))
+    monkeypatch.setattr(database.settings, "seed_demo_ship", False)
+    await database.init_db()
+    assert not (tmp_path / "backups").exists()
+
+
+async def test_v50_clears_links_on_delete_and_keeps_data_and_indexes(tmp_path):
+    old = SCHEMA
+    for parent in ("incidents", "contacts", "events", "cargo_categories"):
+        for col in ("    incident_id", "    contact_id", "    event_id", "    category_id"):
+            old_key = f"{col} TEXT REFERENCES {parent}(id)"
+            old = old.replace(f"{old_key} ON DELETE SET NULL", old_key)
+    assert old.count("ON DELETE SET NULL") == SCHEMA.count("ON DELETE SET NULL") - 4
+    async with aiosqlite.connect(tmp_path / "current.db") as db:
+        await db.executescript(SCHEMA)
+        current = await describe(db)
+    async with aiosqlite.connect(tmp_path / "old.db") as db:
+        await db.executescript(old)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        await db.execute("INSERT INTO incidents (id, ship_id, name, severity) VALUES ('i', 's', 'Fire', 'major')")
+        await db.execute(
+            "INSERT INTO tasks (id, ship_id, incident_id, title, station)"
+            " VALUES ('t', 's', 'i', 'Put it out', 'engineering')"
+        )
+        await db.commit()
+        await dict((v, fn) for v, _, fn in MIGRATIONS)[50](db)
+        await db.commit()
+        assert await describe(db) == current
+        await db.execute("PRAGMA foreign_keys = ON")
+        await db.execute("DELETE FROM incidents")
+        assert await db.execute_fetchall("SELECT id, incident_id, title FROM tasks") == [("t", None, "Put it out")]
+
+
+async def test_v51_removes_deleted_systems_from_dependency_lists(tmp_path):
+    async with aiosqlite.connect(tmp_path / "links.db") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        rows = {"a": "[]", "b": '["gone", "a"]', "c": '["a", "b"]', "d": "not json"}
+        for system_id, depends_on in rows.items():
+            await db.execute(
+                "INSERT INTO system_states (id, ship_id, name, depends_on) VALUES (?, 's', ?, ?)",
+                (system_id, system_id, depends_on),
+            )
+        await dict((v, fn) for v, _, fn in MIGRATIONS)[51](db)
+        after = dict(await db.execute_fetchall("SELECT id, depends_on FROM system_states"))
+    assert after == {"a": "[]", "b": '["a"]', "c": '["a", "b"]', "d": "not json"}

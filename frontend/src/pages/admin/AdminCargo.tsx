@@ -15,7 +15,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { cargoPlacementsApi } from '../../services/api';
 import { D20Loader } from '../../components/ui/D20Loader';
-import type { Cargo, CargoSizeClass, CargoBay, CargoBaySize, CargoPlacement, CargoCategory } from '../../types';
+import type { Cargo, CargoSizeClass, CargoBay, CargoBaySize, CargoPlacement, CargoCategory, Patch } from '../../types';
 import { CARGO_SHAPES, CARGO_SIZE_LABELS } from '../../utils/cargoShapes';
 import './Admin.css';
 
@@ -55,7 +55,7 @@ export function AdminCargo() {
   const [showCategoriesSection, setShowCategoriesSection] = useState(false);
 
   // Edit state for cargo
-  const [editCargoData, setEditCargoData] = useState<Partial<Cargo>>({});
+  const [editCargoData, setEditCargoData] = useState<Patch<Cargo>>({});
 
   // Edit state for bays
   const [editBayData, setEditBayData] = useState<Partial<CargoBay>>({});
@@ -876,7 +876,7 @@ export function AdminCargo() {
                             {editCargoData.color && (
                               <button
                                 className="btn btn-small"
-                                onClick={() => setEditCargoData({ ...editCargoData, color: undefined })}
+                                onClick={() => setEditCargoData({ ...editCargoData, color: null })}
                                 title="Use category color"
                                 style={{ padding: '2px 4px', fontSize: '10px' }}
                               >
@@ -914,8 +914,8 @@ export function AdminCargo() {
                       <td>
                         {editingCargoId === item.id ? (
                           <select
-                            value={editCargoData.category_id ?? item.category_id ?? ''}
-                            onChange={(e) => setEditCargoData({ ...editCargoData, category_id: e.target.value || undefined })}
+                            value={editCargoData.category_id ?? ''}
+                            onChange={(e) => setEditCargoData({ ...editCargoData, category_id: e.target.value || null })}
                             style={{ width: '120px' }}
                           >
                             <option value="">— None —</option>

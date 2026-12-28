@@ -5,8 +5,7 @@ import type { Task } from '../../types';
 export function useClaimTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ taskId, claimedBy }: { taskId: string; claimedBy: string }) =>
-      tasksApi.claim(taskId, claimedBy),
+    mutationFn: (taskId: string) => tasksApi.claim(taskId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });

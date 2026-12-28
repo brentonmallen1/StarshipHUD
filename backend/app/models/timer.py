@@ -22,6 +22,7 @@ class TimerBase(BaseModel):
     visible: bool = True  # GM can hide until ready
     display_preset: TimerDisplayPreset = TimerDisplayPreset.FULL  # How timer appears to players
     gm_only: bool = False  # If true, only shows in GM floating widget
+    auto_trigger: bool = True  # Run the scenario at zero; if false, wait for the GM
 
 
 class TimerCreate(BaseModel):
@@ -39,6 +40,7 @@ class TimerCreate(BaseModel):
     visible: bool = True
     display_preset: TimerDisplayPreset = TimerDisplayPreset.FULL
     gm_only: bool = False
+    auto_trigger: bool = True
 
     @model_validator(mode="after")
     def validate_direction_constraints(self):
@@ -71,6 +73,7 @@ class TimerUpdate(UpdateSchema, table="timers"):
     visible: bool | None = None
     display_preset: TimerDisplayPreset | None = None
     gm_only: bool | None = None
+    auto_trigger: bool | None = None
     paused_at: datetime | None = None  # Set to pause, clear to resume
 
 
@@ -80,5 +83,6 @@ class Timer(TimerBase, BaseSchema):
     id: str
     ship_id: str
     paused_at: datetime | None = None  # If set, timer is paused
+    fired_at: datetime | None = None  # If set, the countdown has gone off
     created_at: datetime
     updated_at: datetime

@@ -138,13 +138,34 @@ Tasks can trigger effects on completion:
 
 - **on_success** - What happens if completed successfully
 - **on_failure** - What happens if failed
-- **on_expire** - What happens if the timer runs out
+- **on_expire** - What happens if the time runs out. The server applies it at zero, with no GM screen open
+
+Each task finishes once: a second click, or a click after time ran out, changes nothing.
 
 Example: A "Seal hull breach" task might:
 
 - On success: Set hull integrity to operational
 - On failure: Spawn follow-up task, reduce atmosphere
 - On expire: Set hull to critical, spawn evacuation incident
+
+## Sounds and Secrets
+
+- Audio actions play on every open GM screen, however the scenario was started
+- While a sound plays, its name and a red **Stop** button show in the GM header, and in the top strip in Player View
+- Players hear nothing from their own devices, and they never see a scenario's name
+- To tell players something, add an **emit_event** action with a message
+- If the browser blocks a sound, click anywhere on the page once, then play it again
+- The red alert klaxon sounds by itself on GM screens when the ship goes to condition red or general quarters, over any music
+- If your scenario already plays its own alarm, or you have several GM screens open, switch the klaxon off for a device under **Config → Settings**
+
+## Timers and Scenarios
+
+A countdown timer can run a scenario when it reaches zero. Choose one under **Trigger Scenario** in the timer form.
+
+- **Run it automatically at zero** (on by default) - The server runs the scenario, with no GM screen open
+- **Switched off** - The timer stays at zero until you press **Trigger**
+- **Trigger** also works before zero, and each timer runs its scenario once
+- If time runs out while the server is off, the timer waits for you, and overdue tasks close without consequences
 
 ## Scenario Design Tips
 

@@ -69,5 +69,5 @@ async def test_stream_sends_keepalive(monkeypatch):
     monkeypatch.setattr(live, "KEEPALIVE_SECONDS", 0.01)
     gen = live.change_events(_FakeRequest(disconnect_after=1))
     await gen.__anext__()
-    assert await gen.__anext__() == ": keepalive\n\n"
+    assert await gen.__anext__() == "event: keepalive\ndata: {}\n\n"
     await gen.aclose()

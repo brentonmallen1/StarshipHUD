@@ -1,7 +1,7 @@
 """Tests for the Assets API (weapons, drones, probes)."""
 
-
 import uuid
+from datetime import UTC, datetime, timedelta
 
 
 async def create_system(client, ship_id, name="Weapons Array", **kwargs):
@@ -186,17 +186,16 @@ class TestAssetEffectiveStatus:
 
 
 class TestAssetAmmoLogic:
-    async def test_ammo_zero_sets_not_ready(self, client, ship):
-        asset = await create_asset(
-            client, ship["id"],
-            ammo_current=10,
-            ammo_max=100,
-            is_ready=True,
-        )
-        resp = await client.patch(f"/api/assets/{asset['id']}", json={"ammo_current": 0})
-        updated = resp.json()
-        assert updated["ammo_current"] == 0
-        assert updated["is_ready"] is False
+    async def test_reloaded_weapon_fires_again(self, client, ship):
+        """Running dry must not leave the weapon "not ready" once it has ammo again."""
+        asset = await create_asset(client, ship["id"], ammo_current=1, ammo_max=100, is_armed=True, is_ready=True)
+        url = f"/api/assets/{asset['id']}"
+        await client.patch(url, json={"ammo_current": 0})
+        assert (await client.post(f"{url}/fire")).status_code == 400
+
+        await client.patch(url, json={"ammo_current": 10})
+
+        assert (await client.post(f"{url}/fire")).status_code == 200
 
 
 class TestAssetFire:
@@ -213,7 +212,6 @@ class TestAssetFire:
         assert resp.status_code == 200
         fired = resp.json()
         assert fired["ammo_current"] == 9
-        assert fired["is_ready"] is False
 
     async def test_fire_energy_weapon_no_ammo(self, client, ship):
         """Energy weapons (ammo_max=0) don't decrement ammo."""
@@ -230,7 +228,6 @@ class TestAssetFire:
         assert resp.status_code == 200
         fired = resp.json()
         assert fired["ammo_current"] == 0
-        assert fired["is_ready"] is False
 
     async def test_fire_not_armed(self, client, ship):
         asset = await create_asset(
@@ -358,8 +355,6 @@ class TestAssetFire:
 
     async def test_fire_sets_cooldown_until(self, client, ship):
         """Firing a weapon with cooldown should set cooldown_until timestamp."""
-        from datetime import datetime, UTC
-
         asset = await create_asset(
             client, ship["id"],
             name="Laser Cannon",
@@ -376,7 +371,6 @@ class TestAssetFire:
         assert resp.status_code == 200
 
         fired = resp.json()
-        assert fired["is_ready"] is False
         assert fired["cooldown_until"] is not None
 
         # Verify cooldown_until is approximately now + cooldown seconds
@@ -387,6 +381,20 @@ class TestAssetFire:
         # cooldown_until should be ~5 seconds in the future
         delta = (cooldown_until - before_fire).total_seconds()
         assert 4.0 <= delta <= 6.0, f"Expected cooldown_until ~5s in future, got {delta}s"
+
+    async def test_cooldown_blocks_firing_only_until_it_ends(self, client, db, ship):
+        """The cooldown ends by itself: no open screen has to report the weapon ready."""
+        asset = await create_asset(client, ship["id"], cooldown=30, is_armed=True, is_ready=True)
+        url = f"/api/assets/{asset['id']}/fire"
+        assert (await client.post(url)).status_code == 200
+        too_soon = await client.post(url)
+        assert too_soon.status_code == 400
+        assert "cooldown" in too_soon.json()["detail"]
+
+        await db.execute("UPDATE assets SET cooldown_until = ?", ((datetime.now(UTC) - timedelta(seconds=1)).isoformat(),))
+        await db.commit()
+
+        assert (await client.post(url)).status_code == 200
 
     async def test_fire_no_cooldown_weapon(self, client, ship):
         """Firing a weapon without cooldown should not set cooldown_until."""
@@ -406,3 +414,6 @@ class TestAssetFire:
 
         fired = resp.json()
         assert fired["cooldown_until"] is None
+
+        # and it can fire again at once
+        assert (await client.post(f"/api/assets/{asset['id']}/fire")).status_code == 200

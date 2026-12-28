@@ -4,6 +4,7 @@ import { useShipLog } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { getConfig, SHIP_LOG_DEFAULTS, type ShipLogConfig } from '../../types';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './ShipLogWidget.css';
 
 // Category-based filters for diegetic channel selection
@@ -21,7 +22,6 @@ const TYPE_TO_CHANNEL: Record<string, LogChannel> = {
   status_change: 'ship',
   posture_change: 'ship',
   system_reset: 'ship',
-  scenario_executed: 'ship',
   system_boot: 'ship',
   transmission_received: 'comms',
   log_entry: 'comms',
@@ -59,10 +59,10 @@ const getEventIcon = (event: ShipEvent): string => {
     case 'transmission_received': return 'TX';
     case 'status_change': return '~';
     case 'posture_change': return '#';
-    case 'scenario_executed': return '*';
     case 'system_reset': return '@';
     case 'task_completed': return 'OK';
     case 'task_created': return '+';
+    case 'timer_expired': return 'T0';
     case 'cascade_failure': return '!!';
     case 'log_entry': return 'LOG';
     default: return '-';
@@ -80,6 +80,9 @@ const formatNarrativeMessage = (event: ShipEvent): string => {
       if (status === 'succeeded') {
         return title.replace(/^Task succeeded:\s*/i, 'Completed: ');
       }
+      if (status === 'expired') {
+        return title.replace(/^Task expired:\s*/i, 'Out of time: ');
+      }
       return title.replace(/^Task failed:\s*/i, 'Failed: ');
     }
     case 'log_entry':
@@ -89,7 +92,7 @@ const formatNarrativeMessage = (event: ShipEvent): string => {
   }
 };
 
-export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
+export function ShipLogWidget({ instance }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const config = getConfig<ShipLogConfig>(instance.config);
   const maxEvents = config.maxEvents ?? SHIP_LOG_DEFAULTS.maxEvents;
@@ -140,7 +143,6 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
   };
 
   const handleEntryClick = (eventId: string) => {
-    if (isEditing) return;
     setExpandedEvent(expandedEvent === eventId ? null : eventId);
   };
 
@@ -171,7 +173,7 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
   }
 
   return (
-    <div className="ship-log-widget">
+    <div className="ship-log-widget" ref={contentRef}>
       <div className="hud-header ship-log__header">
         <span className="hud-title ship-log__title">// SHIP LOG</span>
         <span className="hud-count ship-log__count">{filteredEvents.length}</span>
@@ -183,14 +185,13 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
             key={ch.value}
             className={`hud-chip ship-log__channel ${channel === ch.value ? 'ship-log__channel--active' : ''}`}
             onClick={() => setChannel(ch.value)}
-            disabled={isEditing}
           >
             {ch.label}
           </button>
         ))}
       </div>
 
-      <div className="ship-log__body" ref={contentRef}>
+      <PagedList key={channel} className="ship-log__body">
         {filteredEvents.length === 0 ? (
           <WidgetState kind="empty" message="No log entries" compact />
         ) : (
@@ -241,7 +242,7 @@ export function ShipLogWidget({ instance, isEditing }: WidgetRendererProps) {
             );
           })
         )}
-      </div>
+      </PagedList>
 
       <div className="ship-log__scanline" />
     </div>

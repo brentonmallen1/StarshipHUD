@@ -108,7 +108,7 @@
 /* Flicker — irregular opacity changes */
 .scan-line--fx-flicker .scan-line__beam {
   animation-name: scan-sweep-vertical, scan-fx-flicker;
-  animation-duration: var(--scan-speed, 4s), 0.8s;
+  animation-duration: var(--scan-speed, 4s), 1.2s;
   animation-timing-function: linear, steps(1);
   animation-iteration-count: infinite, infinite;
 }
@@ -218,10 +218,10 @@
   }
 }
 
-/* Strobe — rapid on/off blink */
+/* Strobe — on/off blink, kept under three flashes a second (see utils/motion.ts) */
 .scan-line--fx-strobe .scan-line__beam {
   animation-name: scan-sweep-vertical, scan-fx-strobe;
-  animation-duration: var(--scan-speed, 4s), 0.3s;
+  animation-duration: var(--scan-speed, 4s), 0.5s;
   animation-timing-function: linear, steps(1);
   animation-iteration-count: infinite, infinite;
 }

@@ -31,7 +31,7 @@ async def get_db():
 
 async def init_db():
     """Initialize database schema and apply pending migrations."""
-    from app.migrations import apply_migrations, get_current_version
+    from app.migrations import apply_migrations, backup_before_upgrade, get_current_version
 
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
 
@@ -39,6 +39,8 @@ async def init_db():
         await db.execute("PRAGMA foreign_keys = ON")
         # WAL is persistent per database file; lets players read while the GM writes
         await db.execute("PRAGMA journal_mode = WAL")
+
+        await backup_before_upgrade(db, Path(DB_PATH))
 
         # Create tables (IF NOT EXISTS is safe for existing DBs)
         await db.executescript(SCHEMA)
@@ -185,7 +187,7 @@ CREATE TABLE IF NOT EXISTS incidents (
 CREATE TABLE IF NOT EXISTS tasks (
     id TEXT PRIMARY KEY,
     ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
-    incident_id TEXT REFERENCES incidents(id),
+    incident_id TEXT REFERENCES incidents(id) ON DELETE SET NULL,
     title TEXT NOT NULL,
     description TEXT,
     station TEXT NOT NULL,
@@ -259,7 +261,7 @@ CREATE TABLE IF NOT EXISTS sensor_contacts (
     id TEXT PRIMARY KEY,
     ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
     label TEXT NOT NULL,
-    contact_id TEXT REFERENCES contacts(id),
+    contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
     confidence INTEGER NOT NULL DEFAULT 50 CHECK(confidence >= 0 AND confidence <= 100),
     iff TEXT NOT NULL DEFAULT 'unknown' CHECK(iff IN ('friendly', 'hostile', 'neutral', 'unknown')),
     threat TEXT NOT NULL DEFAULT 'unknown' CHECK(threat IN ('none', 'low', 'moderate', 'high', 'critical', 'unknown')),
@@ -313,7 +315,7 @@ CREATE TABLE IF NOT EXISTS holomap_markers (
 CREATE TABLE IF NOT EXISTS timeline_bookmarks (
     id TEXT PRIMARY KEY,
     ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
-    event_id TEXT REFERENCES events(id),
+    event_id TEXT REFERENCES events(id) ON DELETE SET NULL,
     label TEXT NOT NULL,
     description TEXT,
     bookmark_type TEXT NOT NULL DEFAULT 'manual' CHECK(bookmark_type IN ('manual', 'auto', 'milestone')),
@@ -390,7 +392,7 @@ CREATE TABLE IF NOT EXISTS cargo (
     location TEXT,
     size_class TEXT NOT NULL DEFAULT 'small' CHECK(size_class IN ('tiny', 'x_small', 'small', 'medium', 'large', 'x_large', 'huge')),
     shape_variant INTEGER NOT NULL DEFAULT 0,
-    category_id TEXT REFERENCES cargo_categories(id),
+    category_id TEXT REFERENCES cargo_categories(id) ON DELETE SET NULL,
     notes TEXT,
     color TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -553,7 +555,9 @@ CREATE TABLE IF NOT EXISTS timers (
     visible INTEGER NOT NULL DEFAULT 1,
     display_preset TEXT NOT NULL DEFAULT 'full' CHECK(display_preset IN ('full', 'time_only', 'title_only')),
     gm_only INTEGER NOT NULL DEFAULT 0,
+    auto_trigger INTEGER NOT NULL DEFAULT 1,  -- 0: scenario waits for the GM at zero
     paused_at TEXT,
+    fired_at TEXT,  -- set once the countdown has gone off; cleared by a reset
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

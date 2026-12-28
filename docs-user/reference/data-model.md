@@ -85,7 +85,7 @@ You can run multiple ships in one Starship HUD instance, though most campaigns u
 - `asset_type` - Category (energy_weapon, torpedo, drone, probe, etc.)
 - `status` - Operational status
 - `ammo_current` / `ammo_max` - Ammunition counts
-- `is_armed` / `is_ready` - Readiness state
+- `is_armed` / `is_ready` - Set by the GM; a weapon that is not ready cannot fire. Cooldown and ammo are checked separately
 - `mount_location` - Where it's mounted (port, starboard, dorsal, etc.)
 - `depends_on` - Parent system IDs
 
@@ -172,7 +172,7 @@ Sensor contacts can link to contact dossiers once identified.
 **Key Fields:**
 - `sender_name` - Who sent it
 - `channel` - Communication channel (distress, hail, internal, broadcast, encrypted)
-- `encrypted` - Whether it needs decryption
+- `encrypted` - Whether it needs decryption. Until then the server sends players the text blacked out (easy messages keep the start of each fragment, which the minigame needs)
 - `signal_strength` - How clear the signal is (0-100)
 - `text` - Message content
 
@@ -208,7 +208,7 @@ Sensor contacts can link to contact dossiers once identified.
 - `station` - Which station handles this
 - `status` - pending, active, succeeded, failed, expired
 - `time_limit` - Seconds allowed (optional)
-- `on_success` / `on_failure` / `on_expire` - Consequence actions
+- `on_success` / `on_failure` / `on_expire` - Consequence actions (GM only: players receive empty lists and cannot set them)
 
 ---
 

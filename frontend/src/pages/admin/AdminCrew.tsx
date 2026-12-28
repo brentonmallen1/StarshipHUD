@@ -5,7 +5,7 @@ import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useUpdateCrew, useCreateCrew, useDeleteCrew } from '../../hooks/useMutations';
 import { shipAccessApi } from '../../services/api';
 import { D20Loader } from '../../components/ui/D20Loader';
-import type { Crew, CrewStatus } from '../../types';
+import type { Crew, CrewStatus, Patch } from '../../types';
 import './Admin.css';
 
 const CREW_STATUS_LABELS: Record<CrewStatus, string> = {
@@ -35,7 +35,7 @@ export function AdminCrew() {
   const [showCreateForm, setShowCreateForm] = useState(false);
 
   // Edit state
-  const [editData, setEditData] = useState<Partial<Crew>>({});
+  const [editData, setEditData] = useState<Patch<Crew>>({});
   const [editTagInput, setEditTagInput] = useState('');
 
   // Create state
@@ -379,12 +379,12 @@ export function AdminCrew() {
                           {!editData.is_npc && (
                             <>
                               <select
-                                value={editData.user_id ?? member.user_id ?? ''}
+                                value={editData.user_id ?? ''}
                                 onChange={(e) => {
                                   const user = shipAccessUsers?.find(u => u.user_id === e.target.value);
                                   setEditData({
                                     ...editData,
-                                    user_id: e.target.value || undefined,
+                                    user_id: e.target.value || null,
                                     player_name: user?.display_name || '',
                                   });
                                 }}
@@ -398,10 +398,10 @@ export function AdminCrew() {
                                 ))}
                               </select>
                               <select
-                                value={editData.default_panel_id ?? member.default_panel_id ?? ''}
+                                value={editData.default_panel_id ?? ''}
                                 onChange={(e) => setEditData({
                                   ...editData,
-                                  default_panel_id: e.target.value || undefined,
+                                  default_panel_id: e.target.value || null,
                                 })}
                                 style={{ width: '160px', fontSize: '0.85em' }}
                               >
@@ -436,8 +436,8 @@ export function AdminCrew() {
                               ...editData,
                               is_npc: e.target.checked,
                               player_name: e.target.checked ? '' : editData.player_name,
-                              user_id: e.target.checked ? undefined : editData.user_id,
-                              default_panel_id: e.target.checked ? undefined : editData.default_panel_id,
+                              user_id: e.target.checked ? null : editData.user_id,
+                              default_panel_id: e.target.checked ? null : editData.default_panel_id,
                             })}
                           />
                           NPC

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { cargoApi, cargoBaysApi, cargoCategoriesApi, cargoPlacementsApi } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
-import type { Cargo, CargoBay, CargoCategory } from '../../types';
+import type { Cargo, CargoBay, CargoCategory, Patch } from '../../types';
 
 /**
  * Shared onError handler: every cargo mutation reports failures as a toast,
@@ -23,7 +23,7 @@ export function useUpdateCargo() {
   const onError = useCargoErrorToast('update cargo');
   return useMutation({
     onError,
-    mutationFn: ({ id, data }: { id: string; data: Partial<Cargo> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<Cargo> }) =>
       cargoApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cargo'] });
@@ -78,7 +78,7 @@ export function useUpdateCargoBay() {
   const onError = useCargoErrorToast('update cargo bay');
   return useMutation({
     onError,
-    mutationFn: ({ id, data }: { id: string; data: Partial<CargoBay> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<CargoBay> }) =>
       cargoBaysApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cargo-bays'] });
@@ -123,7 +123,7 @@ export function useUpdateCargoCategory() {
   const onError = useCargoErrorToast('update cargo category');
   return useMutation({
     onError,
-    mutationFn: ({ id, data }: { id: string; data: Partial<CargoCategory> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<CargoCategory> }) =>
       cargoCategoriesApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cargo-categories'] });

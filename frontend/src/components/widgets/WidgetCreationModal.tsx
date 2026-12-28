@@ -3,7 +3,9 @@ import { getWidgetCategories, getWidgetTypesByCategory, getWidgetCategoryInfo, g
 import { findNextAvailablePosition } from '../../utils/gridPlacement';
 import { GRID_EDITOR_ROWS } from '../../utils/panelGrid';
 import { useModalA11y } from '../../hooks/useModalA11y';
-import type { WidgetTypeDefinition, WidgetInstance, StationGroup, WidgetTag } from '../../types';
+import { WidgetSettings } from './WidgetSettings';
+import { WidgetPreview } from './WidgetPreview';
+import type { SystemState, WidgetBindings, WidgetTypeDefinition, WidgetInstance, StationGroup, WidgetTag } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
 import './WidgetCreationModal.css';
 
@@ -56,6 +58,8 @@ function groupWidgetsByTag(widgets: WidgetTypeDefinition[]): { tag: WidgetTag | 
 interface Props {
   panelId: string;
   gridColumns: number;
+  gridWidth: number;
+  systemStates: SystemState[];
   gridRows: number;
   existingWidgets: WidgetInstance[];
   stationGroup?: StationGroup;
@@ -67,11 +71,12 @@ interface Props {
     y: number,
     width: number,
     height: number,
-    config: Record<string, unknown>
+    config: Record<string, unknown>,
+    bindings: WidgetBindings
   ) => Promise<void>;
 }
 
-export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, existingWidgets, stationGroup, onClose, onCreate }: Props) {
+export function WidgetCreationModal({ panelId, gridColumns, gridWidth, systemStates, gridRows: panelGridRows, existingWidgets, stationGroup, onClose, onCreate }: Props) {
   // panel.grid_rows is often small (DB default 8); don't let it cap widget size
   const gridRows = Math.max(panelGridRows, GRID_EDITOR_ROWS);
   const modalRef = useModalA11y(onClose);
@@ -84,6 +89,8 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
   const [width, setWidth] = useState(4);
   const [height, setHeight] = useState(3);
   const [useAutoPlacement, setUseAutoPlacement] = useState(true);
+  const [config, setConfig] = useState<Record<string, unknown>>({});
+  const [bindings, setBindings] = useState<WidgetBindings>({});
   const [isCreating, setIsCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -137,6 +144,8 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
     setSelectedType(type);
     setWidth(type.defaultWidth);
     setHeight(type.defaultHeight);
+    setConfig(structuredClone(type.defaultConfig ?? {}));
+    setBindings({});
     setStep('configure');
   };
 
@@ -145,7 +154,7 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
 
     setIsCreating(true);
     try {
-      await onCreate(selectedType.type, x, y, width, height, structuredClone(selectedType.defaultConfig ?? {}));
+      await onCreate(selectedType.type, x, y, width, height, config, bindings);
       onClose();
     } catch (err) {
       console.error('Failed to create widget:', err);
@@ -166,9 +175,14 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
     }
   };
 
+  const draft: WidgetInstance = {
+    id: 'preview', panel_id: panelId, widget_type: selectedType?.type ?? '', x, y, width, height,
+    config, bindings, created_at: '', updated_at: '',
+  };
+
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div ref={modalRef} className="modal-content widget-creation-modal" role="dialog" aria-modal="true" aria-label="Add Widget" onClick={(e) => e.stopPropagation()}>
+      <div ref={modalRef} className={`modal-content widget-creation-modal${step === 'configure' ? ' widget-with-preview' : ''}`} role="dialog" aria-modal="true" aria-label="Add Widget" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="modal-title">Add Widget</h2>
           <button className="modal-close" onClick={onClose}>
@@ -176,6 +190,7 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
           </button>
         </div>
 
+        <div className={step === 'configure' ? 'modal-columns' : 'modal-single'}>
         <div className="modal-body">
           {/* Step 1: Category Selection or Search */}
           {step === 'category' && (
@@ -299,7 +314,7 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
           {step === 'configure' && selectedType && (
             <div className="widget-configure">
               <p className="step-description">
-                Configure {selectedType.name}:
+                {selectedType.name}
               </p>
 
               <div className="configure-grid">
@@ -366,15 +381,23 @@ export function WidgetCreationModal({ gridColumns, gridRows: panelGridRows, exis
                 </div>
               </div>
 
-              <div className="configure-preview">
-                <div className="preview-label">Placement:</div>
-                <div className="preview-info">
-                  Position: ({x}, {y}) • Size: {width}×{height}
-                  {useAutoPlacement && <span className="auto-placement-badge"> (auto)</span>}
-                </div>
-              </div>
+              <WidgetSettings
+                draft={draft}
+                systemStates={systemStates}
+                onConfigChange={(patch) => setConfig((prev) => ({ ...prev, ...patch }))}
+                onBindingsChange={(patch) => setBindings((prev) => ({ ...prev, ...patch }))}
+              />
             </div>
           )}
+        </div>
+        {step === 'configure' && selectedType && (
+          <WidgetPreview
+            instance={draft}
+            systemStates={systemStates}
+            gridColumns={gridColumns}
+            gridWidth={gridWidth}
+          />
+        )}
         </div>
 
         <div className="modal-footer">

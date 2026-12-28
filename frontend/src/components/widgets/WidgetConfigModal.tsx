@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useModalA11y } from '../../hooks/useModalA11y';
 import { useShipContext } from '../../contexts/ShipContext';
@@ -6,11 +6,14 @@ import { useToast } from '../../contexts/ToastContext';
 import type { WidgetBindings, WidgetInstance } from '../../types';
 import { systemStatesApi, widgetsApi } from '../../services/api';
 import { getWidgetType } from './widgetRegistry';
-import { SystemSelect } from './config/fields';
+import { WidgetPreview } from './WidgetPreview';
+import { WidgetSettings } from './WidgetSettings';
 import './WidgetCreationModal.css'; // Reuse creation modal styles
 
 interface Props {
   widget: WidgetInstance;
+  gridColumns: number;
+  gridWidth: number;
   onClose: () => void;
   onSave: (updates: Partial<WidgetInstance>) => Promise<void>;
   onDelete: () => Promise<void>;
@@ -25,12 +28,10 @@ function errorMessage(err: unknown): string {
  * `binding`), the type's own `ConfigEditor`, duplicate/delete and save.
  * Everything type-specific lives in components/widgets/config/.
  */
-export function WidgetConfigModal({ widget, onClose, onSave, onDelete }: Props) {
+export function WidgetConfigModal({ widget, gridColumns, gridWidth, onClose, onSave, onDelete }: Props) {
   const modalRef = useModalA11y(onClose);
   const widgetType = getWidgetType(widget.widget_type);
   const typeName = widgetType?.name || widget.widget_type;
-  const ConfigEditor = widgetType?.ConfigEditor;
-  const binding = widgetType?.binding ?? 'none';
   const { shipId } = useShipContext();
   const { addToast } = useToast();
 
@@ -57,6 +58,7 @@ export function WidgetConfigModal({ widget, onClose, onSave, onDelete }: Props) 
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
+  const draft: WidgetInstance = { ...widget, label: label.trim() || undefined, config, bindings };
   const updateConfig = (patch: Record<string, unknown>) => setConfig((prev) => ({ ...prev, ...patch }));
   const updateBindings = (patch: Partial<WidgetBindings>) => setBindings((prev) => ({ ...prev, ...patch }));
 
@@ -115,7 +117,7 @@ export function WidgetConfigModal({ widget, onClose, onSave, onDelete }: Props) 
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div ref={modalRef} className="modal-content widget-creation-modal" role="dialog" aria-modal="true" aria-label={`Configure ${typeName}`} onClick={(e) => e.stopPropagation()}>
+      <div ref={modalRef} className="modal-content widget-creation-modal widget-with-preview" role="dialog" aria-modal="true" aria-label={`Configure ${typeName}`} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <h2 className="modal-title">Configure {typeName}</h2>
           <button className="modal-close" onClick={onClose} type="button">
@@ -124,29 +126,8 @@ export function WidgetConfigModal({ widget, onClose, onSave, onDelete }: Props) 
         </div>
 
         <form onSubmit={handleFormSubmit}>
+        <div className="modal-columns">
         <div className="modal-body">
-          {/* Widget Info */}
-          <div className="config-section">
-            <div className="config-info">
-              <div className="info-row">
-                <span className="info-label">Type:</span>
-                <span className="info-value">{typeName}</span>
-              </div>
-              <div className="info-row">
-                <span className="info-label">Position:</span>
-                <span className="info-value">
-                  ({widget.x}, {widget.y})
-                </span>
-              </div>
-              <div className="info-row">
-                <span className="info-label">Size:</span>
-                <span className="info-value">
-                  {widget.width}×{widget.height}
-                </span>
-              </div>
-            </div>
-          </div>
-
           {/* Label */}
           <div className="configure-section">
             <label className="configure-label">Widget Label (Optional)</label>
@@ -162,36 +143,12 @@ export function WidgetConfigModal({ widget, onClose, onSave, onDelete }: Props) 
             </p>
           </div>
 
-          {/* System State Binding */}
-          {binding !== 'none' && (
-            <div className="configure-section">
-              <label className="configure-label">
-                System State Binding{binding === 'optional-system' ? ' (Optional)' : ''}
-              </label>
-              <SystemSelect
-                value={bindings.system_state_id}
-                systemStates={systemStates ?? []}
-                onChange={(system_state_id) => updateBindings({ system_state_id })}
-              />
-              <p className="field-hint">
-                Link this widget to a specific system state
-              </p>
-            </div>
-          )}
-
-          {/* Type-specific settings */}
-          {ConfigEditor && (
-            <Suspense fallback={<p className="field-hint">Loading settings…</p>}>
-              <ConfigEditor
-                widget={widget}
-                config={config}
-                onChange={updateConfig}
-                bindings={bindings}
-                onBindingsChange={updateBindings}
-                systemStates={systemStates ?? []}
-              />
-            </Suspense>
-          )}
+          <WidgetSettings
+            draft={draft}
+            systemStates={systemStates ?? []}
+            onConfigChange={updateConfig}
+            onBindingsChange={updateBindings}
+          />
 
           {/* Delete Section */}
           {!showDeleteConfirm && (
@@ -232,6 +189,13 @@ export function WidgetConfigModal({ widget, onClose, onSave, onDelete }: Props) 
               </div>
             </div>
           )}
+        </div>
+        <WidgetPreview
+          instance={draft}
+          systemStates={systemStates ?? []}
+          gridColumns={gridColumns}
+          gridWidth={gridWidth}
+        />
         </div>
 
         <div className="modal-footer">

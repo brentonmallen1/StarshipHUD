@@ -13,7 +13,7 @@
   border: 1px solid var(--color-accent-cyan);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   text-decoration: none;
   transition: top 0.15s ease;
 }
@@ -24,10 +24,6 @@
 
 .player-layout {
   position: relative;
-}
-
-.player-layout .main-content {
-  padding-top: 20px;
 }
 
 /* Admin layout */
@@ -56,7 +52,7 @@
 
 .admin-version {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   letter-spacing: 0.05em;
   margin-left: var(--space-xl);
@@ -83,7 +79,7 @@
 
 .admin-user-name {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
@@ -91,7 +87,7 @@
 .admin-logout-btn {
   padding: 4px 10px;
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-text-secondary);
@@ -200,7 +196,7 @@
 }
 
 .dropdown-arrow {
-  font-size: 0.5rem;
+  font-size: var(--font-size-xs);
   opacity: 0.6;
   transition: transform 0.15s ease;
 }
@@ -379,7 +375,7 @@
     display: block;
     padding: 16px 16px 8px;
     font-family: var(--font-mono);
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -430,7 +426,7 @@
   }
 
   .admin-title {
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     letter-spacing: 0.05em;
   }
 
@@ -453,62 +449,4 @@
 .admin-content:has(.panel-view) {
   overflow: hidden;
   padding: 24px;
-}
-
-/* Posture-based layout modifications */
-.posture-yellow .player-layout {
-  border-color: var(--color-posture-yellow);
-}
-
-.posture-red .player-layout {
-  border-color: var(--color-posture-red);
-}
-
-.posture-red .player-layout::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 0%, color-mix(in srgb, var(--color-critical) 3%, transparent) 100%);
-  z-index: 1000;
-}
-
-/* Connection-loss banner shown while the ship heartbeat query is failing */
-.signal-lost-banner {
-  position: fixed;
-  top: var(--space-sm);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-md);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  letter-spacing: 0.15em;
-  color: var(--color-degraded);
-  background: var(--color-bg-primary);
-  border: 1px solid var(--color-degraded);
-  pointer-events: none;
-  animation: signal-lost-flicker 2s steps(1) infinite;
-}
-
-.signal-lost-banner__icon {
-  font-size: 1rem;
-}
-
-@keyframes signal-lost-flicker {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-  55% { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .signal-lost-banner {
-    animation: none;
-  }
 }

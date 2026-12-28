@@ -253,7 +253,7 @@
 
 .ship-class {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
   margin: 0;
   line-height: 1.2;
@@ -261,7 +261,7 @@
 
 .ship-registry {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   margin: 2px 0 0 0;
   letter-spacing: 0.05em;
@@ -334,7 +334,7 @@
 
 .station-label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -354,7 +354,7 @@
   color: var(--color-bg-primary);
   border-radius: 50%;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -420,7 +420,7 @@
 
 .station-core-label {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -429,7 +429,7 @@
 
 .station-core-back {
   font-family: var(--font-mono);
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -514,7 +514,7 @@
 
 .panel-ring-node-name {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-primary);
   letter-spacing: 0.02em;
@@ -564,7 +564,7 @@
   }
 
   .panel-ring-node-name {
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
     max-width: 65px;
   }
 }
@@ -587,7 +587,7 @@
   }
 
   .station-label {
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
   }
 
   /* Detail view */
@@ -606,7 +606,7 @@
   }
 
   .station-core-label {
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
   }
 
   .panel-ring-node {
@@ -617,7 +617,7 @@
   }
 
   .panel-ring-node-name {
-    font-size: 0.5625rem;
+    font-size: var(--font-size-xs);
     max-width: 55px;
   }
 }
@@ -689,14 +689,14 @@
 
   .mobile-ship-class {
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     margin: 0;
   }
 
   .mobile-ship-registry {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     margin: 4px 0 0 0;
     letter-spacing: 0.05em;
@@ -762,7 +762,7 @@
     background: var(--color-accent-cyan);
     color: var(--color-bg-primary);
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 10px;
@@ -771,7 +771,7 @@
 
   .accordion-chevron {
     color: var(--color-text-muted);
-    font-size: 0.625rem;
+    font-size: var(--font-size-xs);
     flex-shrink: 0;
     width: 16px;
     text-align: center;
@@ -813,7 +813,7 @@
   .no-panels {
     padding: 14px 16px 14px 56px;
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     font-style: italic;
   }
@@ -840,7 +840,7 @@
   .single-panel-name {
     flex: 1;
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--font-size-xs);
     color: var(--color-text-muted);
     text-align: right;
     overflow: hidden;

@@ -1,0 +1,118 @@
+.weapon-compact {
+  container-type: size;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px 16px 10px; /* on top of the widget frame's own 6px */
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  color: var(--color-text-primary);
+}
+
+.weapon-compact--firing {
+  animation: weapon-fire-flash 0.2s ease-out;
+}
+
+@keyframes weapon-fire-flash {
+  from { background: color-mix(in srgb, var(--color-critical) 40%, transparent); }
+}
+
+.weapon-compact__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.weapon-compact__identity {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.weapon-compact__name {
+  margin: 0;
+  color: var(--color-text-primary); /* the root's status class would colour it */
+  overflow: hidden;
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.weapon-compact__status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.weapon-compact__cause {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+}
+
+.weapon-compact__fact {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.weapon-compact__fact strong {
+  color: var(--color-text-primary);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.weapon-compact__fact span {
+  overflow: hidden;
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+}
+
+.weapon-compact__controls {
+  display: flex;
+  gap: 16px;
+  height: 42px;
+}
+
+.weapon-compact__controls .fire-button {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Narrow boxes: keep Arm and Fire side by side */
+@container (max-width: 340px) {
+  .weapon-compact__name { font-size: var(--font-size-lg); }
+  .weapon-compact__controls { gap: 8px; }
+  .weapon-compact__controls .arm-switch button { padding: 0 8px; font-size: var(--font-size-sm); }
+  .weapon-compact__controls .fire-button { font-size: var(--font-size-md); letter-spacing: 0.05em; }
+}
+
+/* Short boxes: Arm and Fire matter more than the size of the fact */
+@container (max-height: 135px) {
+  .weapon-compact__fact strong { font-size: var(--font-size-lg); }
+  .weapon-compact__controls { height: 34px; }
+}
+
+@container (max-height: 105px) {
+  .weapon-compact__fact { display: none; }
+}
+
+/* Phones: no room for both controls, so arming moves to the expanded view */
+@container (max-width: 220px) {
+  .weapon-compact__controls .arm-switch { display: none; }
+  .weapon-compact__fact strong { font-size: var(--font-size-xl); }
+}

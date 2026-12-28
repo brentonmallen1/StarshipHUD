@@ -109,6 +109,8 @@ Visual bar showing a system's current value as a percentage of capacity. Shows l
 - 40-69%: Amber
 - 0-39%: Red
 
+**Compact form:** 3 rows or less. Shows name, status and value, without the bar.
+
 ---
 
 ### Asset Display
@@ -129,6 +131,8 @@ Individual weapon, drone, or probe with ammunition count and status.
 - Current/max ammunition
 - Readiness status (armed, ready, offline)
 - Operational status
+
+**Compact form:** 7 rows or less. Shows the main fact with Arm and Fire; the expand button opens targets, dependencies and stats.
 
 ---
 
@@ -169,6 +173,8 @@ Tabular display of structured data from a dataset.
 - Columns to display
 - Sorting options
 
+**Compact form:** assets only, 5 rows or less. Shows name, status and ammunition; the expand button opens the full table.
+
 ---
 
 ### Ship Overview
@@ -187,26 +193,6 @@ Ship information display showing name, class, and basic stats. Optionally editab
 - Ship name and class
 - Basic statistics
 - Optional edit capability (GM only)
-
----
-
-### Environment Summary
-
-Atmospheric conditions, gravity, and habitat status at a glance.
-
-| Property | Value |
-|----------|-------|
-| Type | `environment_summary` |
-| Min Size | 2 x 2 |
-| Default Size | 8 x 18 |
-
-**Bindings:**
-- `system_ids` - Atmosphere, gravity, habitat systems (optional)
-
-**Shows:**
-- Atmosphere quality/composition
-- Gravity level
-- Habitat conditions
 
 ---
 
@@ -454,16 +440,20 @@ One-click scenario execution panel for prepared scenarios.
 
 ## Grid System Reference
 
-Panels use a **24-column grid** with **25px row height**. Widget sizes are specified in grid units.
+Panels use a **24-column grid** with **17px row height** and a 16px gap, so each extra row adds 33px. Widget sizes are specified in grid units.
+
+### Compact Widgets
+
+Short Health Bar, Asset Display, and asset Data Table widgets show a compact view. The panel editor previews it and adds "compact" to the widget's type label. Make the widget taller to get the full view back. Controls in the preview do nothing.
 
 ### Example Sizes
 
-| Description | Width x Height | Pixels (approx) |
+| Description | Width x Height | Pixels (approx, 1200px wide panel) |
 |-------------|----------------|-----------------|
-| Small indicator | 4 x 4 | 100px x 100px |
-| Medium widget | 8 x 12 | 200px x 300px |
-| Large widget | 12 x 24 | 300px x 600px |
-| Full width | 24 x 12 | 600px x 300px |
+| Small indicator | 4 x 4 | 200px x 116px |
+| Medium widget | 8 x 12 | 400px x 380px |
+| Large widget | 12 x 24 | 600px x 776px |
+| Full width | 24 x 12 | full width x 380px |
 
 ### Minimum Size Enforcement
 

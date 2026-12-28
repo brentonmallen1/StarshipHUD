@@ -7,13 +7,20 @@ import { isApiError } from './services/api';
 import { livePoll } from './hooks/useLiveUpdates';
 import { ToastProvider } from './contexts/ToastContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { MutationErrorToasts } from './components/MutationErrorToasts';
 import { ToastContainer } from './components/ui/Toast';
+import './styles/fonts.css';
 import './styles/index.css';
 import './styles/themes.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {
+    // The server is often on the same machine or network, so the browser's idea
+    // of "offline" must not pause requests: a failure has to show, and a button
+    // pressed while offline must not fire by itself minutes later
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
       staleTime: 3000,
       refetchInterval: livePoll(3000),
       refetchOnWindowFocus: false,
@@ -31,6 +38,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             <App />
           </BrowserRouter>
+          <MutationErrorToasts />
           <ToastContainer />
         </ToastProvider>
       </ThemeProvider>

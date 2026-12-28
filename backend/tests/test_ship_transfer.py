@@ -6,8 +6,9 @@ import zipfile
 
 import pytest
 
-from app.services import ship_transfer
 from app.config import settings
+from app.migrations import MIGRATIONS
+from app.services import ship_transfer
 
 
 class TestShipExport:
@@ -309,7 +310,7 @@ async def _export(client, ship_id) -> bytes:
     return resp.content
 
 
-def _rebuild_zip(zip_bytes: bytes, *, data_fn=None, extra: dict[str, bytes] | None = None) -> bytes:
+def _rebuild_zip(zip_bytes: bytes, *, data_fn=None, manifest_fn=None, extra: dict[str, bytes] | None = None) -> bytes:
     """Copy an export archive, optionally rewriting ship.json and adding entries."""
     out = io.BytesIO()
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as src, zipfile.ZipFile(out, "w") as dst:
@@ -319,6 +320,10 @@ def _rebuild_zip(zip_bytes: bytes, *, data_fn=None, extra: dict[str, bytes] | No
                 data = json.loads(content)
                 data_fn(data)
                 content = json.dumps(data).encode()
+            if name == "manifest.json" and manifest_fn:
+                manifest = json.loads(content)
+                manifest_fn(manifest)
+                content = json.dumps(manifest).encode()
             dst.writestr(name, content)
         for name, content in (extra or {}).items():
             dst.writestr(name, content)
@@ -526,3 +531,212 @@ class TestCategoriesRoundTrip:
             "SELECT COUNT(*) FROM system_states WHERE ship_id = ? AND category_id IS NOT NULL", (new_id,)
         )
         assert (await cursor.fetchone())[0] == len(rows)
+
+
+class TestImportedReferences:
+    """Everything that names another record must name the copy, not the original."""
+
+    async def _create(self, client, path, **body):
+        resp = await client.post(f"/api/{path}", json=body)
+        assert resp.status_code in (200, 201), resp.text
+        return resp.json()["id"]
+
+    async def _new_id(self, db, table, ship_id, where="1=1"):
+        cursor = await db.execute(f"SELECT id FROM {table} WHERE ship_id = ? AND {where}", (ship_id,))
+        return (await cursor.fetchone())["id"]
+
+    async def test_scenario_runs_on_the_imported_ship(self, client, ship, db):
+        ship_id = ship["id"]
+        # Given a scenario that acts on a system, a sensor contact and an event
+        system = await self._create(client, "system-states", id="reactor", ship_id=ship_id, name="Reactor")
+        contact = await self._create(client, "sensor-contacts", ship_id=ship_id, label="Ghost", visible=False)
+        event = await self._create(
+            client, "events", ship_id=ship_id, type="transmission_received", message="Mayday", transmitted=False
+        )
+        await self._create(
+            client,
+            "scenarios",
+            ship_id=ship_id,
+            name="Ambush",
+            actions=[
+                {"type": "set_status", "target": system, "value": "critical"},
+                {"type": "toggle_sensor_contact", "target": contact, "value": True},
+                {"type": "toggle_transmission", "target": event, "value": True},
+            ],
+        )
+        # When the ship is imported as a copy and the copy's scenario runs
+        resp = await _import(client, await _export(client, ship_id), new_name="Copy")
+        new_ship = resp.json()["ship"]["id"]
+        scenario = await self._new_id(db, "scenarios", new_ship)
+        resp = await client.post(f"/api/scenarios/{scenario}/execute")
+        # Then it changes the copy's records and leaves the original alone
+        assert resp.status_code == 200, resp.text
+        cursor = await db.execute("SELECT ship_id, status FROM system_states")
+        assert {r["ship_id"]: r["status"] for r in await cursor.fetchall()} == {
+            ship_id: "operational",
+            new_ship: "critical",
+        }
+        cursor = await db.execute("SELECT ship_id, visible FROM sensor_contacts")
+        assert {r["ship_id"]: r["visible"] for r in await cursor.fetchall()} == {ship_id: 0, new_ship: 1}
+
+    async def test_task_outcomes_target_the_imported_systems(self, client, ship, db):
+        system = await self._create(client, "system-states", id="reactor", ship_id=ship["id"], name="Reactor")
+        await self._create(
+            client,
+            "tasks",
+            ship_id=ship["id"],
+            title="Fix it",
+            station="engineering",
+            on_success=[{"type": "set_status", "target": system, "value": "optimal"}],
+        )
+        resp = await _import(client, await _export(client, ship["id"]), new_name="Copy")
+        new_ship = resp.json()["ship"]["id"]
+        cursor = await db.execute("SELECT on_success FROM tasks WHERE ship_id = ?", (new_ship,))
+        outcome = json.loads((await cursor.fetchone())["on_success"])[0]
+        assert outcome["target"] == await self._new_id(db, "system_states", new_ship)
+
+    async def test_widget_filters_name_the_imported_records(self, client, ship, db):
+        ship_id = ship["id"]
+        bay = await self._create(client, "cargo-bays", ship_id=ship_id, name="Bay 1")
+        contact = await self._create(client, "contacts", ship_id=ship_id, name="Vex")
+        timer = await self._create(
+            client, "timers", ship_id=ship_id, label="Jump", direction="countup", start_time="2026-01-01T00:00:00Z"
+        )
+        panel = await self._create(
+            client, "panels", ship_id=ship_id, name="Ops", slug="ops-refs", station_group="operations"
+        )
+        config = {"bay_ids": [bay], "bayIds": [bay], "pinnedContactIds": [contact], "timer_ids": [timer]}
+        await db.execute(
+            "INSERT INTO widget_instances (id, panel_id, widget_type, config) VALUES ('refs', ?, 'cargo_bay', ?)",
+            (panel, json.dumps(config)),
+        )
+        await db.commit()
+        resp = await _import(client, await _export(client, ship_id), new_name="Copy")
+        new_ship = resp.json()["ship"]["id"]
+        cursor = await db.execute(
+            "SELECT wi.config FROM widget_instances wi JOIN panels p ON wi.panel_id = p.id WHERE p.ship_id = ?",
+            (new_ship,),
+        )
+        new_bay = await self._new_id(db, "cargo_bays", new_ship)
+        assert json.loads((await cursor.fetchone())["config"]) == {
+            "bay_ids": [new_bay],
+            "bayIds": [new_bay],
+            "pinnedContactIds": [await self._new_id(db, "contacts", new_ship)],
+            "timer_ids": [await self._new_id(db, "timers", new_ship)],
+        }
+
+    async def test_sound_files_travel_with_the_ship(self, client, ship, db, uploads_dir):
+        sound = uploads_dir / "audio" / "klaxon.mp3"
+        sound.parent.mkdir()
+        sound.write_bytes(b"ID3klaxon")
+        url = "/uploads/audio/klaxon.mp3"
+        await self._create(
+            client,
+            "scenarios",
+            ship_id=ship["id"],
+            name="Alarm",
+            actions=[{"type": "play_audio", "target": url}],
+        )
+        panel = await self._create(
+            client, "panels", ship_id=ship["id"], name="GM", slug="gm-refs", station_group="admin"
+        )
+        await db.execute(
+            "INSERT INTO widget_instances (id, panel_id, widget_type, config) VALUES ('sb', ?, 'soundboard', ?)",
+            (panel, json.dumps({"buttons": [{"id": "b1", "label": "Klaxon", "audioUrl": url, "loop": False}]})),
+        )
+        await db.commit()
+        zip_bytes = await _export(client, ship["id"])
+        # When the original file is gone, as on another server
+        sound.unlink()
+        resp = await _import(client, zip_bytes, new_name="Copy")
+        new_ship = resp.json()["ship"]["id"]
+        # Then both users of the sound point at the file that came with the ship
+        cursor = await db.execute("SELECT actions FROM scenarios WHERE ship_id = ?", (new_ship,))
+        target = json.loads((await cursor.fetchone())["actions"])[0]["target"]
+        assert target != url
+        assert (uploads_dir / target.removeprefix("/uploads/")).read_bytes() == b"ID3klaxon"
+        cursor = await db.execute(
+            "SELECT wi.config FROM widget_instances wi JOIN panels p ON wi.panel_id = p.id WHERE p.ship_id = ?",
+            (new_ship,),
+        )
+        assert json.loads((await cursor.fetchone())["config"])["buttons"][0]["audioUrl"] == target
+
+
+class TestReplaceKeepsAccess:
+    async def test_players_keep_their_access(self, client, ship, db):
+        # Given a player who may open the ship
+        await db.execute(
+            "INSERT INTO users (id, username, display_name, password_hash) VALUES ('u1', 'kai', 'Kai', 'x')"
+        )
+        await db.execute(
+            "INSERT INTO ship_access (id, user_id, ship_id, role_override, can_edit) VALUES ('a1', 'u1', ?, 'gm', 1)",
+            (ship["id"],),
+        )
+        await db.commit()
+        # When the ship is replaced by an import
+        resp = await _import(client, await _export(client, ship["id"]), replace_existing="true")
+        # Then the player can open the new one, with the same role
+        cursor = await db.execute("SELECT user_id, ship_id, role_override, can_edit FROM ship_access")
+        assert [tuple(r) for r in await cursor.fetchall()] == [("u1", resp.json()["ship"]["id"], "gm", 1)]
+
+
+class TestImportFromAnOlderApp:
+    async def _seed(self, client, db, ship_id) -> None:
+        """A ship as an app before v47 left it."""
+        panel = {"ship_id": ship_id, "name": "Bridge", "slug": "bridge", "station_group": "command"}
+        panel_id = (await client.post("/api/panels", json=panel)).json()["id"]
+        await db.execute(
+            "INSERT INTO widget_instances (id, panel_id, widget_type) VALUES ('w', ?, 'environment_summary')", (panel_id,)
+        )
+        await db.execute(
+            "INSERT INTO assets (id, ship_id, name, asset_type, is_ready, ammo_current, ammo_max)"
+            " VALUES ('a', ?, 'Lance', 'laser', 0, 0, 10)", (ship_id,)
+        )
+        await db.execute(
+            "INSERT INTO assets (id, ship_id, name, asset_type, is_ready, ammo_current, ammo_max)"
+            " VALUES ('fired', ?, 'Railgun', 'railgun', 0, 5, 10)", (ship_id,)
+        )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, data) VALUES ('f', ?, 'weapon_fired', 'x', ?)",
+            (ship_id, json.dumps({"asset_id": "fired"})),
+        )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message) VALUES ('p', ?, 'posture_changed', 'x')", (ship_id,)
+        )
+        await db.execute(
+            "INSERT INTO events (id, ship_id, type, message, transmitted) VALUES ('e', ?, 'scenario_executed', 'Betrayal', 1)",
+            (ship_id,),
+        )
+        await db.commit()
+
+    async def _state(self, db, ship_id) -> tuple:
+        widget = "SELECT widget_type FROM widget_instances WHERE panel_id IN (SELECT id FROM panels WHERE ship_id = ?)"
+        ready = "SELECT SUM(is_ready) FROM assets WHERE ship_id = ?"
+        shown = "SELECT transmitted FROM events WHERE type = 'scenario_executed' AND ship_id = ?"
+        posture = "SELECT type FROM events WHERE type LIKE 'posture%' AND ship_id = ?"
+        return tuple([(await db.execute_fetchall(sql, (ship_id,)))[0][0] for sql in (widget, ready, shown, posture)])
+
+    async def test_an_older_export_gets_the_repairs_and_other_ships_do_not(self, client, db, ship, uploads_dir):
+        # Given an export that does not say which schema it came from
+        await self._seed(client, db, ship["id"])
+        archive = _rebuild_zip(await _export(client, ship["id"]), manifest_fn=lambda m: m.pop("schema_version"))
+        # When it is imported next to the original
+        imported = (await _import(client, archive, new_name="Copy")).json()["ship"]["id"]
+        # Then only the imported ship is repaired
+        assert await self._state(db, imported) == ("system_dependencies", 2, 0, "posture_change")
+        assert await self._state(db, ship["id"]) == ("environment_summary", 0, 1, "posture_changed")
+
+    async def test_a_current_export_is_imported_as_it_is(self, client, db, ship, uploads_dir):
+        await self._seed(client, db, ship["id"])
+        current = _rebuild_zip(
+            await _export(client, ship["id"]), manifest_fn=lambda m: m.update(schema_version=max(v for v, *_ in MIGRATIONS))
+        )
+        imported = (await _import(client, current, new_name="Copy")).json()["ship"]["id"]
+        assert await self._state(db, imported) == ("environment_summary", 0, 1, "posture_changed")
+
+    async def test_an_export_names_its_schema_version(self, client, db, ship, uploads_dir):
+        await db.executescript(
+            "CREATE TABLE _schema_version (version INTEGER PRIMARY KEY); INSERT INTO _schema_version VALUES (77);"
+        )
+        with zipfile.ZipFile(io.BytesIO(await _export(client, ship["id"]))) as zf:
+            assert json.loads(zf.read("manifest.json"))["schema_version"] == 77

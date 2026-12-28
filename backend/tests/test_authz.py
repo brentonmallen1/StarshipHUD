@@ -7,7 +7,6 @@ import re
 
 import aiosqlite
 import pytest
-from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient
 from nanoid import generate as nanoid
 
@@ -21,9 +20,9 @@ PUBLIC_ROUTES = {
     ("POST", "/api/auth/login"),
     ("GET", "/api/auth/status"),
     ("GET", "/api/health"),
-    ("GET", "/api/theme/"),
-    ("POST", "/api/theme/"),
-    ("DELETE", "/api/theme/"),
+    ("GET", "/api/theme"),
+    ("POST", "/api/theme"),
+    ("DELETE", "/api/theme"),
 }
 
 
@@ -130,7 +129,7 @@ async def world(anon, authz_db):
     w["transmission"] = await post(
         "/api/events",
         {"ship_id": sid, "type": "transmission_received", "message": "Incoming",
-         "data": {"text": "hello", "encrypted": True, "decrypted": False, "decryption_attempts": 0}},
+         "data": {"text": "hello", "encrypted": True, "difficulty": "hard", "decrypted": False, "decryption_attempts": 0}},
     )
     w["log"] = await post("/api/events", {"ship_id": sid, "type": "log_entry", "message": "Captain's log"})
     w["secret_event"] = await post(
@@ -188,16 +187,16 @@ async def world(anon, authz_db):
 
 async def test_every_api_route_requires_auth(anon):
     checked = 0
-    for route in app.routes:
-        if not isinstance(route, APIRoute) or not route.path.startswith("/api"):
+    for route, methods in app.openapi()["paths"].items():
+        if not route.startswith("/api"):
             continue
-        for method in route.methods - {"HEAD"}:
-            if (method, route.path) in PUBLIC_ROUTES:
+        for method in map(str.upper, methods):
+            if (method, route) in PUBLIC_ROUTES:
                 continue
-            path = re.sub(r"\{[^}]+\}", "x", route.path)
+            path = re.sub(r"\{[^}]+\}", "x", route)
             kwargs = {"json": {}} if method in ("POST", "PATCH", "PUT") else {}
             resp = await anon.request(method, path, **kwargs)
-            assert resp.status_code == 401, f"{method} {route.path} -> {resp.status_code}"
+            assert resp.status_code == 401, f"{method} {route} -> {resp.status_code}"
             checked += 1
     assert checked > 150
 
@@ -205,7 +204,7 @@ async def test_every_api_route_requires_auth(anon):
 async def test_public_routes_stay_public(anon):
     assert (await anon.get("/api/health")).status_code == 200
     assert (await anon.get("/api/auth/status")).status_code == 200
-    assert (await anon.get("/api/theme/")).status_code == 200
+    assert (await anon.get("/api/theme")).status_code == 200
 
 
 async def test_session_router_removed(anon):
@@ -260,6 +259,7 @@ async def test_player_forbidden_gm_mutations(world):
         ("alert", "/api/events/{id}", {"message": "nothing to see"}, "message"),
         ("alert", "/api/events/{id}", {"data": {"acknowledged": True, "location": "Deck 9"}}, "data.location"),
         ("alert", "/api/events/{id}", {"transmitted": False}, "transmitted"),
+        ("transmission", "/api/events/{id}", {"data": {"decrypted": True}}, "data.decrypted"),
         ("log", "/api/events/{id}", {"data": {"acknowledged": True}}, "data.acknowledged"),
     ],
 )
@@ -379,11 +379,9 @@ async def test_player_allowed_actions(world):
     await ok("DELETE", f"/api/events/{w['alert']['id']}")
 
     # Transmissions: decryption attempt then clear from console
-    tx = await ok("GET", f"/api/events/{w['transmission']['id']}")
-    data = {**tx["data"], "decryption_attempts": 1, "decryption_cooldown_until": "2026-01-01T00:00:30Z"}
-    await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"data": data})
-    data = {k: v for k, v in data.items() if k != "decryption_cooldown_until"} | {"decrypted": True}
-    await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"data": data})
+    await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": False})
+    tx = await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": True})
+    assert tx["data"]["text"] == "hello"
     await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"transmitted": False})
 
     # Widget runtime config
@@ -472,6 +470,30 @@ async def test_player_reads_are_filtered(world):
     assert [s["id"] for s in (await p.get("/api/ships")).json()] == [sid]
 
 
+async def test_player_cannot_read_an_undecrypted_message(world):
+    """Given an encrypted message, when a player reads it by any route, then its text is blacked out."""
+    p, sid, tx_id = world["player"], world["ship_id"], world["transmission"]["id"]
+
+    async def texts():
+        rows = (await p.get(f"/api/events?ship_id={sid}")).json() + (await p.get(f"/api/events/feed/{sid}")).json()
+        rows.append((await p.get(f"/api/events/{tx_id}")).json())
+        return [e["data"]["text"] for e in rows if e["id"] == tx_id]
+
+    assert await texts() == ["█████"] * 3
+    failed = await p.post(f"/api/events/{tx_id}/decryption", json={"success": False})
+    assert failed.json()["data"]["text"] == "█████"
+    gm_view = (await world["gm"].get(f"/api/events/{tx_id}")).json()
+    assert gm_view["data"]["text"] == "hello"
+
+    assert (await p.post(f"/api/events/{tx_id}/decryption", json={"success": True})).status_code == 200
+    assert await texts() == ["hello"] * 3
+    # Clearing an undecrypted message must not hand its text back either
+    resp = await world["gm"].patch(f"/api/events/{tx_id}", json={"data": world["transmission"]["data"]})
+    assert resp.status_code == 200
+    cleared = await p.patch(f"/api/events/{tx_id}", json={"transmitted": False})
+    assert cleared.json()["data"]["text"] == "█████"
+
+
 @pytest.mark.parametrize("who", ["gm", "admin"])
 async def test_gm_sees_everything(world, who):
     c, w, sid = world[who], world, world["ship_id"]
@@ -516,3 +538,54 @@ async def test_player_sees_anomalies_without_their_identity(world):
 
     gm_objects = (await w["gm"].get(f"/api/sector-maps/{w['map']['id']}/objects")).json()
     assert next(o for o in gm_objects if o["id"] == anomaly["id"])["label"] == "Derelict dreadnought"
+
+
+async def test_claim_records_who_claimed(world, authz_db):
+    """The claimant comes from the login, not from what the browser sends."""
+    url = "/api/tasks/{}/claim?claimed_by=Somebody"
+    first = await world["player"].post(url.format(world["task"]["id"]))
+    assert first.json()["claimed_by"] == "Player"
+
+    await authz_db.execute("UPDATE crew SET user_id = (SELECT id FROM users WHERE username = 'player')")
+    await authz_db.commit()
+    await world["gm"].patch(f"/api/tasks/{world['hidden_task']['id']}", json={"visible": True})
+    second = await world["player"].post(url.format(world["hidden_task"]["id"]))
+    assert second.json()["claimed_by"] == "Ensign Kim"
+
+
+async def test_players_never_see_or_set_task_consequences(world):
+    """What happens on failure is a spoiler to read and a way around GM-only actions to write."""
+    outcome = [{"type": "set_posture", "value": "red"}]
+    base = {"ship_id": world["ship_id"], "station": "engineering"}
+    task = (await world["gm"].post("/api/tasks", json={**base, "title": "Trap", "on_failure": outcome})).json()
+    assert task["on_failure"] == outcome
+
+    player = world["player"]
+    seen = [
+        next(t for t in (await player.get(f"/api/tasks?ship_id={world['ship_id']}")).json() if t["id"] == task["id"]),
+        (await player.get(f"/api/tasks/{task['id']}")).json(),
+        (await player.post(f"/api/tasks/{task['id']}/claim")).json(),
+    ]
+    assert [t["on_failure"] for t in seen] == [[], [], []]
+
+    for field in ("on_success", "on_failure", "on_expire"):
+        denied = await player.post("/api/tasks", json={**base, "title": "Mine", field: outcome})
+        assert denied.status_code == 403
+    assert (await player.post("/api/tasks", json={**base, "title": "Mine", "on_success": []})).status_code == 200
+
+
+async def test_players_never_see_scenario_names(world):
+    scenario = (
+        await world["gm"].post(
+            "/api/scenarios",
+            json={"ship_id": world["ship_id"], "name": "The captain is a traitor",
+                  "actions": [{"type": "set_posture", "value": "red"}, {"type": "emit_event", "data": {}}]},
+        )
+    ).json()
+    assert (await world["gm"].post(f"/api/scenarios/{scenario['id']}/execute")).status_code == 200
+
+    url = f"/api/events?ship_id={world['ship_id']}"
+    assert "traitor" in (await world["gm"].get(url)).text
+    seen = await world["player"].get(url)
+    assert "posture_change" in seen.text
+    assert "traitor" not in seen.text

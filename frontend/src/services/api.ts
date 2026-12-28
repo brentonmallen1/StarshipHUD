@@ -186,7 +186,7 @@ export const themeApi = {
 // Ships
 export const shipsApi = {
   list: () => request<Ship[]>('/ships'),
-  get: (id: string) => request<Ship>(`/ships/${id}`),
+  get: (id: string, signal?: AbortSignal) => request<Ship>(`/ships/${id}`, { signal }),
   create: (data: ShipCreate) =>
     request<Ship>('/ships', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: ShipUpdate) =>
@@ -213,7 +213,7 @@ export const panelsApi = {
     request<PanelWithWidgets>(`/ships/${shipId}/panels/${slug}`),
   create: (data: Partial<Panel>) =>
     request<Panel>('/panels', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Panel>) =>
+  update: (id: string, data: Patch<Panel>) =>
     request<Panel>(`/panels/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/panels/${id}`, { method: 'DELETE' }),
@@ -231,7 +231,7 @@ export const widgetsApi = {
       method: 'POST',
       body: JSON.stringify({ ...data, panel_id: panelId }),
     }),
-  update: (id: string, data: Partial<WidgetInstance>) =>
+  update: (id: string, data: Patch<WidgetInstance>) =>
     request<WidgetInstance>(`/panels/widgets/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -260,7 +260,7 @@ export const systemStatesApi = {
       method: 'POST',
       body: JSON.stringify(data),
     }),
-  update: (id: string, data: Partial<SystemState>) =>
+  update: (id: string, data: Patch<SystemState>) =>
     request<SystemState>(`/system-states/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(data),
@@ -285,17 +285,14 @@ export const eventsApi = {
     if (options?.source) params.append('source', options.source);
     return request<ShipEvent[]>(`/events?${params.toString()}`);
   },
-  getFeed: (shipId: string, limit = 20, transmitted?: boolean) => {
-    const params = new URLSearchParams();
-    params.append('limit', String(limit));
-    if (transmitted !== undefined) params.append('transmitted', String(transmitted));
-    return request<ShipEvent[]>(`/events/feed/${shipId}?${params.toString()}`);
-  },
   get: (id: string) => request<ShipEvent>(`/events/${id}`),
   create: (data: { ship_id: string; type: string; severity: string; message: string; data?: Record<string, unknown>; transmitted?: boolean; source?: string }) =>
     request<ShipEvent>('/events', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<ShipEvent>) =>
+  update: (id: string, data: Patch<ShipEvent>) =>
     request<ShipEvent>(`/events/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  /** A success returns the readable message; until then players only have it blacked out. */
+  attemptDecryption: (id: string, success: boolean) =>
+    request<ShipEvent>(`/events/${id}/decryption`, { method: 'POST', body: JSON.stringify({ success }) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/events/${id}`, { method: 'DELETE' }),
 };
@@ -333,7 +330,7 @@ export const assetsApi = {
   get: (id: string) => request<Asset>(`/assets/${id}`),
   create: (data: Partial<Asset> & { ship_id: string }) =>
     request<Asset>('/assets', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Asset>) =>
+  update: (id: string, data: Patch<Asset>) =>
     request<Asset>(`/assets/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/assets/${id}`, { method: 'DELETE' }),
@@ -383,7 +380,7 @@ export const cargoApi = {
   get: (id: string) => request<Cargo>(`/cargo/${id}`),
   create: (data: Partial<Cargo> & { ship_id: string }) =>
     request<Cargo>('/cargo', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Cargo>) =>
+  update: (id: string, data: Patch<Cargo>) =>
     request<Cargo>(`/cargo/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/cargo/${id}`, { method: 'DELETE' }),
@@ -398,7 +395,7 @@ export const cargoBaysApi = {
     request<CargoBayWithPlacements>(`/cargo-bays/${id}/with-placements`),
   create: (data: Partial<CargoBay> & { ship_id: string }) =>
     request<CargoBay>('/cargo-bays', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<CargoBay>) =>
+  update: (id: string, data: Patch<CargoBay>) =>
     request<CargoBay>(`/cargo-bays/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/cargo-bays/${id}`, { method: 'DELETE' }),
@@ -411,7 +408,7 @@ export const cargoCategoriesApi = {
   get: (id: string) => request<CargoCategory>(`/cargo-categories/${id}`),
   create: (data: Partial<CargoCategory> & { ship_id: string }) =>
     request<CargoCategory>('/cargo-categories', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<CargoCategory>) =>
+  update: (id: string, data: Patch<CargoCategory>) =>
     request<CargoCategory>(`/cargo-categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/cargo-categories/${id}`, { method: 'DELETE' }),
@@ -424,7 +421,7 @@ export const systemCategoriesApi = {
   get: (id: string) => request<SystemCategory>(`/system-categories/${id}`),
   create: (data: Partial<SystemCategory> & { ship_id: string; name: string; color: string }) =>
     request<SystemCategory>('/system-categories', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<SystemCategory>) =>
+  update: (id: string, data: Patch<SystemCategory>) =>
     request<SystemCategory>(`/system-categories/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/system-categories/${id}`, { method: 'DELETE' }),
@@ -468,7 +465,7 @@ export const contactsApi = {
   get: (id: string) => request<Contact>(`/contacts/${id}`),
   create: (data: Partial<Contact> & { ship_id: string }) =>
     request<Contact>('/contacts', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Contact>) =>
+  update: (id: string, data: Patch<Contact>) =>
     request<Contact>(`/contacts/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/contacts/${id}`, { method: 'DELETE' }),
@@ -487,7 +484,7 @@ export const crewApi = {
   get: (id: string) => request<Crew>(`/crew/${id}`),
   create: (data: Partial<Crew> & { ship_id: string }) =>
     request<Crew>('/crew', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<Crew>) =>
+  update: (id: string, data: Patch<Crew>) =>
     request<Crew>(`/crew/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/crew/${id}`, { method: 'DELETE' }),
@@ -535,7 +532,7 @@ export const holomapApi = {
     request<HolomapLayerWithMarkers>(`/holomap/layers/${id}${visibleMarkersOnly ? '?visible_markers_only=true' : ''}`),
   createLayer: (data: Partial<HolomapLayer> & { ship_id: string }) =>
     request<HolomapLayer>('/holomap/layers', { method: 'POST', body: JSON.stringify(data) }),
-  updateLayer: (id: string, data: Partial<HolomapLayer>) =>
+  updateLayer: (id: string, data: Patch<HolomapLayer>) =>
     request<HolomapLayer>(`/holomap/layers/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteLayer: (id: string) =>
     request<{ deleted: boolean }>(`/holomap/layers/${id}`, { method: 'DELETE' }),
@@ -547,7 +544,7 @@ export const holomapApi = {
   createMarker: (layerId: string, data: Partial<HolomapMarker>) =>
     request<HolomapMarker>(`/holomap/layers/${layerId}/markers`, { method: 'POST', body: JSON.stringify(data) }),
   getMarker: (id: string) => request<HolomapMarker>(`/holomap/markers/${id}`),
-  updateMarker: (id: string, data: Partial<HolomapMarker>) =>
+  updateMarker: (id: string, data: Patch<HolomapMarker>) =>
     request<HolomapMarker>(`/holomap/markers/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteMarker: (id: string) =>
     request<{ deleted: boolean }>(`/holomap/markers/${id}`, { method: 'DELETE' }),
@@ -584,8 +581,8 @@ export const tasksApi = {
     request<Task>('/tasks', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: { status?: string; claimed_by?: string; title?: string; description?: string; station?: string; time_limit?: number; visible?: boolean }) =>
     request<Task>(`/tasks/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
-  claim: (id: string, claimedBy: string) =>
-    request<Task>(`/tasks/${id}/claim?claimed_by=${encodeURIComponent(claimedBy)}`, { method: 'POST' }),
+  claim: (id: string) =>
+    request<Task>(`/tasks/${id}/claim`, { method: 'POST' }),
   complete: (id: string, status: 'succeeded' | 'failed') =>
     request<Task>(`/tasks/${id}/complete?status=${status}`, { method: 'POST' }),
   delete: (id: string) =>
@@ -653,7 +650,7 @@ export const sectorMapApi = {
     request(`/sector-maps/${id}?visible_only=${visibleOnly}`),
   create: (data: Partial<SectorMap> & { ship_id: string }): Promise<SectorMap> =>
     request('/sector-maps', { method: 'POST', body: JSON.stringify(data) }),
-  update: (id: string, data: Partial<SectorMap>): Promise<SectorMap> =>
+  update: (id: string, data: Patch<SectorMap>): Promise<SectorMap> =>
     request(`/sector-maps/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   delete: (id: string): Promise<{ deleted: boolean }> =>
     request(`/sector-maps/${id}`, { method: 'DELETE' }),
@@ -669,7 +666,7 @@ export const sectorMapApi = {
   },
   createSprite: (data: Partial<SectorSprite> & { ship_id: string; image_url: string }): Promise<SectorSprite> =>
     request('/sector-maps/sprites', { method: 'POST', body: JSON.stringify(data) }),
-  updateSprite: (id: string, data: Partial<SectorSprite>): Promise<SectorSprite> =>
+  updateSprite: (id: string, data: Patch<SectorSprite>): Promise<SectorSprite> =>
     request(`/sector-maps/sprites/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteSprite: (id: string): Promise<{ deleted: boolean }> =>
     request(`/sector-maps/sprites/${id}`, { method: 'DELETE' }),
@@ -682,7 +679,7 @@ export const sectorMapApi = {
     data: Partial<SectorMapObject> & { hex_q: number; hex_r: number }
   ): Promise<SectorMapObject> =>
     request(`/sector-maps/${mapId}/objects`, { method: 'POST', body: JSON.stringify({ ...data, map_id: mapId }) }),
-  updateObject: (id: string, data: Partial<SectorMapObject>): Promise<SectorMapObject> =>
+  updateObject: (id: string, data: Patch<SectorMapObject>): Promise<SectorMapObject> =>
     request(`/sector-maps/objects/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteObject: (id: string): Promise<{ deleted: boolean }> =>
     request(`/sector-maps/objects/${id}`, { method: 'DELETE' }),
@@ -692,7 +689,7 @@ export const sectorMapApi = {
     request(`/sector-maps/${mapId}/waypoints`),
   createWaypoint: (mapId: string, data: Partial<SectorWaypoint>): Promise<SectorWaypoint> =>
     request(`/sector-maps/${mapId}/waypoints`, { method: 'POST', body: JSON.stringify({ ...data, map_id: mapId }) }),
-  updateWaypoint: (id: string, data: Partial<SectorWaypoint>): Promise<SectorWaypoint> =>
+  updateWaypoint: (id: string, data: Patch<SectorWaypoint>): Promise<SectorWaypoint> =>
     request(`/sector-maps/waypoints/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteWaypoint: (id: string): Promise<{ deleted: boolean }> =>
     request(`/sector-maps/waypoints/${id}`, { method: 'DELETE' }),
@@ -706,7 +703,7 @@ export const sectorMapApi = {
     data: Partial<GmWaypointPreset> & { ship_id: string }
   ): Promise<GmWaypointPreset> =>
     request('/sector-maps/gm-presets', { method: 'POST', body: JSON.stringify(data) }),
-  updateGmPreset: (id: string, data: Partial<GmWaypointPreset>): Promise<GmWaypointPreset> =>
+  updateGmPreset: (id: string, data: Patch<GmWaypointPreset>): Promise<GmWaypointPreset> =>
     request(`/sector-maps/gm-presets/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
   deleteGmPreset: (id: string): Promise<{ deleted: boolean }> =>
     request(`/sector-maps/gm-presets/${id}`, { method: 'DELETE' }),
@@ -824,4 +821,5 @@ import type {
   ShipAccessCreate,
   ShipAccessUpdate,
   MyShipAccess,
+  Patch,
 } from '../types';

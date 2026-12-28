@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { usersApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type { User, UserCreate, UserCreateResponse, UserUpdate, Role } from '../../types';
+import { ModalFrame } from '../../components/ui/ModalFrame';
 import './AdminUsers.css';
 
 interface ShipAccessModalProps {
@@ -18,8 +19,7 @@ function ShipAccessModal({ user, onClose, onImpersonate }: ShipAccessModalProps)
   });
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content ship-access-modal" onClick={(e) => e.stopPropagation()}>
+    <ModalFrame label={`Ship Access: ${user.display_name}`} className="modal-content ship-access-modal" onClose={onClose}>
         <div className="modal-header">
           <h2>Ship Access: {user.display_name}</h2>
           <button className="modal-close" onClick={onClose}>&times;</button>
@@ -89,8 +89,7 @@ function ShipAccessModal({ user, onClose, onImpersonate }: ShipAccessModalProps)
             </p>
           </div>
         </div>
-      </div>
-    </div>
+    </ModalFrame>
   );
 }
 
@@ -118,6 +117,7 @@ export function AdminUsers() {
   });
 
   const createMutation = useMutation({
+    meta: { errorShownInline: true },
     mutationFn: (data: UserCreate) => usersApi.create(data),
     onSuccess: (result: UserCreateResponse) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });

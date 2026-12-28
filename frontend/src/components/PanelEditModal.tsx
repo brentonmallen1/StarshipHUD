@@ -9,7 +9,7 @@ interface Props {
   onUpdate: (data: {
     name: string;
     station_group: StationGroup;
-    description?: string;
+    description: string | null;
     role_visibility: Role[];
     compact_type: 'vertical' | 'none';
   }) => Promise<void>;
@@ -59,7 +59,7 @@ export function PanelEditModal({ panel, onClose, onUpdate }: Props) {
       await onUpdate({
         name: name.trim(),
         station_group: isGmDashboard ? 'admin' : stationGroup,
-        description: description.trim() || undefined,
+        description: description.trim() || null,
         role_visibility: isGmDashboard ? ['gm'] : ['player', 'gm'],
         compact_type: compactType,
       });

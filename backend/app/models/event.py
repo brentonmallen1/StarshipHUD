@@ -38,6 +38,12 @@ class EventUpdate(UpdateSchema, table="events"):
     source: str | None = None
 
 
+class DecryptionAttempt(BaseModel):
+    """The result of one decryption minigame."""
+
+    success: bool
+
+
 class Event(EventBase, BaseSchema):
     """Full event schema."""
 

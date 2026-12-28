@@ -1,0 +1,308 @@
+/* The boot-up a player sees on entering a ship. Drawn in units of a 768-tall
+ * screen (utils/bootSequence.ts), then scaled. The whole ending is timed from
+ * the first frame; BOOT_SECONDS holds the same times. */
+
+.boot {
+  --boot-ink: var(--color-text-primary);
+  --boot-dim: var(--color-text-secondary);
+  --boot-accent: var(--color-accent-cyan);
+  --boot-row: var(--color-bg-primary);
+  --boot-scan: 32%;
+  --boot-line-size: 14.5px;
+  --boot-row-size: 17px;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-skip-link);
+  overflow: hidden;
+  color: var(--boot-ink);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+.boot--waiting { background: var(--color-shadow); }
+
+.boot > *,
+.boot__power,
+.boot__tear,
+.boot__camera,
+.boot__plane { position: absolute; inset: 0; }
+
+/* === The picture, on four planes that shift against each other as the view settles === */
+
+.boot__picture { overflow: hidden; animation: boot-gone 0.05s linear 5.42s both; }
+.boot__power { animation: boot-power 0.42s linear both; }
+.boot__tear { animation: boot-tear 5.45s linear both; }
+.boot__screen {
+  position: absolute;
+  background: var(--color-bg-secondary);
+  /* Bleeds past the edge so the tilt never shows a gap */
+  box-shadow: 0 0 0 1500px var(--color-bg-secondary);
+  perspective: 1100px;
+  transform: scale(var(--boot-scale)) scale(0.93);
+  transform-origin: 0 0;
+  translate: calc(3.5% * var(--boot-scale)) calc(3.5% * var(--boot-scale));
+}
+.boot__camera { transform-style: preserve-3d; animation: boot-camera 5.2s cubic-bezier(0.2, 0.5, 0.3, 1) both; }
+.boot__plane--back { transform: translateZ(-300px); }
+/* The scale cancels the gap between the two planes at rest, so wires meet their rows */
+.boot__plane--wires { transform: translateZ(-40px) scale(1.0714); }
+.boot__plane--rows { transform: translateZ(36px); }
+.boot__plane--text { transform: translateZ(70px); }
+
+.boot__grid {
+  position: absolute;
+  inset: -400px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--color-border) 38%, transparent) 1.2px, transparent 1.6px) 0 0 / 44px 44px;
+}
+.boot__number {
+  position: absolute;
+  left: -130px;
+  bottom: -150px;
+  font-size: 430px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 2px color-mix(in srgb, var(--color-border) 26%, transparent);
+}
+
+.boot__lit {
+  text-shadow:
+    -0.4px 0 color-mix(in srgb, var(--color-accent-pink) 30%, transparent),
+    0.4px 0 color-mix(in srgb, var(--color-accent-cyan) 30%, transparent),
+    0 0 10px color-mix(in srgb, currentColor 45%, transparent);
+}
+
+.boot__name,
+.boot__line {
+  position: absolute;
+  transform-origin: 0 50%;
+  white-space: pre;
+  text-transform: uppercase;
+}
+.boot__name {
+  font-size: calc(27px * var(--boot-fit));
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  color: var(--boot-accent);
+}
+.boot__line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--boot-line-size);
+  line-height: 22px;
+  letter-spacing: 0.04em;
+  color: var(--boot-dim);
+}
+.boot__line--wraps { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.boot__line b { font-weight: 500; color: var(--boot-ink); }
+.boot__line-time { display: inline-block; min-width: 3.6em; }
+.boot__cursor { position: absolute; left: 0; top: 0; }
+.boot__cursor i {
+  display: block;
+  width: 11px;
+  height: 19px;
+  background: var(--boot-accent);
+  animation: boot-blink 0.5s step-end infinite;
+}
+
+.boot__row {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 9px 0 18px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--boot-row);
+  box-shadow: 0 16px 22px color-mix(in srgb, var(--color-shadow) 55%, transparent);
+  font-size: max(var(--font-size-xs) / var(--boot-scale), var(--boot-row-size) * var(--boot-text));
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform-origin: 0 50%;
+}
+.boot__row-edge { position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--boot-status); }
+.boot__row-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.boot__row--dead .boot__row-name { opacity: 0.55; }
+.boot__row-status {
+  padding: 2px 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--boot-status) 18%, transparent);
+  color: var(--boot-status);
+  /* The app's smallest text, whatever the drawing is scaled to */
+  font-size: max(var(--font-size-xs) / var(--boot-scale), 0.76em);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+.boot__plane--wires svg { width: 100%; height: 100%; overflow: visible; }
+.boot__wire { stroke: color-mix(in srgb, var(--color-border) 45%, var(--color-bg-secondary)); stroke-width: var(--boot-wire, 4); }
+.boot__live { stroke: var(--boot-accent); stroke-width: var(--boot-wire, 4); }
+.boot__halo { stroke: var(--boot-accent); stroke-opacity: 0.16; stroke-width: calc(var(--boot-wire, 4) * 3.4); }
+.boot__wire--trunk,
+.boot__live--trunk .boot__live { stroke-width: calc(var(--boot-wire, 4) * 1.8); }
+.boot__live--trunk .boot__halo { stroke-width: calc(var(--boot-wire, 4) * 6); }
+.boot__contact { fill: var(--boot-dim); }
+.boot__arm { stroke: var(--boot-ink); stroke-width: calc(var(--boot-wire, 4) + 2); transform: rotate(-34deg); }
+.boot__arm--closes { animation: boot-close 0.14s cubic-bezier(0.5, 0, 0.9, 0.5) var(--boot-at) both; }
+.boot__arm--trips { animation: boot-trip 0.95s linear var(--boot-at) both; }
+
+.boot__print { animation: boot-print 0.2s steps(18) var(--boot-at) both; }
+.boot__lights { animation: boot-light 0.3s linear var(--boot-at) both; }
+.boot__trips { animation: boot-flicker 0.95s linear var(--boot-at) both; }
+
+/* === The glass === */
+
+.boot__glass { overflow: hidden; pointer-events: none; animation: boot-fade 0.45s linear 6.3s both; }
+.boot__glass > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+.boot__scan { stroke: var(--color-shadow); stroke-opacity: var(--boot-scan); stroke-width: 1.7; }
+.boot__mask {
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-accent-pink) 4%, transparent) 0 1px,
+    color-mix(in srgb, var(--color-accent-green) 3%, transparent) 1px 2px,
+    color-mix(in srgb, var(--color-accent-purple) 5%, transparent) 2px 3px
+  );
+}
+.boot__glass > .boot__band {
+  height: 22%;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--boot-accent) 6%, transparent), transparent);
+  animation: boot-roll 3.4s linear infinite;
+}
+.boot__falloff {
+  background: radial-gradient(
+    ellipse 66% 68% at 50% 50%,
+    color-mix(in srgb, var(--boot-accent) 7%, transparent),
+    transparent 60%,
+    color-mix(in srgb, var(--color-shadow) 24%, transparent) 82%,
+    color-mix(in srgb, var(--color-shadow) 85%, transparent) 106%
+  );
+}
+.boot__marks > * { display: none; }
+.boot__mark--scratches { stroke: var(--color-highlight); stroke-opacity: 0.13; stroke-width: 1.2; }
+.boot__mark--cracks { stroke: var(--color-highlight); stroke-opacity: 0.55; stroke-width: 1.5; }
+.boot__mark--seam { stroke: var(--boot-accent); stroke-opacity: 0.3; }
+.boot__mark--burn { fill: var(--boot-accent); fill-opacity: 0.07; font-size: 58px; }
+:root:not([data-theme]) .boot__mark--scratches,
+:root[data-theme='amber'] .boot__mark--seam,
+:root[data-theme='tactical'] .boot__mark--burn,
+:root[data-theme='phosphor'] .boot__mark--burn,
+:root[data-theme='holo'] .boot__mark--cracks { display: inline; }
+
+/* At the end the view moves into the screen: the curve leaves past the edges and the flat console is left */
+.boot__edge { width: 100%; height: 100%; overflow: visible; pointer-events: none; animation: boot-into 0.75s cubic-bezier(0.6, 0, 0.8, 0.6) 6.05s both; }
+.boot__edge-soft { stroke: var(--color-shadow); stroke-width: 16; }
+.boot__edge-black { fill: var(--color-shadow); }
+
+/* === The change-over: tear, static, then the console locks in through it === */
+
+.boot__static { visibility: hidden; z-index: 1; animation: boot-seen 1.6s linear 5.12s both; }
+.boot__static-full { position: absolute; inset: 0; overflow: hidden; animation: boot-static 1.3s linear 5.3s both; }
+.boot__static-bar { position: absolute; left: 0; right: 0; overflow: hidden; animation: boot-bar var(--boot-length) linear var(--boot-at) both; }
+.boot__static canvas {
+  position: absolute;
+  left: -30%;
+  top: -30%;
+  width: 160%;
+  height: 160%;
+  image-rendering: pixelated;
+  animation: boot-hop 0.4s step-end infinite;
+}
+.boot__glass { z-index: 2; }
+.boot__edge { z-index: 3; }
+
+/* On the console itself, only while the boot-up plays */
+.boot-console { animation: boot-lock 0.95s linear 5.62s both; }
+
+/* === Themes: each one's own rows, type sizes and wear === */
+
+:root[data-theme='amber'] .boot { --boot-line-size: 18.5px; --boot-row-size: 23px; --boot-wire: 6; --boot-row: var(--color-bg-tertiary); }
+:root[data-theme='amber'] .boot__name { font-size: calc(34px * var(--boot-fit)); letter-spacing: 0.2em; }
+:root[data-theme='amber'] .boot__number { color: color-mix(in srgb, var(--boot-accent) 11%, transparent); -webkit-text-stroke: 0; }
+:root[data-theme='amber'] .boot__row { padding-left: 32px; border: none; border-radius: 18px 0 0 18px; }
+:root[data-theme='amber'] .boot__row-edge {
+  width: 24px;
+  border-radius: 18px 0 0 18px;
+  background: radial-gradient(circle at 34px 50%, transparent 21px, var(--boot-status) 21.5px);
+}
+:root[data-theme='amber'] .boot__row-status { border-radius: 12px; background: var(--boot-status); color: var(--color-on-accent); text-shadow: none; }
+
+:root:is([data-theme='tactical'], [data-theme='phosphor']) .boot { --boot-scan: 42%; --boot-line-size: 15.5px; --boot-row-size: 21px; }
+:root:is([data-theme='tactical'], [data-theme='phosphor']) .boot__name { font-weight: 400; letter-spacing: 0.22em; }
+:root:is([data-theme='tactical'], [data-theme='phosphor']) .boot__row {
+  border: none;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--color-border) 45%, transparent);
+  background: var(--color-bg-secondary);
+}
+:root:is([data-theme='tactical'], [data-theme='phosphor']) .boot__row-status { padding: 0 10px; border: 1.5px solid var(--boot-status); border-radius: 0; background: none; }
+
+:root[data-theme='holo'] .boot { --boot-scan: 24%; --boot-row: color-mix(in srgb, var(--color-bg-tertiary) 88%, transparent); }
+:root[data-theme='holo'] .boot__name { letter-spacing: 0.2em; }
+:root[data-theme='holo'] .boot__row { border-width: 1px; border-radius: 12px; overflow: hidden; }
+:root[data-theme='holo'] .boot__row-status { padding: 1px 10px; border: 1px solid var(--boot-status); border-radius: 12px; }
+
+/* === Steps === */
+
+@keyframes boot-print { from { clip-path: inset(-6px 100% -6px 0); } to { clip-path: inset(-6px -12px -6px 0); } }
+@keyframes boot-light { 0% { opacity: 0; filter: brightness(2.6); } 1% { opacity: 1; filter: brightness(2.6); } 100% { opacity: 1; filter: none; } }
+@keyframes boot-flicker { 0%, 16% { opacity: 0; } 17%, 38% { opacity: 1; } 39%, 97% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes boot-close { from { transform: rotate(-34deg); } to { transform: rotate(0); } }
+@keyframes boot-trip { 0% { transform: rotate(-34deg); } 16%, 34% { transform: rotate(0); } 42%, 82% { transform: rotate(-34deg); } 100% { transform: rotate(0); } }
+@keyframes boot-blink { 50% { opacity: 0; } }
+@keyframes boot-power {
+  0% { transform: scale(0.02, 0.004); filter: brightness(9); }
+  30% { transform: scale(1, 0.004); filter: brightness(9); }
+  42% { transform: scale(1, 0.3); filter: brightness(2.4); }
+  66% { transform: scale(1, 1.02); filter: brightness(1.6); }
+  100% { transform: none; filter: none; }
+}
+@keyframes boot-camera { from { transform: translateZ(-170px) rotateY(15deg) rotateX(6deg); } to { transform: none; } }
+@keyframes boot-tear {
+  0%, 27.4% { transform: none; filter: none; }
+  27.5% { transform: translate(14px, 0) skewX(1.5deg); filter: brightness(1.4); }
+  28.4% { transform: translate(-9px, 3px); }
+  29.4% { transform: translate(4px, 0); filter: brightness(0.6); }
+  30.3%, 94.6% { transform: none; filter: none; }
+  94.7% { transform: translate(-16px, 0) skewX(-2deg); }
+  95.8% { transform: translate(9px, -4px) skewX(1deg); }
+  96.8% { transform: translate(0, 46px) skewX(3deg); }
+  98.2% { transform: translate(-30px, -90px) skewX(-7deg); }
+  100% { transform: translate(40px, -210px) skewX(12deg); }
+}
+@keyframes boot-roll { from { transform: translateY(-110%); } to { transform: translateY(480%); } }
+@keyframes boot-into { from { transform: none; } to { transform: scale(1.16); } }
+@keyframes boot-fade { to { opacity: 0; } }
+@keyframes boot-gone { 0% { visibility: visible; } 1%, 100% { visibility: hidden; } }
+@keyframes boot-seen { 0%, 100% { visibility: visible; } }
+@keyframes boot-hop {
+  0% { transform: none; }
+  12% { transform: translate(9%, -13%); }
+  25% { transform: translate(-14%, 8%) scaleX(-1); }
+  37% { transform: translate(5%, 15%); }
+  50% { transform: translate(-8%, -10%) scaleY(-1); }
+  62% { transform: translate(15%, 3%); }
+  75% { transform: translate(-4%, 12%) scale(-1); }
+  87% { transform: translate(11%, -6%); }
+}
+@keyframes boot-static {
+  0% { opacity: 0; }
+  8% { opacity: 0.35; }
+  12%, 29% { opacity: 1; }
+  35% { opacity: 0.4; }
+  43% { opacity: 0.52; }
+  50% { opacity: 0.2; }
+  60% { opacity: 0.3; }
+  72% { opacity: 0.1; }
+  100% { opacity: 0; }
+}
+@keyframes boot-bar { 0% { opacity: 0; transform: none; } 4%, 90% { opacity: 0.85; } 100% { opacity: 0; transform: translateY(var(--boot-travel)); } }
+@keyframes boot-lock {
+  0% { transform: translate(3%, 38%) skewX(-9deg); filter: brightness(0.55) saturate(0.2); }
+  18% { transform: translate(-2%, -16%) skewX(6deg); filter: brightness(0.7) saturate(0.3); }
+  30% { transform: translate(1.5%, 7%) skewX(-3deg); }
+  42% { transform: translate(-0.8%, -2%) skewX(1deg); filter: brightness(1.15) saturate(0.6); }
+  54% { transform: translate(0.3%, 0.4%); }
+  55%, 70% { transform: none; }
+  71% { transform: translate(-0.7%, 0); }
+  75%, 100% { transform: none; filter: none; }
+}

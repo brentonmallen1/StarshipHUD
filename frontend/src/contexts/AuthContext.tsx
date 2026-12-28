@@ -197,14 +197,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider value={value}>
-      {children}
-      {/* Force password change modal for users with must_change_password flag */}
-      {realUser?.must_change_password && (
+      {/* The API refuses everything else until the temporary password is replaced */}
+      {realUser?.must_change_password ? (
         <ChangePasswordModal
           isOpen={true}
           onClose={() => {}}
           forced={true}
         />
+      ) : (
+        children
       )}
     </AuthContext.Provider>
   );

@@ -38,7 +38,7 @@
 
 .task-count {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-muted);
   padding: 4px 8px;
@@ -74,7 +74,7 @@
 }
 
 .more-indicator {
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   opacity: 0.7;
 }
@@ -151,7 +151,7 @@
 /* Priority-based border colors */
 .task-item.priority-critical {
   border-left-color: var(--color-critical);
-  animation: pulse-critical 2s infinite;
+  animation: task-item-pulse 2s infinite;
 }
 
 .task-item.priority-high {
@@ -166,7 +166,7 @@
   border-left-color: var(--color-text-muted);
 }
 
-@keyframes pulse-critical {
+@keyframes task-item-pulse {
   0%, 100% {
     border-left-color: var(--color-critical);
     box-shadow: 0 0 0 transparent;
@@ -199,7 +199,7 @@
 /* Status Badges */
 .task-status {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   letter-spacing: 0.05em;
   padding: 2px 8px;
@@ -240,7 +240,7 @@
 /* Timer */
 .task-timer {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-degraded);
   margin-top: 4px;
@@ -263,13 +263,13 @@
 
 .task-location {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
 .task-assigned {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   margin-bottom: 4px;
 }
@@ -290,6 +290,6 @@
 
 .task-actions .btn {
   flex: 1;
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   padding: 6px 12px;
 }

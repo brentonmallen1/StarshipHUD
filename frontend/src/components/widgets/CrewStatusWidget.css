@@ -10,16 +10,6 @@
   overflow: hidden;
 }
 
-.crew-status-widget.editing {
-  padding: 12px;
-}
-
-.editing-hint {
-  font-size: 0.875rem;
-  color: var(--color-text-muted);
-  margin: 8px 0 0 0;
-}
-
 /* Header */
 .crew-header {
   display: flex;
@@ -48,7 +38,7 @@
 
 .crew-count {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-muted);
   padding: 4px 8px;
@@ -72,7 +62,7 @@
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   padding: 3px 8px;
   border: 1px solid var(--color-border);
@@ -164,7 +154,7 @@
 .sort-btn {
   flex: 1;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   padding: 4px 8px;
   border: none;
@@ -241,7 +231,7 @@
 
 .crew-row.status-critical {
   border-left-color: var(--color-critical);
-  animation: pulse-critical 2s infinite;
+  animation: crew-row-pulse 2s infinite;
 }
 
 .crew-row.status-deceased {
@@ -263,7 +253,7 @@
   background: linear-gradient(90deg, color-mix(in srgb, var(--color-accent-pink) 5%, transparent) 0%, transparent 50%);
 }
 
-@keyframes pulse-critical {
+@keyframes crew-row-pulse {
   0%, 100% {
     box-shadow: 0 0 0 transparent;
   }
@@ -300,13 +290,13 @@
 .crew-row.status-incapacitated .status-dot { background: var(--color-compromised); }
 .crew-row.status-critical .status-dot {
   background: var(--color-critical);
-  animation: blink 1s infinite;
+  animation: crew-blink 1s infinite;
 }
 .crew-row.status-deceased .status-dot { background: var(--color-text-muted); }
 .crew-row.status-on_leave .status-dot { background: var(--color-accent-cyan); }
 .crew-row.status-missing .status-dot { background: var(--color-text-muted); }
 
-@keyframes blink {
+@keyframes crew-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
 }
@@ -330,7 +320,7 @@
 }
 
 .pc-badge {
-  font-size: 0.5rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   padding: 1px 4px;
   background: var(--color-accent-cyan);
@@ -340,7 +330,7 @@
 }
 
 .crew-role {
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -349,7 +339,7 @@
 
 .status-label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 3px;
@@ -399,7 +389,7 @@
 
 .condition-count {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   padding: 1px 5px;
   background: color-mix(in srgb, var(--color-accent-pink) 20%, transparent);
@@ -427,7 +417,7 @@
 }
 
 .crew-status-widget.compact .status-label {
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   padding: 2px 5px;
 }
 
@@ -458,7 +448,7 @@
   border: 1px solid var(--color-border);
   border-radius: 4px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   color: var(--color-text-primary);
   white-space: nowrap;

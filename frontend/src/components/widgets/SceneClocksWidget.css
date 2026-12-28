@@ -11,29 +11,6 @@
   overflow: hidden;
 }
 
-/* Editing mode placeholder */
-.scene-clocks-widget--editing {
-  align-items: center;
-  justify-content: center;
-  opacity: 0.85;
-}
-
-.scene-clocks-widget__label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
-
-.scene-clocks-widget__hint {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--color-text-dim);
-  margin-top: var(--space-xs);
-}
-
 /* ─── Empty State ──────────────────────────────────────────────── */
 
 .scene-clocks__empty {
@@ -115,7 +92,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
   background: transparent;
   border: none;
@@ -213,7 +190,7 @@
 
 .scene-clocks__clock-title {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--color-text);
   text-align: center;
@@ -225,7 +202,7 @@
 
 .scene-clocks__clock-status {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-dim);
 }
 

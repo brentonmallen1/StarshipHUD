@@ -3,7 +3,8 @@ import { useAssets } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useUpdateAsset, useCreateAsset, useDeleteAsset } from '../../hooks/useMutations';
 import { D20Loader } from '../../components/ui/D20Loader';
-import type { Asset, AssetType, SystemStatus, FireMode, MountLocation } from '../../types';
+import type { Asset, AssetType, SystemStatus, FireMode, MountLocation, Patch } from '../../types';
+import { ModalFrame } from '../../components/ui/ModalFrame';
 import './Admin.css';
 
 const ASSET_TYPE_LABELS: Record<AssetType, string> = {
@@ -24,7 +25,7 @@ export function AdminAssets() {
 
   // Edit modal state
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
-  const [editData, setEditData] = useState<Partial<Asset>>({});
+  const [editData, setEditData] = useState<Patch<Asset>>({});
 
   // Create state
   const [newAsset, setNewAsset] = useState<Partial<Asset>>({
@@ -349,8 +350,7 @@ export function AdminAssets() {
 
       {/* Edit Modal */}
       {editingAsset && (
-        <div className="modal-overlay" onClick={closeEditModal}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <ModalFrame label={`Edit Asset: ${editingAsset.name}`} className="modal" onClose={closeEditModal}>
             <div className="modal-header">
               <h3>Edit Asset: {editingAsset.name}</h3>
               <button className="modal-close" onClick={closeEditModal}>&times;</button>
@@ -369,7 +369,7 @@ export function AdminAssets() {
                 <div className="form-field">
                   <label>Type</label>
                   <select
-                    value={editData.asset_type}
+                    value={editData.asset_type ?? ''}
                     onChange={(e) => setEditData({ ...editData, asset_type: e.target.value as AssetType })}
                   >
                     {Object.entries(ASSET_TYPE_LABELS).map(([value, label]) => (
@@ -381,7 +381,7 @@ export function AdminAssets() {
                 <div className="form-field">
                   <label>Status</label>
                   <select
-                    value={editData.status}
+                    value={editData.status ?? ''}
                     onChange={(e) => setEditData({ ...editData, status: e.target.value as SystemStatus })}
                   >
                     <option value="optimal">Optimal</option>
@@ -398,7 +398,7 @@ export function AdminAssets() {
                   <label>Mount Location</label>
                   <select
                     value={editData.mount_location || ''}
-                    onChange={(e) => setEditData({ ...editData, mount_location: (e.target.value as MountLocation) || undefined })}
+                    onChange={(e) => setEditData({ ...editData, mount_location: (e.target.value as MountLocation) || null })}
                   >
                     <option value="">None</option>
                     <option value="port">Port</option>
@@ -466,7 +466,7 @@ export function AdminAssets() {
                   <input
                     type="number"
                     value={editData.damage ?? ''}
-                    onChange={(e) => setEditData({ ...editData, damage: e.target.value ? Number(e.target.value) : undefined })}
+                    onChange={(e) => setEditData({ ...editData, damage: e.target.value ? Number(e.target.value) : null })}
                     placeholder="Optional"
                   />
                 </div>
@@ -476,7 +476,7 @@ export function AdminAssets() {
                   <input
                     type="number"
                     value={editData.accuracy ?? ''}
-                    onChange={(e) => setEditData({ ...editData, accuracy: e.target.value ? Number(e.target.value) : undefined })}
+                    onChange={(e) => setEditData({ ...editData, accuracy: e.target.value ? Number(e.target.value) : null })}
                     placeholder="0-100"
                     min="0"
                     max="100"
@@ -489,7 +489,7 @@ export function AdminAssets() {
                     type="number"
                     step="0.1"
                     value={editData.charge_time ?? ''}
-                    onChange={(e) => setEditData({ ...editData, charge_time: e.target.value ? Number(e.target.value) : undefined })}
+                    onChange={(e) => setEditData({ ...editData, charge_time: e.target.value ? Number(e.target.value) : null })}
                     placeholder="Optional"
                   />
                 </div>
@@ -500,7 +500,7 @@ export function AdminAssets() {
                     type="number"
                     step="0.1"
                     value={editData.cooldown ?? ''}
-                    onChange={(e) => setEditData({ ...editData, cooldown: e.target.value ? Number(e.target.value) : undefined })}
+                    onChange={(e) => setEditData({ ...editData, cooldown: e.target.value ? Number(e.target.value) : null })}
                     placeholder="Optional"
                   />
                 </div>
@@ -509,7 +509,7 @@ export function AdminAssets() {
                   <label>Fire Mode</label>
                   <select
                     value={editData.fire_mode || ''}
-                    onChange={(e) => setEditData({ ...editData, fire_mode: (e.target.value as FireMode) || undefined })}
+                    onChange={(e) => setEditData({ ...editData, fire_mode: (e.target.value as FireMode) || null })}
                   >
                     <option value="">None</option>
                     <option value="single">Single</option>
@@ -543,8 +543,7 @@ export function AdminAssets() {
               <button className="btn" onClick={closeEditModal}>Cancel</button>
               <button className="btn btn-primary" onClick={saveChanges}>Save Changes</button>
             </div>
-          </div>
-        </div>
+        </ModalFrame>
       )}
     </div>
   );

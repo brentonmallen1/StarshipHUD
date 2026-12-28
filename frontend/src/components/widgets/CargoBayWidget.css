@@ -135,7 +135,7 @@
 }
 
 .cargo-piece-label {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   font-weight: 600;
   fill: var(--color-text-primary);
@@ -145,7 +145,7 @@
 }
 
 .cargo-piece-quantity {
-  font-size: 8px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   font-weight: 400;
   fill: var(--color-text-secondary);
@@ -178,7 +178,7 @@
   background: var(--color-bg-tertiary);
   border: 1px solid var(--color-border);
   border-radius: 3px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   color: var(--color-text-muted);
 }
@@ -267,7 +267,7 @@
 }
 
 .cargo-detail-label {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   color: var(--color-text-muted);
   text-transform: uppercase;
@@ -284,7 +284,7 @@
 }
 
 .cargo-detail-description {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 1.4;
   color: var(--color-text-secondary);
 }
@@ -299,7 +299,7 @@
   width: 100%;
   min-height: 90%;
   padding: var(--space-xs);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   line-height: 1.4;
   background: var(--color-bg-tertiary);
@@ -319,7 +319,7 @@
 }
 
 .cargo-notes-display {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   line-height: 1.4;
   color: var(--color-text-secondary);
   white-space: pre-wrap;
@@ -348,7 +348,7 @@
 .cargo-action-btn {
   flex: 1;
   padding: var(--space-xs);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   background: var(--color-bg-tertiary);
   border: 1px solid var(--color-border);
@@ -382,7 +382,7 @@
 .cargo-inventory-toggle {
   width: 100%;
   padding: var(--space-xs) var(--space-sm);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono);
   background: transparent;
   border: none;
@@ -434,7 +434,7 @@
 }
 
 .cargo-inventory-name {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--color-text-primary);
   white-space: nowrap;
@@ -443,61 +443,13 @@
 }
 
 .cargo-inventory-size {
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }
 
 .cargo-inventory-empty {
   color: var(--color-text-muted);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-style: italic;
 }
 
-/* Editing mode */
-.cargo-bay-widget.editing {
-  padding: var(--space-md);
-}
-
-/* Editing mode styles */
-.cargo-bay-widget.editing .widget-title {
-  font-size: 12px;
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  color: var(--color-text-primary);
-  margin-bottom: var(--space-sm);
-}
-
-.cargo-bay-widget.editing .editing-hint {
-  font-size: 11px;
-  color: var(--color-text-muted);
-  margin: 0 0 var(--space-xs) 0;
-}
-
-.cargo-bay-widget.editing .editing-label {
-  display: block;
-  margin-bottom: var(--space-xs);
-}
-
-.cargo-bay-widget.editing .editing-list {
-  margin: 0;
-  padding-left: var(--space-md);
-  list-style: none;
-}
-
-.cargo-bay-widget.editing .editing-list li {
-  font-family: var(--font-mono);
-  color: var(--color-text-secondary);
-  padding: 2px 0;
-}
-
-.cargo-bay-widget.editing .editing-list li::before {
-  content: '›';
-  margin-right: var(--space-xs);
-  color: var(--color-accent-cyan);
-}
-
-.cargo-bay-widget.editing .editing-action {
-  margin-top: var(--space-sm);
-  font-style: italic;
-  color: var(--color-text-muted);
-}

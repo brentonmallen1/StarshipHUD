@@ -12,7 +12,7 @@ const NODE_RADIUS = 12;
 const NODE_WIDTH = 100;
 const NODE_HEIGHT = 60;
 const LABEL_OFFSET = 35;
-const FONT_SIZE = 10;
+const FONT_SIZE = 11;
 
 interface GraphNode {
   id: string;
@@ -253,7 +253,7 @@ function DetailPanel({ node, systems, onClose }: DetailPanelProps) {
   );
 }
 
-export function SystemDependenciesWidget({ instance, isEditing }: WidgetRendererProps) {
+export function SystemDependenciesWidget({ instance }: WidgetRendererProps) {
   const config = getConfig<SystemDependenciesConfig>(instance.config);
   const { data: systems, isLoading, error } = useSystemStates();
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
@@ -360,20 +360,6 @@ export function SystemDependenciesWidget({ instance, isEditing }: WidgetRenderer
   const handleSelectNode = (node: GraphNode) => {
     setSelectedNode(prev => prev?.id === node.id ? null : node);
   };
-
-  if (isEditing) {
-    return (
-      <div className="system-deps-widget editing">
-        <div className="hud-title widget-title">System Dependencies</div>
-        <div className="editing-hint">
-          Shows dependency graph with status cascade visualization.
-          {config.category_filter && (
-            <span> Filtered to: {config.category_filter}</span>
-          )}
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

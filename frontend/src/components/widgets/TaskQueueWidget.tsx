@@ -1,10 +1,11 @@
-import { Suspense, useState, useMemo } from 'react';
-import type { WidgetRendererProps, Task, StationGroup } from '../../types';
+import { Suspense, useEffect, useState, useMemo } from 'react';
+import type { Task, StationGroup } from '../../types';
 import { useTasks } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useClaimTask, useCompleteTask, useCreateTask } from '../../hooks/useMutations';
 import { TaskFormModal } from './lazyAdminModals';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './TaskQueueWidget.css';
 
 // Priority order for sorting (lower = higher priority)
@@ -24,7 +25,7 @@ const STATUS_DISPLAY: Record<string, string> = {
   expired: 'EXPIRED',
 };
 
-export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
+export function TaskQueueWidget() {
   const shipId = useCurrentShipId();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
 
@@ -50,13 +51,20 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
       });
   }, [tasks]);
 
+  // Redraw the countdowns every second; an unchanged task list never re-renders by itself
+  const [, setTick] = useState(0);
+  const hasCountdown = activeTasks.some(t => t.expires_at);
+  useEffect(() => {
+    if (!hasCountdown) return;
+    const interval = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(interval);
+  }, [hasCountdown]);
+
   const handleClaimTask = (taskId: string) => {
-    if (isEditing) return;
-    claimTask.mutate({ taskId, claimedBy: 'Player' });
+    claimTask.mutate(taskId);
   };
 
   const handleCompleteTask = (taskId: string) => {
-    if (isEditing) return;
     completeTask.mutate({ taskId, status: 'succeeded' });
   };
 
@@ -127,7 +135,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
           <div className="hud-count task-count">
             {activeTasks.length} {activeTasks.length === 1 ? 'task' : 'tasks'}
           </div>
-          {!isEditing && (
+          {(
             <button
               className="hud-action task-add-btn"
               onClick={() => setIsFormModalOpen(true)}
@@ -139,7 +147,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
         </div>
       </div>
 
-      <div className="task-list">
+      <PagedList className="task-list">
         {activeTasks.length === 0 && (
           <div className="task-empty">
             <div className="empty-icon">OK</div>
@@ -179,7 +187,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
               </div>
             )}
 
-            {!isEditing && (
+            {(
               <div className="task-actions">
                 {task.status === 'pending' && (
                   <button
@@ -203,7 +211,7 @@ export function TaskQueueWidget({ isEditing }: WidgetRendererProps) {
             )}
           </div>
         ))}
-      </div>
+      </PagedList>
     </div>
 
     {isFormModalOpen && (

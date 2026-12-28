@@ -294,9 +294,8 @@ def _body_fields(request: Request, body: dict | None) -> dict:
     """Body keys the endpoint's model actually accepts (others are ignored by the API)."""
     if not body:
         return {}
-    route = request.scope.get("route")
-    body_field = getattr(route, "body_field", None)
-    model_fields = getattr(getattr(body_field, "type_", None), "model_fields", None)
+    body_field = request.scope["route"].body_field
+    model_fields = getattr(body_field.field_info.annotation, "model_fields", None) if body_field else None
     if model_fields is None:
         return dict(body)
     return {k: v for k, v in body.items() if k in model_fields}
@@ -342,22 +341,14 @@ def fields(table: str, param: str, allowed: set[str], aliases: dict[str, str] | 
 
 # Event types the player alert feed lists and lets players acknowledge/clear
 # (mirrors ALERT_EVENT_TYPES in frontend AlertFeedWidget).
-ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "scenario_executed", "cascade_failure"}
+ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "cascade_failure"}
 
 # Event data keys a player may change, by event type.
-PLAYER_EVENT_DATA_KEYS = {
-    **{t: {"acknowledged", "acknowledged_at"} for t in ALERT_EVENT_TYPES},
-    "transmission_received": {
-        "decrypted",
-        "decryption_attempts",
-        "decryption_locked",
-        "decryption_cooldown_until",
-    },
-}
+PLAYER_EVENT_DATA_KEYS = {t: {"acknowledged", "acknowledged_at"} for t in ALERT_EVENT_TYPES}
 
 
 async def _event_patch(ctx: RuleContext) -> None:
-    """Players may acknowledge alerts, record decryption attempts and clear received transmissions."""
+    """Players may acknowledge alerts and clear received transmissions."""
     row = await ctx.fetch("SELECT * FROM events WHERE id = ?", "event_id")
     event_type = row["type"]
     changed = changed_fields(ctx.request, ctx.body, row)
@@ -385,6 +376,11 @@ async def _event_delete(ctx: RuleContext) -> None:
     row = await ctx.fetch("SELECT type FROM events WHERE id = ?", "event_id")
     if row["type"] not in ALERT_EVENT_TYPES:
         raise _forbid("Players may only clear alerts")
+
+
+async def _task_create(ctx: RuleContext) -> None:
+    """Players may add tasks, but consequences change the ship, so only the GM sets those."""
+    _deny_fields({f for f in ("on_success", "on_failure", "on_expire") if (ctx.body or {}).get(f)})
 
 
 async def _waypoint_create(ctx: RuleContext) -> None:
@@ -419,12 +415,13 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/contacts"): allow(),
     ("PATCH", "/api/contacts/{contact_id}"): allow(),
     # Task queue widget
-    ("POST", "/api/tasks"): allow(),
+    ("POST", "/api/tasks"): _task_create,
     ("POST", "/api/tasks/{task_id}/claim"): allow(),
     ("POST", "/api/tasks/{task_id}/complete"): allow(),
     # Alerts (acknowledge/clear) and transmissions (decrypt/clear)
     ("PATCH", "/api/events/{event_id}"): _event_patch,
     ("DELETE", "/api/events/{event_id}"): _event_delete,
+    ("POST", "/api/events/{event_id}/decryption"): allow(),
     # Widgets persist runtime config (pinned contacts, ticks, notes)
     ("PATCH", "/api/panels/widgets/{widget_id}"): fields("widget_instances", "widget_id", {"config"}),
     # Player waypoints on the sector map overlay
@@ -458,6 +455,21 @@ GM_ONLY_READS: set[str] = {
 # ---------------------------------------------------------------------------
 
 
+def _full_route_path(request: Request) -> str:
+    """The matched route with its /api prefix, e.g. /api/tasks/{task_id}.
+
+    The rules below are keyed by this. Newer FastAPI versions report only the router's
+    own part, so the prefix is taken from the request. A mismatch stops the request:
+    looking up the wrong path would skip the visibility checks.
+    """
+    route = request.scope["route"]
+    own_part = route.path_format.format(**request.path_params)
+    requested = request.scope["path"]
+    if not requested.endswith(own_part):
+        raise RuntimeError(f"Route {route.path_format} does not match the request")
+    return requested.removesuffix(own_part) + route.path_format
+
+
 async def authorize_request(
     request: Request,
     user: Annotated[dict, Depends(get_current_user)],
@@ -469,8 +481,8 @@ async def authorize_request(
         request.state.authz = authz
         return authz
 
-    route = request.scope.get("route")
-    path = getattr(route, "path", request.url.path)
+    route = request.scope["route"]
+    path = _full_route_path(request)
     parts = path.split("/")
     segment = parts[2] if len(parts) > 2 else ""
     method = request.method
@@ -490,7 +502,7 @@ async def authorize_request(
 
     if not ship_ids:
         # A player listing without naming a ship would see every ship's data.
-        declared = {p.name for p in getattr(route, "dependant", None).query_params} if route else set()
+        declared = {p.name for p in route.dependant.query_params}
         if declared & _ship_scoping_params(segment):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, "ship_id is required")
 

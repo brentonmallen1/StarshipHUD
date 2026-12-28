@@ -9,6 +9,7 @@ import type { WidgetRendererProps, Contact, ThreatLevel } from '../../types';
 import { getConfig } from '../../types';
 import type { ContactTrackerConfig } from '../../types';
 import { WidgetState } from './WidgetState';
+import { PagedList } from './PagedList';
 import './ContactTrackerWidget.css';
 
 type SortField = 'threat' | 'name' | 'lastContact';
@@ -31,7 +32,7 @@ const THREAT_LABELS: Record<ThreatLevel, string> = {
   friendly: 'FRIENDLY',
 };
 
-export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfigChange }: WidgetRendererProps) {
+export function ContactTrackerWidget({ instance, canEditData, onConfigChange }: WidgetRendererProps) {
   const shipId = useCurrentShipId();
   const config = getConfig<ContactTrackerConfig>(instance.config);
   const { data: contacts, isLoading, error } = useContacts();
@@ -229,19 +230,6 @@ export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfi
     );
   }
 
-  if (isEditing) {
-    return (
-      <div className="contact-tracker-widget editing">
-        <div className="hud-header tracker-header">
-          <h3 className="hud-title tracker-title">Contact Tracker</h3>
-        </div>
-        <p className="editing-hint">
-          Displays all known contacts with threat indicators, pinning, and expandable details.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="contact-tracker-widget">
       {/* Player Edit Modal */}
@@ -358,7 +346,7 @@ export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfi
       </div>
 
       {/* Contact List */}
-      <div className="tracker-list">
+      <PagedList key={`${filter} ${sortField} ${sortDirection}`} className="tracker-list">
         {sortedContacts.length === 0 && (
           <WidgetState kind="empty" message="No contacts found" compact />
         )}
@@ -447,7 +435,7 @@ export function ContactTrackerWidget({ instance, isEditing, canEditData, onConfi
             </div>
           );
         })}
-      </div>
+      </PagedList>
     </div>
   );
 }

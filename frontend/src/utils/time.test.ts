@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { formatElapsed, formatElapsedMs, formatRemaining, formatRemainingMs } from './time';
+
+describe('timer text', () => {
+  it('rounds a countdown up, so it shows 00:01 until it is really over', () => {
+    expect(formatRemainingMs(1)).toBe('00:01');
+    expect(formatRemainingMs(0)).toBe('00:00');
+    expect(formatRemainingMs(-1, { style: 'verbose' })).toBe('Expired');
+  });
+
+  it('rounds a count-up down', () => {
+    expect(formatElapsedMs(1999)).toBe('+00:01');
+  });
+
+  it('shows hours only when there are some, unless asked', () => {
+    expect(formatRemainingMs(309_000)).toBe('05:09');
+    expect(formatRemainingMs(309_000, { padMinutes: false })).toBe('5:09');
+    expect(formatRemainingMs(309_000, { forceHours: true, padHours: true })).toBe('00:05:09');
+    expect(formatRemainingMs(3_723_000)).toBe('1:02:03');
+    expect(formatRemainingMs(3_723_000, { style: 'verbose' })).toBe('1h 2m 3s');
+  });
+
+  it('stands still while paused', () => {
+    const paused = '2026-01-01T00:01:00Z';
+    expect(formatRemaining('2026-01-01T00:03:00Z', paused)).toBe('02:00');
+    expect(formatElapsed('2026-01-01T00:00:00Z', paused)).toBe('+01:00');
+  });
+});

@@ -5,10 +5,11 @@ import { scaleLinear } from '@visx/scale';
 import { pointRadial } from 'd3-shape';
 import { useSensorContactsWithDossiers } from '../../hooks/useShipData';
 import { useUpdateSensorContact } from '../../hooks/useMutations';
-import { widgetsApi } from '../../services/api';
+import { isApiError, widgetsApi } from '../../services/api';
 import type { WidgetRendererProps, SensorContactWithDossier, ThreatLevel } from '../../types';
 import { getConfig } from '../../types';
 import type { RadarWidgetConfig } from '../../types';
+import { useToast } from '../../contexts/ToastContext';
 import { WidgetState } from './WidgetState';
 import './RadarWidget.css';
 
@@ -70,7 +71,7 @@ function getThreatColor(threat: ThreatLevel): string {
 // Default alert proximity in km (absolute, not relative to scale)
 const DEFAULT_ALERT_PROXIMITY_KM = 5000;
 
-export function RadarWidget({ instance, isEditing, canEditData }: WidgetRendererProps) {
+export function RadarWidget({ instance, canEditData }: WidgetRendererProps) {
   const config = getConfig<RadarWidgetConfig>(instance.config);
 
   const rangeScales = config.range_scales ?? DEFAULT_RANGE_SCALES;
@@ -102,6 +103,7 @@ export function RadarWidget({ instance, isEditing, canEditData }: WidgetRenderer
   const initialAlertProximityKm = useRef(alertProximityKm);
 
   // Persist alert settings to widget config with debounce
+  const { addToast } = useToast();
   useEffect(() => {
     // Skip if values haven't changed from initial
     if (
@@ -119,12 +121,14 @@ export function RadarWidget({ instance, isEditing, canEditData }: WidgetRenderer
           alert_proximity_km: alertProximityKm,
         },
       }).catch((err) => {
-        console.error('Failed to save radar settings:', err);
+        // Players can adjust their own view; only the GM's setting is stored
+        if (isApiError(err, 403)) return;
+        addToast({ type: 'error', message: `Radar settings not saved: ${err instanceof Error ? err.message : 'unknown error'}` });
       });
     }, 500);
 
     return () => clearTimeout(timeout);
-  }, [alertThreshold, alertProximityKm, instance.id, instance.config]);
+  }, [alertThreshold, alertProximityKm, instance.id, instance.config, addToast]);
 
   const { data: contacts, isLoading, error } = useSensorContactsWithDossiers();
   const updateContact = useUpdateSensorContact();
@@ -188,28 +192,6 @@ export function RadarWidget({ instance, isEditing, canEditData }: WidgetRenderer
       setSelectedContactId(null);
     }
   }, [contacts, selectedContactId]);
-
-  if (isEditing) {
-    return (
-      <div className="radar-widget editing">
-        <div className="hud-header radar-header">
-          <h3 className="hud-title radar-title">Radar</h3>
-        </div>
-        <div className="radar-scope-container">
-          <RadarScope
-            width={200}
-            height={200}
-            currentScale={10000}
-            contacts={[]}
-            allContacts={[]}
-            selectedContactId={null}
-            onContactClick={() => {}}
-            showSweep={false}
-          />
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (
@@ -674,12 +656,12 @@ function ContactDetail({ contact, canEdit, onClose, onThreatChange }: ContactDet
         )}
 
         {contact.dossier && (
-          <a
-            href={`#/contacts/${contact.dossier.id}`}
-            className="radar-dossier-link"
-          >
-            View Dossier: {contact.dossier.name}
-          </a>
+          <div className="radar-detail-row">
+            <span className="radar-detail-row-label">Dossier</span>
+            <span className="radar-detail-row-value">
+              {contact.dossier.name}
+            </span>
+          </div>
         )}
       </div>
     </>

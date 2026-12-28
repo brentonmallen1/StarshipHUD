@@ -107,7 +107,7 @@
   letter-spacing: 2px;
   color: var(--color-accent-cyan, var(--color-accent-cyan));
   text-align: center;
-  animation: status-pulse 2s ease-in-out infinite;
+  animation: sector-status-pulse 2s ease-in-out infinite;
 }
 
 .sector-overlay__status--offline {
@@ -116,13 +116,13 @@
 }
 
 .sector-overlay__status-sub {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted, color-mix(in srgb, var(--color-highlight) 30%, transparent));
   margin-top: 6px;
   letter-spacing: 1px;
 }
 
-@keyframes status-pulse {
+@keyframes sector-status-pulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
@@ -203,7 +203,7 @@
 .sector-overlay__info-name--anomaly {
   color: var(--color-degraded, var(--color-degraded));
   letter-spacing: 2px;
-  animation: status-pulse 2s ease-in-out infinite;
+  animation: sector-status-pulse 2s ease-in-out infinite;
 }
 
 /* Waypoint mark button in overlay header */
@@ -213,7 +213,7 @@
   color: color-mix(in srgb, var(--color-accent-yellow) 60%, transparent);
   border-radius: 4px;
   padding: 5px 10px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono, monospace);
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -306,7 +306,7 @@
   color: color-mix(in srgb, var(--color-critical) 70%, transparent);
   border-radius: 4px;
   padding: 4px 10px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   font-family: var(--font-mono, monospace);
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -489,7 +489,7 @@
 
 .sector-overlay__tab--active {
   background: linear-gradient(to left, color-mix(in srgb, var(--color-accent-cyan) 40%, transparent), transparent);
-  animation: status-pulse 3s ease-in-out infinite;
+  animation: sector-status-pulse 3s ease-in-out infinite;
   transform: translateY(-50%) translateX(-50%);
 }
 
@@ -505,7 +505,7 @@
   writing-mode: vertical-rl;
   text-orientation: mixed;
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   letter-spacing: 2px;
   text-transform: uppercase;
 }
@@ -564,7 +564,7 @@
 }
 
 .sector-overlay--docked .sector-overlay__color-symbol {
-  font-size: 10px;
+  font-size: var(--font-size-xs);
 }
 
 .sector-overlay--docked .sector-overlay__close {

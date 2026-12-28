@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react';
 import type { WidgetRendererProps } from '../../types';
+import { animateCanvas } from '../../utils/motion';
 import { useBoundSystem } from '../../hooks/useBoundSystem';
 import { resolveStatusColor } from '../../utils/status';
 import { getConfig, WAVEFORM_DEFAULTS, type WaveformConfig, type WaveType } from '../../types';
@@ -104,17 +105,15 @@ function waveShape(waveType: WaveType, phase: number, hbStrength = 1, hbIrregula
 export function WaveformWidget({
   instance,
   systemStates,
-  isEditing,
 }: WidgetRendererProps) {
   const config = getConfig<WaveformConfig>(instance.config);
   const waveType: WaveType = config.wave_type ?? WAVEFORM_DEFAULTS.wave_type;
   const showName = config.show_name ?? WAVEFORM_DEFAULTS.show_name;
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animFrameRef = useRef<number>(0);
   const timeRef = useRef(0);
 
-  const { systemId, system, status } = useBoundSystem(instance, systemStates);
+  const { system, status } = useBoundSystem(instance, systemStates);
 
   const systemName = system?.name;
   const healthPct = system
@@ -216,23 +215,10 @@ export function WaveformWidget({
       ctx.shadowBlur = 0;
 
       timeRef.current += 0.03 * params.speed;
-      animFrameRef.current = requestAnimationFrame(draw);
     };
 
-    animFrameRef.current = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(animFrameRef.current);
+    return animateCanvas(canvas, draw);
   }, [status, healthPct, waveType]);
-
-  if (isEditing) {
-    return (
-      <div className="waveform-widget waveform-widget--editing">
-        <span className="waveform-widget__label">WAVEFORM</span>
-        <span className="waveform-widget__hint">
-          {systemId ? 'System bound' : 'No system bound — static wave'}
-        </span>
-      </div>
-    );
-  }
 
   return (
     <div className="waveform-widget">

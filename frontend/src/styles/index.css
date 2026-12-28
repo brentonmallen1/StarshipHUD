@@ -106,7 +106,7 @@
   --font-display: 'Science Gothic', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-size-xs: 10px;
+  --font-size-xs: 11px; /* The smallest text on a console: less is hard to read across a table */
   --font-size-sm: 12px;
   --font-size-md: 14px;
   --font-size-lg: 16px;
@@ -268,16 +268,6 @@ body {
   100% {
     transform: translate(0);
   }
-}
-
-/* Posture-based theme overrides */
-body.posture-yellow {
-  --color-border: color-mix(in srgb, var(--color-posture-yellow) 30%, transparent);
-}
-
-body.posture-red {
-  --color-border: color-mix(in srgb, var(--color-posture-red) 30%, transparent);
-  --color-bg-primary: #0f0a0a;
 }
 
 /* Panel grid */
@@ -595,4 +585,12 @@ button:focus-visible,
   width: 1px;
   height: 1px;
   overflow: hidden;
+}
+
+/* A form inside a height-limited modal must shrink with it, so the body scrolls
+   and the footer buttons stay on screen */
+.modal-content > form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }

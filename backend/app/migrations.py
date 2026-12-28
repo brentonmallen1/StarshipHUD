@@ -2,8 +2,13 @@
 Versioned database migrations.
 
 Each migration is a (version, description, async_function) tuple.
-Migrations are applied in order. Each migration receives an aiosqlite connection.
-The connection is committed after each successful migration.
+Migrations are applied in order. Each migration receives an aiosqlite connection
+and runs in its own transaction, so one that fails leaves nothing behind and the
+next start can try it again. Foreign keys are off while migrations run, because
+rebuilding a table drops the old one, which would otherwise delete the rows that
+point at it. A migration that deletes rows must therefore handle dependents itself.
+
+An existing database is copied to ``backups/`` next to it before it is changed.
 
 The _schema_version table tracks which migrations have been applied.
 For databases created before versioning was introduced, all existing
@@ -11,9 +16,14 @@ migrations are marked as applied (LEGACY_VERSION).
 """
 
 import random
+import re
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 
 import aiosqlite
+
+from app.services.system_states import drop_dead_dependencies
 
 # All inline migrations from database.py before versioning was introduced
 # are considered "legacy". Existing databases get stamped at this version.
@@ -35,7 +45,9 @@ async def apply_migrations(db: aiosqlite.Connection) -> int:
     current = await get_current_version(db)
 
     if current == -1:
-        # Version table doesn't exist — create it
+        # Version table doesn't exist — create and stamp it in one step: an empty
+        # version table would make the next start replay every legacy migration
+        await db.execute("BEGIN IMMEDIATE")
         await db.execute("""
             CREATE TABLE IF NOT EXISTS _schema_version (
                 version INTEGER NOT NULL,
@@ -43,7 +55,6 @@ async def apply_migrations(db: aiosqlite.Connection) -> int:
                 description TEXT
             )
         """)
-        await db.commit()
 
         # Detect if this is a pre-versioning database or a fresh one
         cursor = await db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='ships'")
@@ -72,8 +83,30 @@ async def apply_migrations(db: aiosqlite.Connection) -> int:
     # Apply pending migrations
     pending = [(v, desc, fn) for v, desc, fn in MIGRATIONS if v > current]
 
+    # SQLite ignores this pragma inside a transaction, so it can't be left to the migrations
+    foreign_keys = (await (await db.execute("PRAGMA foreign_keys")).fetchone())[0]
+    await db.execute("PRAGMA foreign_keys = OFF")
+    try:
+        await _run_pending(db, pending)
+    finally:
+        await db.execute(f"PRAGMA foreign_keys = {foreign_keys}")
+
+    final_version = max(current, max((v for v, _, _ in MIGRATIONS), default=current))
+    if pending:
+        print(f"[migrations] Database is now at v{final_version}")
+    else:
+        print(f"[migrations] Database is up to date at v{final_version}")
+
+    return final_version
+
+
+async def _run_pending(db: aiosqlite.Connection, pending: list) -> None:
+    """Apply each migration in its own transaction."""
     for version, description, migration_fn in pending:
         print(f"[migrations] Applying v{version}: {description}")
+        # Explicit, because Python's sqlite3 only opens a transaction for data
+        # changes: CREATE and DROP would each be permanent on their own
+        await db.execute("BEGIN IMMEDIATE")
         try:
             await migration_fn(db)
             await db.execute(
@@ -83,15 +116,39 @@ async def apply_migrations(db: aiosqlite.Connection) -> int:
             await db.commit()
         except Exception as e:
             await db.rollback()
-            raise RuntimeError(f"Migration v{version} ({description}) failed: {e}") from e
+            raise RuntimeError(
+                f"Migration v{version} ({description}) failed and was undone; the data is unchanged: {e}"
+            ) from e
 
-    final_version = max(current, max((v for v, _, _ in MIGRATIONS), default=current))
-    if pending:
-        print(f"[migrations] Database is now at v{final_version}")
-    else:
-        print(f"[migrations] Database is up to date at v{final_version}")
 
-    return final_version
+async def backup_before_upgrade(db: aiosqlite.Connection, db_path: Path) -> Path | None:
+    """
+    Copy an existing database that is about to be upgraded. Returns the copy's path.
+
+    Call it before anything touches the schema. At most one copy is made per day and
+    starting version, and it is never overwritten: a container that restarts in a loop
+    because an upgrade fails must not fill the disk.
+    """
+    cursor = await db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ships'")
+    if not await cursor.fetchone():
+        return None  # brand-new database
+    current = await get_current_version(db)
+    if current >= MIGRATIONS[-1][0]:
+        return None
+    label = f"v{current}" if current > 0 else "unversioned"
+    today = datetime.now(UTC).date().isoformat()
+    target = db_path.parent / "backups" / f"{db_path.stem}-{today}-before-upgrade-from-{label}.db"
+    if target.exists():
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # VACUUM INTO includes changes still in the write-ahead log, which a file copy misses.
+    # The rename makes sure an interrupted copy never passes for a complete one.
+    partial = target.with_suffix(".partial")
+    partial.unlink(missing_ok=True)
+    await db.execute("VACUUM INTO ?", (str(partial),))
+    partial.rename(target)
+    print(f"[migrations] Copied the database to {target} before upgrading")
+    return target
 
 
 # ---------------------------------------------------------------------------
@@ -196,7 +253,6 @@ async def _m13_recreate_system_states_for_optimal(db: aiosqlite.Connection):
     if row and row[0]:
         table_sql = row[0]
         if "fully_operational" in table_sql and "optimal" not in table_sql:
-            await db.execute("PRAGMA foreign_keys = OFF")
             await db.execute("""
                 CREATE TABLE system_states_new (
                     id TEXT PRIMARY KEY,
@@ -222,7 +278,6 @@ async def _m13_recreate_system_states_for_optimal(db: aiosqlite.Connection):
             await db.execute("DROP TABLE system_states")
             await db.execute("ALTER TABLE system_states_new RENAME TO system_states")
             await db.execute("CREATE INDEX IF NOT EXISTS idx_system_states_ship ON system_states(ship_id)")
-            await db.execute("PRAGMA foreign_keys = ON")
 
 
 async def _m14_recreate_assets_for_optimal(db: aiosqlite.Connection):
@@ -231,7 +286,6 @@ async def _m14_recreate_assets_for_optimal(db: aiosqlite.Connection):
     if row and row[0]:
         table_sql = row[0]
         if "fully_operational" in table_sql and "optimal" not in table_sql:
-            await db.execute("PRAGMA foreign_keys = OFF")
             await db.execute("""
                 CREATE TABLE assets_new (
                     id TEXT PRIMARY KEY,
@@ -270,7 +324,6 @@ async def _m14_recreate_assets_for_optimal(db: aiosqlite.Connection):
             await db.execute("ALTER TABLE assets_new RENAME TO assets")
             await db.execute("CREATE INDEX IF NOT EXISTS idx_assets_ship ON assets(ship_id)")
             await db.execute("CREATE INDEX IF NOT EXISTS idx_assets_type ON assets(asset_type)")
-            await db.execute("PRAGMA foreign_keys = ON")
 
 
 async def _m15_cargo_size_class(db: aiosqlite.Connection):
@@ -396,7 +449,6 @@ async def _m20_cargo_compose_notes(db: aiosqlite.Connection):
 
 async def _m21_holomap_markers_fk_on_delete(db: aiosqlite.Connection):
     """Recreate holomap_markers with ON DELETE SET NULL for incident/task refs."""
-    await db.execute("PRAGMA foreign_keys = OFF")
     await db.execute("""
         CREATE TABLE holomap_markers_new (
             id TEXT PRIMARY KEY,
@@ -418,7 +470,6 @@ async def _m21_holomap_markers_fk_on_delete(db: aiosqlite.Connection):
     await db.execute("DROP TABLE holomap_markers")
     await db.execute("ALTER TABLE holomap_markers_new RENAME TO holomap_markers")
     await db.execute("CREATE INDEX IF NOT EXISTS idx_holomap_markers_layer ON holomap_markers(layer_id)")
-    await db.execute("PRAGMA foreign_keys = ON")
 
 
 async def _m22_events_source(db: aiosqlite.Connection):
@@ -460,7 +511,6 @@ async def _m27_sector_map_objects_visibility_and_rotation(db: aiosqlite.Connecti
     if "visibility_state" in cols:
         return  # already applied
 
-    await db.execute("PRAGMA foreign_keys = OFF")
     await db.execute("""
         CREATE TABLE sector_map_objects_new (
             id TEXT PRIMARY KEY,
@@ -492,7 +542,6 @@ async def _m27_sector_map_objects_visibility_and_rotation(db: aiosqlite.Connecti
     await db.execute("DROP TABLE sector_map_objects")
     await db.execute("ALTER TABLE sector_map_objects_new RENAME TO sector_map_objects")
     await db.execute("CREATE INDEX IF NOT EXISTS idx_sector_map_objects_map ON sector_map_objects(map_id)")
-    await db.execute("PRAGMA foreign_keys = ON")
 
 
 async def _m28_sector_maps_transforms_and_radius(db: aiosqlite.Connection):
@@ -704,173 +753,165 @@ async def _m37_migrate_constellation_to_uuid(db: aiosqlite.Connection):
 
     print(f"[m37] Migrating ship ID 'constellation' -> '{new_uuid}'")
 
-    # Disable foreign keys for the migration
-    await db.execute("PRAGMA foreign_keys = OFF")
+    # Tables with ship_id as a regular foreign key column
+    fk_tables = [
+        "panels", "system_states", "events", "scenarios", "incidents",
+        "tasks", "datasets", "contacts", "crew", "sensor_contacts",
+        "holomap_layers", "timeline_bookmarks", "task_spawn_rules",
+        "assets", "cargo", "cargo_bays", "cargo_categories",
+        "sector_maps", "sector_sprites", "gm_waypoint_presets", "timers"
+    ]
 
-    try:
-        # Tables with ship_id as a regular foreign key column
-        fk_tables = [
-            "panels", "system_states", "events", "scenarios", "incidents",
-            "tasks", "datasets", "contacts", "crew", "sensor_contacts",
-            "holomap_layers", "timeline_bookmarks", "task_spawn_rules",
-            "assets", "cargo", "cargo_bays", "cargo_categories",
-            "sector_maps", "sector_sprites", "gm_waypoint_presets", "timers"
-        ]
+    # Tables with prefixed entity IDs that need updating
+    prefixed_tables = [
+        "panels", "system_states", "scenarios", "contacts", "crew",
+        "assets", "cargo", "cargo_bays", "cargo_categories",
+        "holomap_layers", "holomap_markers", "timeline_bookmarks",
+        "sector_maps", "sector_sprites", "gm_waypoint_presets"
+    ]
 
-        # Tables with prefixed entity IDs that need updating
-        prefixed_tables = [
-            "panels", "system_states", "scenarios", "contacts", "crew",
-            "assets", "cargo", "cargo_bays", "cargo_categories",
-            "holomap_layers", "holomap_markers", "timeline_bookmarks",
-            "sector_maps", "sector_sprites", "gm_waypoint_presets"
-        ]
+    # 1. Update the ships table primary key
+    await db.execute("UPDATE ships SET id = ? WHERE id = 'constellation'", (new_uuid,))
 
-        # 1. Update the ships table primary key
-        await db.execute("UPDATE ships SET id = ? WHERE id = 'constellation'", (new_uuid,))
+    # 2. Update posture_state (ship_id is PRIMARY KEY)
+    await db.execute("""
+        INSERT INTO posture_state (ship_id, posture, posture_set_at, posture_set_by, roe, hail_active, updated_at)
+        SELECT ?, posture, posture_set_at, posture_set_by, roe, hail_active, updated_at
+        FROM posture_state WHERE ship_id = 'constellation'
+    """, (new_uuid,))
+    await db.execute("DELETE FROM posture_state WHERE ship_id = 'constellation'")
 
-        # 2. Update posture_state (ship_id is PRIMARY KEY)
+    # 3. Update glitch_state (ship_id is PRIMARY KEY)
+    cursor = await db.execute("SELECT * FROM glitch_state WHERE ship_id = 'constellation'")
+    if await cursor.fetchone():
         await db.execute("""
-            INSERT INTO posture_state (ship_id, posture, posture_set_at, posture_set_by, roe, hail_active, updated_at)
-            SELECT ?, posture, posture_set_at, posture_set_by, roe, hail_active, updated_at
-            FROM posture_state WHERE ship_id = 'constellation'
+            INSERT INTO glitch_state (ship_id, intensity, panel_overrides, updated_at)
+            SELECT ?, intensity, panel_overrides, updated_at
+            FROM glitch_state WHERE ship_id = 'constellation'
         """, (new_uuid,))
-        await db.execute("DELETE FROM posture_state WHERE ship_id = 'constellation'")
+        await db.execute("DELETE FROM glitch_state WHERE ship_id = 'constellation'")
 
-        # 3. Update glitch_state (ship_id is PRIMARY KEY)
-        cursor = await db.execute("SELECT * FROM glitch_state WHERE ship_id = 'constellation'")
-        if await cursor.fetchone():
-            await db.execute("""
-                INSERT INTO glitch_state (ship_id, intensity, panel_overrides, updated_at)
-                SELECT ?, intensity, panel_overrides, updated_at
-                FROM glitch_state WHERE ship_id = 'constellation'
-            """, (new_uuid,))
-            await db.execute("DELETE FROM glitch_state WHERE ship_id = 'constellation'")
+    # 4. Update ship_id foreign keys in all tables
+    for table in fk_tables:
+        await db.execute(
+            f"UPDATE {table} SET ship_id = ? WHERE ship_id = 'constellation'",
+            (new_uuid,)
+        )
 
-        # 4. Update ship_id foreign keys in all tables
-        for table in fk_tables:
-            await db.execute(
-                f"UPDATE {table} SET ship_id = ? WHERE ship_id = 'constellation'",
-                (new_uuid,)
-            )
-
-        # 5. Update prefixed entity IDs
-        for table in prefixed_tables:
-            await db.execute(f"""
-                UPDATE {table}
-                SET id = REPLACE(id, ?, ?)
-                WHERE id LIKE 'constellation_%'
-            """, (old_prefix, new_prefix))
-
-        # 6. Update widget_instances panel_id references
-        await db.execute("""
-            UPDATE widget_instances
-            SET panel_id = REPLACE(panel_id, ?, ?)
-            WHERE panel_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix))
-
-        # 7. Update widget_instances bindings that reference entity IDs
-        await db.execute("""
-            UPDATE widget_instances
-            SET bindings = REPLACE(bindings, ?, ?)
-            WHERE bindings LIKE '%constellation_%'
-        """, (old_prefix, new_prefix))
-
-        # 8. Update widget_instances config that might have ship name references
-        # (Title widgets with hardcoded ship names - these become placeholders)
-        await db.execute("""
-            UPDATE widget_instances
-            SET config = REPLACE(config, 'ISV Constellation', '{{ship_name}}')
-            WHERE config LIKE '%ISV Constellation%'
-        """)
-
-        # 9. Update scenario actions that reference system state IDs
-        await db.execute("""
-            UPDATE scenarios
-            SET actions = REPLACE(actions, ?, ?)
-            WHERE actions LIKE '%constellation_%'
-        """, (old_prefix, new_prefix))
-
-        # 10. Update holomap markers layer_id references
-        await db.execute("""
-            UPDATE holomap_markers
-            SET layer_id = REPLACE(layer_id, ?, ?)
-            WHERE layer_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix))
-
-        # 11. Update cargo placements (cargo_id and bay_id)
-        await db.execute("""
-            UPDATE cargo_placements
-            SET id = REPLACE(id, ?, ?),
-                cargo_id = REPLACE(cargo_id, ?, ?),
-                bay_id = REPLACE(bay_id, ?, ?)
+    # 5. Update prefixed entity IDs
+    for table in prefixed_tables:
+        await db.execute(f"""
+            UPDATE {table}
+            SET id = REPLACE(id, ?, ?)
             WHERE id LIKE 'constellation_%'
-                OR cargo_id LIKE 'constellation_%'
-                OR bay_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix, old_prefix, new_prefix, old_prefix, new_prefix))
-
-        # 12. Update cargo category_id references
-        await db.execute("""
-            UPDATE cargo
-            SET category_id = REPLACE(category_id, ?, ?)
-            WHERE category_id LIKE 'constellation_%'
         """, (old_prefix, new_prefix))
 
-        # 13. Update sector_map_objects (map_id, sprite_id)
-        await db.execute("""
-            UPDATE sector_map_objects
-            SET map_id = REPLACE(map_id, ?, ?),
-                sprite_id = REPLACE(sprite_id, ?, ?)
-            WHERE map_id LIKE 'constellation_%'
-                OR sprite_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix, old_prefix, new_prefix))
+    # 6. Update widget_instances panel_id references
+    await db.execute("""
+        UPDATE widget_instances
+        SET panel_id = REPLACE(panel_id, ?, ?)
+        WHERE panel_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix))
 
-        # 14. Update sector_map_waypoints (map_id)
-        await db.execute("""
-            UPDATE sector_map_waypoints
-            SET map_id = REPLACE(map_id, ?, ?)
-            WHERE map_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix))
+    # 7. Update widget_instances bindings that reference entity IDs
+    await db.execute("""
+        UPDATE widget_instances
+        SET bindings = REPLACE(bindings, ?, ?)
+        WHERE bindings LIKE '%constellation_%'
+    """, (old_prefix, new_prefix))
 
-        # 15. Update timers (scenario_id)
-        await db.execute("""
-            UPDATE timers
-            SET scenario_id = REPLACE(scenario_id, ?, ?)
-            WHERE scenario_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix))
+    # 8. Update widget_instances config that might have ship name references
+    # (Title widgets with hardcoded ship names - these become placeholders)
+    await db.execute("""
+        UPDATE widget_instances
+        SET config = REPLACE(config, 'ISV Constellation', '{{ship_name}}')
+        WHERE config LIKE '%ISV Constellation%'
+    """)
 
-        # 16. Update incidents (linked_system_ids JSON array)
-        await db.execute("""
-            UPDATE incidents
-            SET linked_system_ids = REPLACE(linked_system_ids, ?, ?)
-            WHERE linked_system_ids LIKE '%constellation_%'
-        """, (old_prefix, new_prefix))
+    # 9. Update scenario actions that reference system state IDs
+    await db.execute("""
+        UPDATE scenarios
+        SET actions = REPLACE(actions, ?, ?)
+        WHERE actions LIKE '%constellation_%'
+    """, (old_prefix, new_prefix))
 
-        # 17. Update tasks (incident_id)
-        await db.execute("""
-            UPDATE tasks
-            SET incident_id = REPLACE(incident_id, ?, ?)
-            WHERE incident_id LIKE 'constellation_%'
-        """, (old_prefix, new_prefix))
+    # 10. Update holomap markers layer_id references
+    await db.execute("""
+        UPDATE holomap_markers
+        SET layer_id = REPLACE(layer_id, ?, ?)
+        WHERE layer_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix))
 
-        # 18. Update assets depends_on (JSON array)
-        await db.execute("""
-            UPDATE assets
-            SET depends_on = REPLACE(depends_on, ?, ?)
-            WHERE depends_on LIKE '%constellation_%'
-        """, (old_prefix, new_prefix))
+    # 11. Update cargo placements (cargo_id and bay_id)
+    await db.execute("""
+        UPDATE cargo_placements
+        SET id = REPLACE(id, ?, ?),
+            cargo_id = REPLACE(cargo_id, ?, ?),
+            bay_id = REPLACE(bay_id, ?, ?)
+        WHERE id LIKE 'constellation_%'
+            OR cargo_id LIKE 'constellation_%'
+            OR bay_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix, old_prefix, new_prefix, old_prefix, new_prefix))
 
-        # 19. Update system_states depends_on (JSON array)
-        await db.execute("""
-            UPDATE system_states
-            SET depends_on = REPLACE(depends_on, ?, ?)
-            WHERE depends_on LIKE '%constellation_%'
-        """, (old_prefix, new_prefix))
+    # 12. Update cargo category_id references
+    await db.execute("""
+        UPDATE cargo
+        SET category_id = REPLACE(category_id, ?, ?)
+        WHERE category_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix))
 
-        print(f"[m37] Migration complete: updated all 'constellation' references to '{new_uuid}'")
+    # 13. Update sector_map_objects (map_id, sprite_id)
+    await db.execute("""
+        UPDATE sector_map_objects
+        SET map_id = REPLACE(map_id, ?, ?),
+            sprite_id = REPLACE(sprite_id, ?, ?)
+        WHERE map_id LIKE 'constellation_%'
+            OR sprite_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix, old_prefix, new_prefix))
 
-    finally:
-        # Re-enable foreign keys
-        await db.execute("PRAGMA foreign_keys = ON")
+    # 14. Update sector_map_waypoints (map_id)
+    await db.execute("""
+        UPDATE sector_map_waypoints
+        SET map_id = REPLACE(map_id, ?, ?)
+        WHERE map_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix))
+
+    # 15. Update timers (scenario_id)
+    await db.execute("""
+        UPDATE timers
+        SET scenario_id = REPLACE(scenario_id, ?, ?)
+        WHERE scenario_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix))
+
+    # 16. Update incidents (linked_system_ids JSON array)
+    await db.execute("""
+        UPDATE incidents
+        SET linked_system_ids = REPLACE(linked_system_ids, ?, ?)
+        WHERE linked_system_ids LIKE '%constellation_%'
+    """, (old_prefix, new_prefix))
+
+    # 17. Update tasks (incident_id)
+    await db.execute("""
+        UPDATE tasks
+        SET incident_id = REPLACE(incident_id, ?, ?)
+        WHERE incident_id LIKE 'constellation_%'
+    """, (old_prefix, new_prefix))
+
+    # 18. Update assets depends_on (JSON array)
+    await db.execute("""
+        UPDATE assets
+        SET depends_on = REPLACE(depends_on, ?, ?)
+        WHERE depends_on LIKE '%constellation_%'
+    """, (old_prefix, new_prefix))
+
+    # 19. Update system_states depends_on (JSON array)
+    await db.execute("""
+        UPDATE system_states
+        SET depends_on = REPLACE(depends_on, ?, ?)
+        WHERE depends_on LIKE '%constellation_%'
+    """, (old_prefix, new_prefix))
+
+    print(f"[m37] Migration complete: updated all 'constellation' references to '{new_uuid}'")
 
 
 async def _m38_crew_user_and_default_panel(db: aiosqlite.Connection):
@@ -923,9 +964,9 @@ async def _m40_timers_nullable_end_time(db: aiosqlite.Connection):
     if "end_time TEXT NOT NULL" not in table_sql:
         return  # Already nullable or different schema
 
-    await db.execute("PRAGMA foreign_keys = OFF")
-
     # Create new table with nullable end_time
+    # An upgrade that failed halfway in an older release left this behind
+    await db.execute("DROP TABLE IF EXISTS timers_new")
     await db.execute("""
         CREATE TABLE timers_new (
             id TEXT PRIMARY KEY,
@@ -968,8 +1009,6 @@ async def _m40_timers_nullable_end_time(db: aiosqlite.Connection):
     # Recreate indexes
     await db.execute("CREATE INDEX IF NOT EXISTS idx_timers_ship ON timers(ship_id)")
     await db.execute("CREATE INDEX IF NOT EXISTS idx_timers_end_time ON timers(end_time)")
-
-    await db.execute("PRAGMA foreign_keys = ON")
 
 
 async def _m41_timers_duration_seconds(db: aiosqlite.Connection):
@@ -1073,10 +1112,13 @@ async def _m42_create_system_categories(db: aiosqlite.Connection):
 # Migration registry — add new migrations here
 # ---------------------------------------------------------------------------
 
-async def _m44_rename_posture_changed_events(db: aiosqlite.Connection):
+async def _m44_rename_posture_changed_events(db: aiosqlite.Connection, ship_id: str | None = None):
     """Posture events were written as 'posture_changed' while the alert feed and
     ship log look for 'posture_change', so they never showed up there."""
-    await db.execute("UPDATE events SET type = 'posture_change' WHERE type = 'posture_changed'")
+    await db.execute(
+        "UPDATE events SET type = 'posture_change' WHERE type = 'posture_changed' AND ship_id = COALESCE(?, ship_id)",
+        (ship_id,),
+    )
 
 
 async def _m45_ships_theme_preset(db: aiosqlite.Connection):
@@ -1085,6 +1127,105 @@ async def _m45_ships_theme_preset(db: aiosqlite.Connection):
     cols = {row[1] for row in await cursor.fetchall()}
     if "theme_preset" not in cols:
         await db.execute("ALTER TABLE ships ADD COLUMN theme_preset TEXT NOT NULL DEFAULT 'baseline'")
+
+
+async def _m46_timers_auto_trigger(db: aiosqlite.Connection):
+    """Countdowns go off by themselves: a per-timer opt-out, and a mark for ones that already did."""
+    cursor = await db.execute("PRAGMA table_info(timers)")
+    cols = {row[1] for row in await cursor.fetchall()}
+    if "auto_trigger" not in cols:
+        await db.execute("ALTER TABLE timers ADD COLUMN auto_trigger INTEGER NOT NULL DEFAULT 1")
+    if "fired_at" not in cols:
+        await db.execute("ALTER TABLE timers ADD COLUMN fired_at TEXT")
+
+
+async def _m47_free_stuck_assets(db: aiosqlite.Connection, ship_id: str | None = None):
+    """
+    Make assets usable again that firing, or running out of ammo, left "not ready".
+
+    Both used to clear is_ready with nothing reliable to set it back. Assets that show
+    neither sign were set by the GM and keep their setting.
+    """
+    await db.execute(
+        """
+        UPDATE assets SET is_ready = 1
+        WHERE is_ready = 0 AND ship_id = COALESCE(?, ship_id) AND (
+            cooldown_until IS NOT NULL
+            OR (ammo_max > 0 AND ammo_current <= 0)
+            OR id IN (SELECT json_extract(data, '$.asset_id') FROM events WHERE type = 'weapon_fired')
+        )
+        """,
+        (ship_id,),
+    )
+
+
+async def _m48_replace_environment_summary(db: aiosqlite.Connection, ship_id: str | None = None):
+    """The demo ship used a widget type that never existed; show the dependency graph instead."""
+    await db.execute(
+        "UPDATE widget_instances SET widget_type = 'system_dependencies' WHERE widget_type = 'environment_summary'"
+        " AND panel_id IN (SELECT id FROM panels WHERE ship_id = COALESCE(?, ship_id))",
+        (ship_id,),
+    )
+
+
+async def _m49_hide_scenario_names(db: aiosqlite.Connection, ship_id: str | None = None):
+    """Scenario titles are GM information; take past ones out of the player log too."""
+    await db.execute(
+        "UPDATE events SET transmitted = 0 WHERE type = 'scenario_executed' AND ship_id = COALESCE(?, ship_id)",
+        (ship_id,),
+    )
+    await db.execute(
+        "UPDATE events SET data = json_set(data, '$.reason', NULL)"
+        " WHERE type = 'posture_change' AND json_extract(data, '$.reason') LIKE 'Scenario: %'"
+        " AND ship_id = COALESCE(?, ship_id)",
+        (ship_id,),
+    )
+
+
+async def repair_imported_ship(db: aiosqlite.Connection, ship_id: str, schema_version: object):
+    """Give a ship exported by an older app the data repairs its database would have had on upgrade."""
+    exported_at = schema_version if isinstance(schema_version, int) else 0
+    repairs = (
+        (44, _m44_rename_posture_changed_events),
+        (47, _m47_free_stuck_assets),
+        (48, _m48_replace_environment_summary),
+        (49, _m49_hide_scenario_names),
+    )
+    for version, repair in repairs:
+        if exported_at < version:
+            await repair(db, ship_id)
+
+
+async def _m50_unlink_on_delete(db: aiosqlite.Connection):
+    """
+    Deleting a record that others link to clears the link instead of failing.
+
+    SQLite can't alter a foreign key, so each table is rebuilt from its own definition.
+    """
+    for table, parent in (
+        ("tasks", "incidents"),
+        ("sensor_contacts", "contacts"),
+        ("timeline_bookmarks", "events"),
+        ("cargo", "cargo_categories"),
+    ):
+        cursor = await db.execute(
+            "SELECT type, sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL", (table,)
+        )
+        definitions = await cursor.fetchall()
+        create = next(sql for kind, sql in definitions if kind == "table")
+        rebuilt = re.sub(
+            rf"REFERENCES {parent}\(id\)(?! ON DELETE)", f"REFERENCES {parent}(id) ON DELETE SET NULL", create
+        )
+        if rebuilt == create:
+            continue
+        rebuilt = re.sub(rf'^CREATE TABLE "?{table}"?', f"CREATE TABLE {table}_new", rebuilt)
+        await db.execute(rebuilt)
+        await db.execute(f"INSERT INTO {table}_new SELECT * FROM {table}")
+        await db.execute(f"DROP TABLE {table}")
+        await db.execute(f"ALTER TABLE {table}_new RENAME TO {table}")
+        for kind, sql in definitions:
+            if kind == "index":
+                await db.execute(sql)
 
 
 MIGRATIONS: list[tuple[int, str, ...]] = [
@@ -1155,4 +1296,10 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (43, "Add bg_opacity to sector_maps where the fresh schema missed it", _m30_sector_maps_bg_opacity),
     (44, "Rename posture_changed events to posture_change", _m44_rename_posture_changed_events),
     (45, "Add theme_preset to ships", _m45_ships_theme_preset),
+    (46, "Add auto_trigger and fired_at to timers", _m46_timers_auto_trigger),
+    (47, "Make assets stuck after firing ready again", _m47_free_stuck_assets),
+    (48, "Replace the environment_summary widget that never existed", _m48_replace_environment_summary),
+    (49, "Hide scenario names from players", _m49_hide_scenario_names),
+    (50, "Clear links to a deleted record instead of refusing the delete", _m50_unlink_on_delete),
+    (51, "Remove deleted systems from dependency lists", drop_dead_dependencies),
 ]

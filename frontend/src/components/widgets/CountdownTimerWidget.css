@@ -18,28 +18,6 @@
   justify-content: center;
 }
 
-.countdown-timer-widget.editing {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.countdown-timer-widget .widget-placeholder {
-  text-align: center;
-  color: var(--color-text-muted);
-}
-
-.countdown-timer-widget .placeholder-icon {
-  font-size: var(--font-size-lg);
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  margin-bottom: var(--space-xs);
-}
-
-.countdown-timer-widget .placeholder-text {
-  font-size: var(--font-size-xs);
-}
-
 .countdown-timer-widget .no-timers {
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
@@ -125,7 +103,7 @@
 .timer-expired-indicator {
   background: var(--color-critical);
   color: var(--color-bg-primary);
-  animation: blink 1s infinite;
+  animation: countdown-blink 1s infinite;
 }
 
 /* Progress bar */
@@ -208,7 +186,7 @@
 
 /* Pulsing animation for urgency */
 .countdown-timer.pulsing {
-  animation: timer-pulse 1s ease-in-out infinite;
+  animation: countdown-pulse 1s ease-in-out infinite;
 }
 
 .countdown-timer.pulsing.timer-critical {
@@ -223,7 +201,7 @@
   animation: digit-flash 0.5s ease-in-out infinite;
 }
 
-@keyframes timer-pulse {
+@keyframes countdown-pulse {
   0%, 100% {
     box-shadow: 0 0 5px color-mix(in srgb, var(--color-highlight) 10%, transparent);
   }
@@ -252,7 +230,7 @@
   }
 }
 
-@keyframes blink {
+@keyframes countdown-blink {
   0%, 100% {
     opacity: 1;
   }
@@ -375,7 +353,7 @@
 .countdown-timer-widget--grid .timer-paused-indicator,
 .countdown-timer-widget--grid .timer-expired-indicator {
   position: static;
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   padding: 1px 4px;
   letter-spacing: 0.05em;
 }
@@ -570,7 +548,7 @@
   position: absolute;
   top: 4px;
   left: 4px;
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   opacity: 0.5;
   transition: opacity 0.15s ease;
 }
@@ -618,6 +596,18 @@
 }
 
 /* ─── Modal: Direction Toggle ─────────────────────────────────────── */
+
+.timer-auto-trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  cursor: pointer;
+}
+
+.timer-auto-trigger input {
+  accent-color: var(--color-accent-cyan);
+}
 
 .timer-direction-toggle {
   display: flex;

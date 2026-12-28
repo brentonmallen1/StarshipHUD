@@ -27,7 +27,9 @@ async def change_events(request: Request) -> AsyncIterator[str]:
             seen = broker.version
             yield f"event: change\ndata: {seen}\n\n"
         else:
-            yield ": keepalive\n\n"
+            # A named event, not a comment: browsers hide comments from scripts, and
+            # the client needs to see silence to notice a dead connection
+            yield "event: keepalive\ndata: {}\n\n"
 
 
 @router.get("/{ship_id}")

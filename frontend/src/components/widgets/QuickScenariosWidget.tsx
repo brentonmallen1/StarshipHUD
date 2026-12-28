@@ -8,7 +8,7 @@ import { WidgetState } from './WidgetState';
 import { useIsGM } from '../../contexts/RoleContext';
 import './QuickScenariosWidget.css';
 
-export function QuickScenariosWidget({ instance, isEditing }: WidgetRendererProps) {
+export function QuickScenariosWidget({ instance }: WidgetRendererProps) {
   const queryClient = useQueryClient();
   // Scenarios are GM-only on the server; players get a locked console instead
   const isGM = useIsGM();
@@ -28,26 +28,6 @@ export function QuickScenariosWidget({ instance, isEditing }: WidgetRendererProp
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });
-
-  if (isEditing) {
-    return (
-      <div className="quick-scenarios-widget editing">
-        <div className="hud-header quick-scenarios-header">
-          <h3 className="hud-title quick-scenarios-title">Quick Scenarios</h3>
-        </div>
-        <div className="quick-scenarios-preview">
-          <div className="scenario-btn-preview">
-            <span className="scenario-name-preview">Hull Breach</span>
-            <span className="scenario-desc-preview">Simulated hull breach event</span>
-          </div>
-          <div className="scenario-btn-preview">
-            <span className="scenario-name-preview">Power Surge</span>
-            <span className="scenario-desc-preview">Engineering emergency</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (!isGM) {
     return (

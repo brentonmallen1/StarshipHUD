@@ -142,8 +142,8 @@ just docs
 ## Testing Docker Builds
 
 ```bash
-# Build and run production containers
-docker compose up -d
+# Build this code and run it (without --build, Docker runs the published release)
+docker compose up -d --build
 
 # View logs
 docker compose logs -f

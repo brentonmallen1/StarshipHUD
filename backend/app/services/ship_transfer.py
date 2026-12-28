@@ -11,16 +11,20 @@ import logging
 import re
 import sqlite3
 import zipfile
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 import aiosqlite
 from nanoid import generate
 
+from app.migrations import get_current_version, repair_imported_ship
 from app.services.errors import NotFoundError, ServiceError
 from app.services.events import emit_event
 from app.services.uploads import (
     ALLOWED_UPLOAD_EXTENSIONS,
+    UPLOADS_URL_PREFIX,
     confine_to_uploads,
     resolve_upload_url,
     uploads_root,
@@ -97,7 +101,7 @@ FK_MAPPINGS = {
     "widget_instances": [("panel_id", "panels")],
     "system_categories": [("ship_id", "ships")],
     "system_states": [("ship_id", "ships"), ("category_id", "system_categories")],
-    "assets": [("ship_id", "ships")],
+    "assets": [("ship_id", "ships"), ("current_target", "sensor_contacts")],
     "glitch_state": [("ship_id", "ships")],
     "posture_state": [("ship_id", "ships")],
     "events": [("ship_id", "ships")],
@@ -141,12 +145,38 @@ JSON_ID_COLUMNS = {
     "incidents": {"linked_system_ids": "system_states"},
 }
 
-# Columns containing asset URLs
-ASSET_URL_COLUMNS = {
-    "holomap_layers": ["image_url"],
-    "sector_maps": ["background_image_url"],
-    "sector_sprites": ["image_url"],
-    "contacts": ["image_url"],
+# Keys in a widget's config and bindings, and in an event's data, that hold record IDs (one or a list),
+# at any depth: a shield display keeps its systems inside ``segments``.
+JSON_ID_KEYS = {
+    "system_state_id": "system_states",
+    "system_state_ids": "system_states",
+    "primary_id": "system_states",
+    "secondary_id": "system_states",
+    "asset_id": "assets",
+    "dataset_id": "datasets",
+    "layer_id": "holomap_layers",
+    "layer_ids": "holomap_layers",
+    "bay_ids": "cargo_bays",
+    "bayIds": "cargo_bays",
+    "pinnedContactIds": "contacts",
+    "timer_id": "timers",
+    "timer_ids": "timers",
+}
+
+# What the ``target`` of a scenario action or task outcome points at, by action type.
+# play_audio is absent because its target is a file URL.
+ACTION_TARGETS = {
+    "set_status": "system_states",
+    "set_value": "system_states",
+    "adjust_value": "system_states",
+    "toggle_transmission": "events",
+    "toggle_holomap_marker": "holomap_markers",
+    "toggle_sensor_contact": "sensor_contacts",
+    "play_soundboard": "widget_instances",
+}
+ACTION_COLUMNS = {
+    "scenarios": ["actions"],
+    "tasks": ["on_success", "on_failure", "on_expire"],
 }
 
 
@@ -218,29 +248,46 @@ async def get_table_rows(db: aiosqlite.Connection, table: str, ship_id: str) -> 
     return [dict(row) for row in rows]
 
 
+def _map_json_strings(value: Any, replace: Callable[[str | None, str], str], key: str | None = None) -> Any:
+    """Copy a JSON value, passing each string through ``replace(key, string)``. List items keep the list's key."""
+    if isinstance(value, dict):
+        return {k: _map_json_strings(v, replace, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_map_json_strings(v, replace, key) for v in value]
+    return replace(key, value) if isinstance(value, str) else value
+
+
+def _map_upload_urls(data: dict[str, list[dict]], replace: Callable[[str], str]) -> None:
+    """
+    Pass every upload URL in the data through ``replace``, in plain columns and inside JSON.
+
+    Matching on the value rather than a list of columns means a widget or action that
+    starts to use a file is exported with it.
+    """
+
+    def swap(_key: str | None, value: str) -> str:
+        return replace(value) if value.startswith(UPLOADS_URL_PREFIX) else value
+
+    for rows in data.values():
+        for row in rows:
+            for col, value in row.items():
+                if isinstance(value, str) and value[:1] in ("{", "[") and UPLOADS_URL_PREFIX in value:
+                    parsed = safe_json_loads(value, default=None)
+                    if parsed is not None:
+                        row[col] = json.dumps(_map_json_strings(parsed, swap))
+                else:
+                    row[col] = _map_json_strings(value, swap)
+
+
 def collect_asset_urls(data: dict[str, list[dict]]) -> set[str]:
     """Collect all asset URLs from the export data."""
-    urls = set()
+    urls: set[str] = set()
 
-    for table, columns in ASSET_URL_COLUMNS.items():
-        for row in data.get(table, []):
-            for col in columns:
-                url = row.get(col)
-                if url and url.startswith("/uploads/"):
-                    urls.add(url)
+    def collect(url: str) -> str:
+        urls.add(url)
+        return url
 
-    # Also check widget_instances config for image_url
-    for widget in data.get("widget_instances", []):
-        config = widget.get("config")
-        if isinstance(config, str):
-            config = safe_json_loads(config, default={})
-        if isinstance(config, dict):
-            # Check common image URL fields in widget config
-            for key in ["image_url", "imageUrl", "background_image", "backgroundImage"]:
-                url = config.get(key)
-                if url and isinstance(url, str) and url.startswith("/uploads/"):
-                    urls.add(url)
-
+    _map_upload_urls(data, collect)
     return urls
 
 
@@ -270,6 +317,7 @@ async def export_ship_to_zip(db: aiosqlite.Connection, ship_id: str) -> bytes:
         # Write manifest
         manifest = {
             "version": EXPORT_VERSION,
+            "schema_version": await get_current_version(db),
             "export_date": datetime.now(UTC).isoformat(),
             "ship_name": ship_name,
             "ship_id": ship_id,
@@ -383,111 +431,47 @@ def remap_ids(data: dict[str, list[dict]], new_ship_id: str) -> tuple[dict[str, 
     return remapped_data, id_mappings
 
 
-def remap_widget_ids(
+def remap_json_ids(
+    data: dict[str, list[dict]], id_mappings: dict[str, dict[str, str]]
+) -> dict[str, list[dict]]:
+    """Remap the record IDs in widget bindings and config, and in event data (see JSON_ID_KEYS)."""
+
+    def swap(key: str | None, value: str) -> str:
+        return id_mappings.get(JSON_ID_KEYS.get(key or "", ""), {}).get(value, value)
+
+    for table, columns in (("widget_instances", ("bindings", "config")), ("events", ("data",))):
+        for row in data.get(table, []):
+            for col in columns:
+                value = row.get(col)
+                if isinstance(value, str):
+                    value = safe_json_loads(value, default={})
+                if isinstance(value, dict):
+                    row[col] = json.dumps(_map_json_strings(value, swap))
+    return data
+
+
+def remap_action_targets(
     data: dict[str, list[dict]], id_mappings: dict[str, dict[str, str]]
 ) -> dict[str, list[dict]]:
     """
-    Remap ID references in widget_instances bindings and config.
+    Point scenario actions and task outcomes at the imported records.
 
-    Bindings can contain:
-      - system_state_id (string) -> system_states
-      - system_state_ids (array) -> system_states
-      - asset_id (string) -> assets
-      - dataset_id (string) -> datasets
-
-    Config can contain:
-      - segments[].primary_id -> system_states (ShieldDisplayWidget)
-      - segments[].secondary_id -> system_states (ShieldDisplayWidget)
-      - layer_id (string) -> holomap_layers (HolomapWidget)
-      - layer_ids (array) -> holomap_layers (HolomapWidget)
+    A target that isn't in the export stays as it is: running the scenario then
+    reports it as not found, which tells the GM which action to fix.
     """
-    if "widget_instances" not in data:
-        return data
-
-    # Mapping of binding keys to their reference tables
-    binding_mappings = {
-        "system_state_id": "system_states",
-        "asset_id": "assets",
-        "dataset_id": "datasets",
-    }
-    binding_array_mappings = {
-        "system_state_ids": "system_states",
-    }
-
-    for widget in data["widget_instances"]:
-        # Remap bindings
-        bindings = widget.get("bindings")
-        if isinstance(bindings, str):
-            bindings = safe_json_loads(bindings, default={})
-        if isinstance(bindings, dict):
-            modified = False
-            # Single ID bindings
-            for key, ref_table in binding_mappings.items():
-                if key in bindings and bindings[key] and ref_table in id_mappings:
-                    old_id = bindings[key]
-                    if old_id in id_mappings[ref_table]:
-                        bindings[key] = id_mappings[ref_table][old_id]
-                        modified = True
-            # Array ID bindings
-            for key, ref_table in binding_array_mappings.items():
-                if key in bindings and bindings[key] and ref_table in id_mappings:
-                    old_ids = bindings[key]
-                    if isinstance(old_ids, list):
-                        new_ids = [
-                            id_mappings[ref_table].get(old_id, old_id)
-                            for old_id in old_ids
-                        ]
-                        bindings[key] = new_ids
-                        modified = True
-            if modified:
-                widget["bindings"] = json.dumps(bindings)
-
-        # Remap config IDs
-        config = widget.get("config")
-        if isinstance(config, str):
-            config = safe_json_loads(config, default={})
-        if isinstance(config, dict):
-            modified = False
-
-            # ShieldDisplayWidget: segments[].primary_id / secondary_id
-            if "segments" in config and isinstance(config["segments"], list):
-                if "system_states" in id_mappings:
-                    for seg in config["segments"]:
-                        if isinstance(seg, dict):
-                            if "primary_id" in seg and seg["primary_id"]:
-                                old_id = seg["primary_id"]
-                                if old_id in id_mappings["system_states"]:
-                                    seg["primary_id"] = id_mappings["system_states"][old_id]
-                                    modified = True
-                            if "secondary_id" in seg and seg["secondary_id"]:
-                                old_id = seg["secondary_id"]
-                                if old_id in id_mappings["system_states"]:
-                                    seg["secondary_id"] = id_mappings["system_states"][old_id]
-                                    modified = True
-
-            # HolomapWidget: layer_id (single)
-            if "layer_id" in config and config["layer_id"]:
-                if "holomap_layers" in id_mappings:
-                    old_id = config["layer_id"]
-                    if old_id in id_mappings["holomap_layers"]:
-                        config["layer_id"] = id_mappings["holomap_layers"][old_id]
-                        modified = True
-
-            # HolomapWidget: layer_ids (array)
-            if "layer_ids" in config and config["layer_ids"]:
-                if "holomap_layers" in id_mappings:
-                    old_ids = config["layer_ids"]
-                    if isinstance(old_ids, list):
-                        new_ids = [
-                            id_mappings["holomap_layers"].get(old_id, old_id)
-                            for old_id in old_ids
-                        ]
-                        config["layer_ids"] = new_ids
-                        modified = True
-
-            if modified:
-                widget["config"] = json.dumps(config)
-
+    for table, columns in ACTION_COLUMNS.items():
+        for row in data.get(table, []):
+            for col in columns:
+                actions = row.get(col)
+                if isinstance(actions, str):
+                    actions = safe_json_loads(actions, default=[])
+                if not isinstance(actions, list):
+                    continue
+                for action in actions:
+                    if isinstance(action, dict) and isinstance(action.get("target"), str):
+                        mapping = id_mappings.get(ACTION_TARGETS.get(str(action.get("type")), ""), {})
+                        action["target"] = mapping.get(action["target"], action["target"])
+                row[col] = json.dumps(actions)
     return data
 
 
@@ -495,29 +479,7 @@ def remap_asset_urls(
     data: dict[str, list[dict]], url_mapping: dict[str, str]
 ) -> dict[str, list[dict]]:
     """Remap asset URLs in the data according to the mapping."""
-    for table, columns in ASSET_URL_COLUMNS.items():
-        if table not in data:
-            continue
-        for row in data[table]:
-            for col in columns:
-                if col in row and row[col] in url_mapping:
-                    row[col] = url_mapping[row[col]]
-
-    # Also remap widget_instances config
-    if "widget_instances" in data:
-        for widget in data["widget_instances"]:
-            config = widget.get("config")
-            if isinstance(config, str):
-                config = safe_json_loads(config, default={})
-            if isinstance(config, dict):
-                modified = False
-                for key in ["image_url", "imageUrl", "background_image", "backgroundImage"]:
-                    if key in config and config[key] in url_mapping:
-                        config[key] = url_mapping[config[key]]
-                        modified = True
-                if modified:
-                    widget["config"] = json.dumps(config)
-
+    _map_upload_urls(data, lambda url: url_mapping.get(url, url))
     return data
 
 
@@ -647,6 +609,27 @@ def _plan_asset(name: str) -> tuple[str, Path]:
     return f"/uploads/{relative_path}", dest
 
 
+def _rebase_deadlines(data: dict[str, list[dict]], export_date: str | None) -> None:
+    """
+    Keep the time that was left on running timers and tasks when the ship was exported.
+
+    Their stored end times are absolute, so in an older export they have all passed and
+    would go off the moment the ship arrives. Timers come in paused for the GM to start.
+    """
+    now = datetime.now(UTC)
+    exported = datetime.fromisoformat(export_date) if export_date else now
+    for timer in data.get("timers", []):
+        if not timer.get("paused_at") and not timer.get("fired_at"):
+            timer["paused_at"] = exported.isoformat()
+    for task in data.get("tasks", []):
+        if task.get("expires_at") and task.get("status") in ("pending", "active"):
+            expires_at = datetime.fromisoformat(task["expires_at"])
+            if expires_at <= exported:
+                task["status"] = "expired"
+            else:
+                task["expires_at"] = (expires_at + (now - exported)).isoformat()
+
+
 async def import_ship_from_zip(
     db: aiosqlite.Connection,
     zip_bytes: bytes,
@@ -720,7 +703,9 @@ async def import_ship_from_zip(
 
         try:
             remapped_data, id_mappings = remap_ids(data, new_ship_id)
-            remapped_data = remap_widget_ids(remapped_data, id_mappings)
+            remapped_data = remap_json_ids(remapped_data, id_mappings)
+            remapped_data = remap_action_targets(remapped_data, id_mappings)
+            _rebase_deadlines(remapped_data, manifest.get("export_date"))
 
             if "ships" in remapped_data and remapped_data["ships"]:
                 remapped_data["ships"][0]["name"] = ship_name
@@ -740,17 +725,23 @@ async def import_ship_from_zip(
 
             remapped_data = remap_asset_urls(remapped_data, url_mapping)
 
-            # Delete (when replacing) and insert in a single transaction so a
+            # Insert and delete (when replacing) in a single transaction so a
             # failed import leaves the existing ship untouched.
-            if existing and replace_existing:
-                await db.execute("DELETE FROM ships WHERE id = ?", (existing["id"],))
-
             record_counts = await insert_records(db, remapped_data)
+            await repair_imported_ship(db, new_ship_id, manifest.get("schema_version"))
 
             cursor = await db.execute("SELECT * FROM ships WHERE id = ?", (new_ship_id,))
             ship_row = await cursor.fetchone()
             if not ship_row:
                 raise _bad_import("Invalid ship data: no ship record")
+
+            if existing and replace_existing:
+                # Who may open the ship is this server's data, not the archive's. Move it
+                # first, because deleting the old ship deletes whatever still points at it.
+                await db.execute(
+                    "UPDATE ship_access SET ship_id = ? WHERE ship_id = ?", (new_ship_id, existing["id"])
+                )
+                await db.execute("DELETE FROM ships WHERE id = ?", (existing["id"],))
 
             # Admin/GM audit trail only
             await emit_event(

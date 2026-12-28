@@ -134,7 +134,7 @@
 
 .shield-edit-picker__slot {
   font-family: var(--font-mono, monospace);
-  font-size: 9px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted, var(--color-text-muted));
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -153,7 +153,7 @@
   border: 1px solid var(--color-border, var(--color-border));
   border-radius: 3px;
   font-family: var(--font-mono, monospace);
-  font-size: 10px;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted, var(--color-text-muted));
   cursor: pointer;
   text-align: center;
@@ -179,25 +179,3 @@
   opacity: 0.9;
 }
 
-/* ─── Editing state ──────────────────────────────────────────── */
-.shield-display-widget--editing {
-  flex-direction: column;
-  gap: 4px;
-  background: color-mix(in srgb, var(--color-accent-cyan) 4%, transparent);
-  border: 1px dashed color-mix(in srgb, var(--color-accent-cyan) 20%, transparent);
-  border-radius: 4px;
-}
-
-.shield-display-widget__edit-label {
-  font-family: var(--font-mono, monospace);
-  font-size: 11px;
-  color: var(--color-text-secondary, var(--color-text-muted));
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.shield-display-widget__edit-hint {
-  font-family: var(--font-mono, monospace);
-  font-size: 10px;
-  color: var(--color-offline, var(--color-text-muted));
-}

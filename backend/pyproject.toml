@@ -15,7 +15,7 @@ dependencies = [
     "nanoid>=2.0.0",
     "passlib>=1.7.4",
     "argon2-cffi>=21.0.0",
-    "python-jose[cryptography]>=3.3.0",
+    "pyjwt>=2.10.0",
 ]
 
 [project.optional-dependencies]

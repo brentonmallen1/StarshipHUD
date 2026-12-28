@@ -1,0 +1,69 @@
+import { test, expect, type APIRequestContext, type Page } from './console';
+
+async function blankShip(request: APIRequestContext): Promise<string> {
+  const res = await request.post('/api/ships', { data: { name: 'Alert Test', seed_type: 'blank' } });
+  return (await res.json()).id;
+}
+
+const asPlayer = (page: Page) => page.addInitScript(() => localStorage.setItem('starship-hud-role', 'player'));
+
+test('an open alert stays in the strip however many events follow it', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const event = (type: string, message: string, data = {}) =>
+    request.post('/api/events', { data: { ship_id: ship, type, severity: 'critical', message, data } });
+  await event('alert', 'Reactor breach', { ship_wide: true, acknowledged: false });
+  for (let i = 0; i < 25; i++) await event('log_entry', `Routine entry ${i}`);
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panels`);
+  await expect(page.locator('.alert-ticker-headline')).toHaveText('Reactor breach');
+  await request.delete(`/api/ships/${ship}`);
+});
+
+test('the strip lists systems dragged down by a parent, and leads with the cause', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const system = (id: string, name: string, value: number, depends_on: string[] = []) =>
+    request.post('/api/system-states', { data: { id: `${ship}-${id}`, ship_id: ship, name, value, max_value: 100, depends_on } });
+  await system('core', 'Core', 100);
+  await system('arrays', 'Arrays', 100, [`${ship}-core`]);
+  await request.patch(`/api/system-states/${ship}-core`, { data: { status: 'critical' } });
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panels`);
+  await expect(page.locator('.alert-ticker-headline')).toContainText('Core: CRITICAL');
+  await page.locator('.alert-ticker-header').click();
+  await expect(page.locator('.alert-ticker-item')).toHaveCount(2);
+  await expect(page.locator('.alert-ticker-item').last()).toContainText('Arrays: CRITICAL (due to Core)');
+  await request.delete(`/api/ships/${ship}`);
+});
+
+test('a solved minigame shows the message', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const words = 'alpha bravo charlie delta echo'.split(' ');
+  const tx = await (
+    await request.post('/api/events', {
+      data: {
+        ship_id: ship, type: 'transmission_received', message: 'Incoming',
+        data: { sender_name: 'Ghost', channel: 'encrypted', encrypted: true, signal_strength: 80, text: words.join(' '), difficulty: 'easy', minigame_seed: 7 },
+      },
+    })
+  ).json();
+  const panel = await (
+    await request.post('/api/panels', { data: { ship_id: ship, name: 'Comms', slug: 'comms', station_group: 'communications' } })
+  ).json();
+  await request.post(`/api/panels/${panel.id}/widgets`, {
+    data: { panel_id: panel.id, widget_type: 'transmission_console', x: 0, y: 0, width: 24, height: 12, config: {} },
+  });
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panel/comms`);
+  await page.locator('.decrypt-btn').click();
+  await page.getByRole('button', { name: 'BEGIN DECRYPTION' }).click();
+  for (const [i, word] of words.entries()) {
+    await page.locator('.packet-card.available', { hasText: word }).dragTo(page.locator('.sequence-slot').nth(i));
+  }
+  await expect(page.locator('.message-text')).toHaveText(words.join(' '));
+  const after = await (await request.get(`/api/events/${tx.id}`)).json();
+  expect(after.data.decrypted).toBe(true);
+  await request.delete(`/api/ships/${ship}`);
+});

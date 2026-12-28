@@ -101,7 +101,7 @@ colour alone.
 
 ### For the GM
 
-- **Panel builder**: drag, resize and configure 35 widget types on a grid, for any station you
+- **Panel builder**: drag, resize and configure 35 widget types with a live preview, for any station you
   want. Each widget has its own settings and can be bound to a ship system.
 - **Systems that depend on each other.** Set thresholds, link systems into a dependency tree, and
   a failing power grid drags down everything it feeds.
@@ -136,12 +136,13 @@ docker compose up -d
 ```
 
 Open <http://localhost:7891>. The demo ship, ISV Constellation, is ready to explore: open a
-station as a player, or the admin side as the GM. The first build takes a few minutes; after that
-it starts in seconds.
+station as a player, or the admin side as the GM. Docker downloads the
+latest release the first time; after that it starts in seconds.
 
 ```bash
 docker compose logs -f     # see what it is doing
 docker compose down        # stop it
+docker compose pull && docker compose up -d   # update to the newest release
 ```
 
 Your data lives in `./data` (set `DATA_DIR` to move it) and the port is `DOCKER_PORT`.
@@ -161,12 +162,14 @@ SECRET_KEY=a-long-random-string   # or leave empty to have one generated in the 
 
 On first start an `admin` user is created and its temporary password is printed in the logs
 (`docker compose logs`). Change it at first login, then add players under **Config › Users**.
+Ten wrong passwords for one account make it wait five minutes.
 
 | Variable | Default | What it does |
 |----------|---------|--------------|
 | `AUTH_ENABLED` | `false` | Require login |
 | `SECRET_KEY` | generated | Signs sessions; at least 32 characters if you set it |
 | `SESSION_COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
+| `TRUSTED_PROXY` | none | Address or network of a reverse proxy in front, so the login limit can tell visitors apart |
 | `ADMIN_USERNAME` | `admin` | The first admin's username |
 | `ADMIN_PASSWORD` | random | The first admin's password (printed if not set) |
 | `SESSION_LIFETIME_DAYS` | `30` | How long a login lasts |
@@ -177,7 +180,7 @@ Requires [uv](https://docs.astral.sh/uv/), Node 20+ and [just](https://github.co
 
 ```bash
 just setup     # backend and frontend dependencies
-just dev       # API on :8000, app on http://localhost:5173
+just dev       # API on :8000, app on http://localhost:3000
 just db-reset  # start over with the demo ship
 ```
 

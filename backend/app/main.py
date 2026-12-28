@@ -2,11 +2,15 @@
 Starship HUD Backend - FastAPI Application
 """
 
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+import sqlite3
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.datastructures import Headers
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -43,11 +47,13 @@ from app.config import settings
 from app.database import init_db
 from app.services.auth import get_current_user, validate_secret_key
 from app.services.authz import authorize_request
+from app.services.deadlines import deadline_loop
 from app.services.errors import ServiceError
 from app.services.live import broker
 from app.services.uploads import UploadsStaticFiles
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(levelname)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 
 async def bootstrap_admin():
@@ -103,9 +109,12 @@ async def lifespan(app: FastAPI):
     uploads_path = Path(settings.uploads_dir)
     uploads_path.mkdir(parents=True, exist_ok=True)
 
+    deadlines = asyncio.create_task(deadline_loop())
     yield
     # Shutdown
-    pass
+    deadlines.cancel()
+    with suppress(asyncio.CancelledError):
+        await deadlines
 
 
 app = FastAPI(
@@ -125,6 +134,43 @@ app.add_middleware(
 )
 
 
+MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _is_api_mutation(scope) -> bool:
+    return scope["type"] == "http" and scope["method"] in MUTATING_METHODS and scope["path"].startswith("/api/")
+
+
+class SameOriginMiddleware:
+    """Refuse changes sent by a page from another site.
+
+    CORS only stops another site reading the answer; the change itself would still
+    happen. Without login nothing else stands between any web page the GM opens and the
+    ship. Clients that are not browsers send no Origin and are unaffected.
+
+    Only host names are compared, because reverse proxies often drop the port from Host.
+    X-Forwarded-Host covers proxies that replace Host; a page on another site cannot
+    send it, since that needs a CORS permission it does not have.
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if _is_api_mutation(scope):
+            headers = Headers(scope=scope)
+            origin = headers.get("origin")
+            if origin is not None and origin not in settings.cors_origins:
+                hosts = [headers.get("host", ""), *headers.get("x-forwarded-host", "").split(",")]
+                own_names = {urlsplit(f"//{host.strip()}").hostname for host in hosts}
+                if (urlsplit(origin).hostname or origin) not in own_names:
+                    logger.warning("Refused a change to %s sent from %s", scope["path"], origin)
+                    detail = f"Changes from {origin} are not allowed; open the HUD at its own address"
+                    await JSONResponse(status_code=403, content={"detail": detail})(scope, receive, send)
+                    return
+        await self.app(scope, receive, send)
+
+
 class ChangeNotifyMiddleware:
     """Bump the live-update version after every successful API mutation.
 
@@ -132,18 +178,11 @@ class ChangeNotifyMiddleware:
     through untouched.
     """
 
-    MUTATING = {"POST", "PUT", "PATCH", "DELETE"}
-
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if (
-            scope["type"] != "http"
-            or scope["method"] not in self.MUTATING
-            or not scope["path"].startswith("/api/")
-            or scope["path"].startswith("/api/auth/")
-        ):
+        if not _is_api_mutation(scope) or scope["path"].startswith("/api/auth/"):
             await self.app(scope, receive, send)
             return
 
@@ -161,6 +200,7 @@ class ChangeNotifyMiddleware:
 
 
 app.add_middleware(ChangeNotifyMiddleware)
+app.add_middleware(SameOriginMiddleware)
 
 
 @app.exception_handler(ServiceError)
@@ -168,6 +208,22 @@ async def service_error_handler(request: Request, exc: ServiceError):
     """Services raise domain errors; report them like HTTPException would."""
     return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
+
+@app.exception_handler(sqlite3.IntegrityError)
+async def integrity_error_handler(request: Request, exc: sqlite3.IntegrityError):
+    """
+    The database's own rules are the last check on a request. Breaking one means the
+    request was wrong (an unknown ship, a name in use), so say that instead of failing
+    with a 500. The log keeps the original, in case it was our mistake after all.
+    """
+    logger.warning("%s %s broke a database rule: %s", request.method, request.url.path, exc)
+    if exc.sqlite_errorname in ("SQLITE_CONSTRAINT_UNIQUE", "SQLITE_CONSTRAINT_PRIMARYKEY"):
+        return JSONResponse(status_code=409, content={"detail": "A record with this name or ID already exists"})
+    if exc.sqlite_errorname == "SQLITE_CONSTRAINT_FOREIGNKEY":
+        detail = "The ship, or another record this refers to, does not exist"
+    else:
+        detail = "A field has a value that is not allowed"
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.get("/")

@@ -20,7 +20,7 @@ const ALL_STATUSES: { key: SystemStatus; label: string; shortLabel: string }[] =
   { key: 'offline', label: 'Offline', shortLabel: 'Off' },
 ];
 
-export function SystemStatusOverviewWidget({ isEditing, canEditData: canEditDataProp }: WidgetRendererProps) {
+export function SystemStatusOverviewWidget({ canEditData: canEditDataProp }: WidgetRendererProps) {
   // Editing here is a GM action the server rejects for players
   const isGM = useIsGM();
   const canEditData = canEditDataProp && isGM;
@@ -44,26 +44,6 @@ export function SystemStatusOverviewWidget({ isEditing, canEditData: canEditData
   }, [systems]);
 
   const totalSystems = systems?.length ?? 0;
-
-  if (isEditing) {
-    return (
-      <div className="system-status-overview-widget editing">
-        <div className="hud-header system-status-header">
-          <h3 className="hud-title system-status-title">System Status</h3>
-        </div>
-        <div className="system-status-preview">
-          <div className="status-grid-preview">
-            {ALL_STATUSES.slice(0, 4).map(({ key, shortLabel }) => (
-              <div key={key} className={`status-tile-preview status-${key}`}>
-                <span className="count">--</span>
-                <span className="label">{shortLabel}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   if (isLoading) {
     return (

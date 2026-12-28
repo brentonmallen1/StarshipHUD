@@ -43,6 +43,8 @@ export function usePosture(shipIdOverride?: string) {
   return useQuery({
     queryKey: ['posture', shipId],
     queryFn: () => shipsApi.getPosture(shipId!),
+    // The sounds compare against what the ship was doing when the screen opened, so an old copy won't do
+    refetchOnMount: 'always',
     refetchInterval: livePoll(3000),
     enabled: !!shipId,
   });
@@ -137,22 +139,36 @@ export function useEvents(shipIdOverride?: string, limit = 50) {
   });
 }
 
+/** Alerts only: in a mixed feed, a burst of other events would push an open alert out. */
+export function useAlertEvents() {
+  const shipId = useEffectiveShipId();
+  return useQuery({
+    queryKey: ['events', shipId, 'alerts'],
+    queryFn: () => eventsApi.list(shipId!, { types: 'alert', transmitted: true, limit: 100 }),
+    refetchInterval: livePoll(2000),
+    enabled: !!shipId,
+  });
+}
+
+/** Latest scenario runs; the server lists them for the GM only. */
+export function useScenarioRuns(enabled: boolean) {
+  const shipId = useEffectiveShipId();
+  return useQuery({
+    queryKey: ['events', shipId, 'scenario-runs'],
+    queryFn: () => eventsApi.list(shipId!, { types: 'scenario_executed', limit: 10 }),
+    // The sounds compare against what the ship was doing when the screen opened, so an old copy won't do
+    refetchOnMount: 'always',
+    refetchInterval: livePoll(3000),
+    enabled: enabled && !!shipId,
+  });
+}
+
 export function useShipLog(shipIdOverride?: string, limit = 250) {
   const shipId = useEffectiveShipId(shipIdOverride);
   return useQuery({
     queryKey: ['ship-log', shipId, limit],
     queryFn: () => eventsApi.list(shipId!, { limit, transmitted: true }),
     refetchInterval: livePoll(3000),
-    enabled: !!shipId,
-  });
-}
-
-export function useEventFeed(shipIdOverride?: string, limit = 20, transmitted?: boolean) {
-  const shipId = useEffectiveShipId(shipIdOverride);
-  return useQuery({
-    queryKey: ['event-feed', shipId, limit, transmitted],
-    queryFn: () => eventsApi.getFeed(shipId!, limit, transmitted),
-    refetchInterval: livePoll(2000),
     enabled: !!shipId,
   });
 }

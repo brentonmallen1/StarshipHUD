@@ -15,13 +15,14 @@ import { D20Loader } from '../components/ui/D20Loader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConsoleOffline } from '../components/ui/ConsoleOffline';
 import { useIsGM } from '../contexts/RoleContext';
-import type { WidgetInstance } from '../types';
+import type { WidgetBindings, WidgetInstance } from '../types';
 import {
   GRID_DRAG_CANCEL,
   GRID_MARGIN,
   GRID_PADDING,
   GRID_ROW_HEIGHT,
   fitScale,
+  laptopOverflow,
   layoutsEqual,
   widgetsToLayout,
   type RGLLayoutItem,
@@ -91,6 +92,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
         : item;
     });
   }, [serverLayout, localLayout]);
+
+  const rows = useMemo(() => new Map(layout.map((item) => [item.i, item.h])), [layout]);
 
   const isDirty = isEditing && localLayout !== null && !layoutsEqual(layout, serverLayout);
 
@@ -212,7 +215,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
     y: number,
     width: number,
     height: number,
-    config: Record<string, unknown>
+    config: Record<string, unknown>,
+    bindings: WidgetBindings
   ) => {
     if (!panel?.id) return;
 
@@ -226,7 +230,7 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
       width,
       height,
       config,
-      bindings: {},
+      bindings,
     });
     await refetch();
   };
@@ -271,6 +275,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
 
   // Player panels must never scroll: shrink the whole grid uniformly to fit
   const scale = isEditing ? 1 : fitScale(layout, gridHeight);
+  // GM dashboards may scroll, so only player consoles have to fit
+  const overflow = isEditing && !isGmOnlyPanel ? laptopOverflow(layout) : null;
 
   if (isLoading) {
     return (
@@ -337,7 +343,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
                   }
                 >
                   <WidgetRenderer
-                    instance={widget}
+                    // Unsaved resizes too, so a widget turns compact as soon as it is let go
+                    instance={{ ...widget, height: rows.get(widget.id) ?? widget.height }}
                     systemStates={systemStates}
                     isEditing={isEditing}
                     isSelected={false}
@@ -374,6 +381,11 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
               <span className="unsaved-indicator">• UNSAVED</span>
             ) : null}
           </span>
+          {overflow && (
+            <span className="fit-warning" role="status">
+              ⚠ Text at {overflow.percent}% on a laptop. Remove {overflow.extraRows} {overflow.extraRows === 1 ? 'row' : 'rows'} to fit.
+            </span>
+          )}
           <button className="btn" onClick={() => setShowWidgetModal(true)}>
             + Add Widget
           </button>
@@ -405,6 +417,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
         <WidgetCreationModal
           panelId={panel.id}
           gridColumns={panel.grid_columns}
+          gridWidth={gridWidth}
+          systemStates={[...systemStates.values()]}
           gridRows={panel.grid_rows}
           existingWidgets={panel.widgets ?? []}
           stationGroup={panel.station_group}
@@ -416,6 +430,8 @@ export function PanelView({ isEditing = false }: PanelViewProps) {
       {selectedWidget && (
         <WidgetConfigModal
           widget={selectedWidget}
+          gridColumns={panel.grid_columns}
+          gridWidth={gridWidth}
           onClose={() => setSelectedWidget(null)}
           onSave={handleUpdateWidget}
           onDelete={handleDeleteWidget}

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { eventsApi } from '../../services/api';
-import type { ShipEvent, TransmissionChannel } from '../../types';
+import type { ShipEvent, TransmissionChannel, Patch } from '../../types';
 
 // ============================================================================
 // TRANSMISSION MUTATIONS
@@ -58,7 +58,7 @@ export function useCreateTransmission() {
 export function useUpdateTransmission() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<ShipEvent> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<ShipEvent> }) =>
       eventsApi.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transmissions'] });
@@ -109,47 +109,12 @@ export function useDeleteTransmission() {
 export interface DecryptionAttemptData {
   id: string;
   success: boolean;
-  cooldownSeconds?: number;
-  maxRetries?: number;
 }
 
 export function useAttemptDecryption() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, success, cooldownSeconds = 30, maxRetries = 3 }: DecryptionAttemptData) => {
-      // Get the current event by ID
-      const event = await eventsApi.get(id);
-      if (!event) throw new Error('Transmission not found');
-
-      const data = event.data as Record<string, unknown>;
-      const currentAttempts = (data.decryption_attempts as number) || 0;
-      const newAttempts = currentAttempts + 1;
-
-      if (success) {
-        // Successful decryption
-        return eventsApi.update(id, {
-          data: {
-            ...data,
-            decrypted: true,
-          },
-        });
-      } else {
-        // Failed attempt
-        const isLocked = newAttempts >= maxRetries;
-        const cooldownUntil = isLocked
-          ? undefined
-          : new Date(Date.now() + cooldownSeconds * 1000).toISOString();
-
-        return eventsApi.update(id, {
-          data: {
-            ...data,
-            decryption_attempts: newAttempts,
-            decryption_locked: isLocked,
-            decryption_cooldown_until: cooldownUntil,
-          },
-        });
-      }
-    },
+    mutationFn: ({ id, success }: DecryptionAttemptData) => eventsApi.attemptDecryption(id, success),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['transmissions'] });
       queryClient.invalidateQueries({ queryKey: ['transmissions-all'] });
@@ -215,7 +180,6 @@ export function useCreateAlert() {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
       queryClient.invalidateQueries({ queryKey: ['ship-log'] });
     },
   });
@@ -227,7 +191,6 @@ export function useTransmitAlert() {
     mutationFn: (id: string) => eventsApi.update(id, { transmitted: true }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
       queryClient.invalidateQueries({ queryKey: ['ship-log'] });
     },
   });
@@ -239,7 +202,6 @@ export function useUntransmitAlert() {
     mutationFn: (id: string) => eventsApi.update(id, { transmitted: false }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
       queryClient.invalidateQueries({ queryKey: ['ship-log'] });
     },
   });
@@ -265,7 +227,6 @@ export function useAcknowledgeAlert() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
     },
   });
 }
@@ -276,7 +237,6 @@ export function useClearAlert() {
     mutationFn: (id: string) => eventsApi.delete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
     },
   });
 }
@@ -304,7 +264,6 @@ export function useAcknowledgeAllAlerts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
     },
   });
 }
@@ -319,7 +278,6 @@ export function useClearAllAlerts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
     },
   });
 }
@@ -350,7 +308,6 @@ export function useCreateLogEntry() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['ship-log'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
     },
   });
 }
@@ -384,7 +341,6 @@ export function useDeleteLogEntry() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['ship-log'] });
-      queryClient.invalidateQueries({ queryKey: ['event-feed'] });
     },
   });
 }

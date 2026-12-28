@@ -6,6 +6,7 @@ import type { DecryptionDifficulty } from '../../types';
 
 export interface DifficultyConfig {
   timeLimit: number;        // seconds
+  // Shown to players; the server applies its own copy (DIFFICULTY in services/transmissions.py)
   maxRetries: number;       // before GM lock
   cooldownSeconds: number;  // between retries
   targetTime: number;       // for scoring (seconds)

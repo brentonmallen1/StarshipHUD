@@ -15,6 +15,14 @@ When you open Starship HUD, you're looking at a bridge station panel. Each panel
 
 Your GM will tell you which panel to use based on your character's role.
 
+## The Boot-up
+
+When you enter a ship, its computer starts up on your screen for about seven seconds, then your console opens. It shows the ship's real systems, so anything damaged or offline shows here first.
+
+- **Skip it** with a tap or any key
+- It plays when you pick the ship from the ship list or open a console in a new tab, not when you change console or refresh
+- It never plays if your device is set to reduce motion
+
 ## Understanding Status Indicators
 
 Ship systems use a consistent visual language to communicate their condition. You'll see this across all panels and widgets.
@@ -51,6 +59,10 @@ Some widgets show health as a bar that fills or empties:
 - **Red** (0-39%) — Critical
 
 The bar border may glow to match the system's overall status.
+
+## The Top Strip
+
+The strip above every console shows the most serious alert on the left and running timers in the center. Click the alert to list them all.
 
 ## Common Widgets
 
@@ -95,6 +107,7 @@ Timeline of everything that's happened. Useful for catching up or remembering wh
 Most of the time, you're observing. Watch for:
 
 - **Status changes** — Green turning amber, amber turning red
+- **The ship's condition** — Outside condition green, a band across the top names it. Condition red and general quarters light the whole console red; silent running dims it
 - **New alerts** — Something happened that needs attention
 - **Incoming transmissions** — Messages from outside the ship
 - **New contacts** — Something appeared on sensors
@@ -107,7 +120,7 @@ When a task appears in your queue:
 2. **Do the work** — This is the roleplay part; describe what your character does
 3. **Complete it** — Click to mark the task done
 
-Some tasks have timers. If you don't complete them in time, they expire—usually with consequences.
+Some tasks have timers. If you don't complete them in time, they expire—usually with consequences. This happens at zero, even if nobody is looking at the task.
 
 ### Using Interactive Widgets
 
@@ -162,6 +175,8 @@ Weapons and defense. Tactical panels show:
 - Shield levels
 - Threat assessment
 - Target tracking
+
+The expand button (two arrows) on a weapon opens its details, where you choose a target. Press Escape or **Close** to return.
 
 ### Communications
 

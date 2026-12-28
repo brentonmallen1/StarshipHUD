@@ -1,5 +1,7 @@
 services:
   starship-hud:
+    # Downloaded when it is published; `--build` runs this folder's code instead
+    image: ghcr.io/brentonmallen1/starshiphud:${TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile
@@ -15,6 +17,7 @@ services:
       # Leave SECRET_KEY empty to auto-generate one in the data volume (>= 32 chars if set)
       - SECRET_KEY=${SECRET_KEY:-}
       - SESSION_COOKIE_SECURE=${SESSION_COOKIE_SECURE:-false}
+      - TRUSTED_PROXY=${TRUSTED_PROXY:-}
       - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
       - SESSION_LIFETIME_DAYS=${SESSION_LIFETIME_DAYS:-30}

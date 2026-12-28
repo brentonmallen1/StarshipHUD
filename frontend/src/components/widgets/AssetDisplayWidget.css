@@ -9,16 +9,6 @@
   height: 100%;
 }
 
-.asset-binding-info {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  color: var(--color-text-muted);
-  padding: 4px 8px;
-  background: var(--color-bg-primary);
-  border-radius: 2px;
-  margin-bottom: 4px;
-}
-
 /* Header */
 .asset-header {
   display: flex;
@@ -50,7 +40,7 @@
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -131,19 +121,10 @@
   background: var(--color-offline);
 }
 
-@keyframes pulse-critical {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
-
 /* Asset Type */
 .asset-type {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -178,7 +159,7 @@
 
 .asset-stat-label {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -289,16 +270,6 @@
   }
 }
 
-/* Editing State */
-.asset-display-widget.editing {
-  opacity: 0.8;
-}
-
-.asset-display-widget.editing .asset-ammo-bar {
-  background: linear-gradient(90deg, var(--color-operational) 66%, var(--color-bg-primary) 66%);
-  border: 1px solid var(--color-border);
-}
-
 /* Status Row with Armed/Ready Indicators */
 .asset-status-row {
   display: flex;
@@ -309,7 +280,7 @@
 
 .asset-armed-indicator {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -323,7 +294,7 @@
 
 .asset-ready-indicator {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -380,7 +351,7 @@
 
 .asset-stat-compact .asset-stat-label {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -400,7 +371,7 @@
 
 .asset-limiting-parent {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -452,7 +423,7 @@
 
 .asset-ammo-count {
   font-family: var(--font-mono);
-  font-size: 0.625rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   color: var(--color-text-muted);
   text-align: right;
@@ -611,7 +582,7 @@
   border: 1px solid var(--color-critical);
   border-radius: 2px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
 }
 
 .asset-current-target .target-label {
@@ -629,7 +600,7 @@
 }
 
 .asset-current-target .target-threat {
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   padding: 1px 4px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--color-shadow) 30%, transparent);
@@ -649,7 +620,7 @@
   border: 1px solid var(--color-border);
   color: var(--color-text-muted);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   padding: 2px 6px;
   border-radius: 2px;
   cursor: pointer;
@@ -673,7 +644,7 @@
   width: 100%;
   padding: 6px 12px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -720,7 +691,7 @@
   width: 100%;
   padding: 6px 8px;
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
+  font-size: var(--font-size-xs);
   text-align: left;
   background: transparent;
   border: none;
@@ -746,7 +717,7 @@
 }
 
 .target-option-threat {
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   padding: 1px 4px;
   border-radius: 2px;
   background: color-mix(in srgb, var(--color-shadow) 30%, transparent);
@@ -755,6 +726,6 @@
 }
 
 .target-option-range {
-  font-size: 0.5625rem;
+  font-size: var(--font-size-xs);
   color: var(--color-text-muted);
 }

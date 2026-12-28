@@ -3,6 +3,7 @@ import { useCrew } from '../../hooks/useShipData';
 import { useUpdateCrew } from '../../hooks/useMutations';
 import { CrewStatusDropdown } from '../controls/InlineEditControls';
 import type { WidgetRendererProps, Crew, CrewStatus } from '../../types';
+import { PagedList } from './PagedList';
 import './CrewStatusWidget.css';
 import { hashString } from '../../utils/hash';
 import { getConfig, type CrewStatusConfig } from '../../types';
@@ -62,7 +63,7 @@ const STATUS_LABELS: Record<CrewStatus, string> = {
   missing: 'MISSING',
 };
 
-export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRendererProps) {
+export function CrewStatusWidget({ instance, canEditData }: WidgetRendererProps) {
   const config = getConfig<CrewStatusConfig>(instance.config);
   const { data: crew, isLoading, error } = useCrew();
   const updateCrew = useUpdateCrew();
@@ -185,19 +186,6 @@ export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRen
     );
   }
 
-  if (isEditing) {
-    return (
-      <div className="crew-status-widget editing">
-        <div className="hud-header crew-header">
-          <h3 className="hud-title crew-title">Crew Status</h3>
-        </div>
-        <p className="editing-hint">
-          Displays crew members with health status and conditions.
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className={`crew-status-widget ${config.compactMode ? 'compact' : ''}`}>
       <div className="hud-header crew-header">
@@ -281,7 +269,7 @@ export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRen
       </div>
 
       {/* Crew List */}
-      <div className="crew-list">
+      <PagedList key={`${filter} ${sortField} ${sortDirection}`} className="crew-list">
         {sortedCrew.length === 0 && (
           <WidgetState kind="empty" message="No crew found" compact />
         )}
@@ -347,7 +335,7 @@ export function CrewStatusWidget({ instance, isEditing, canEditData }: WidgetRen
             </div>
           );
         })}
-      </div>
+      </PagedList>
     </div>
   );
 }

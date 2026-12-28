@@ -286,6 +286,7 @@ async def _seed_full_ship_data(
         ("life_support", "Environmental Control", "life_support", 0, "Life Support"),
         ("tactical", "Tactical Station", "tactical", 0, "Tactical"),
         ("operations", "Ship Operations", "operations", 0, "Operations"),
+        ("cargo", "Cargo", "operations", 1, "Cargo"),
         ("admin", "GM Dashboard", "admin", 0, "GM Dashboard"),
     ]
 
@@ -318,7 +319,7 @@ async def _seed_full_ship_data(
             14,
             8,
             10,
-            8,
+            10,
             {},
             {},
         ),
@@ -327,7 +328,7 @@ async def _seed_full_ship_data(
             0,
             2,
             7,
-            14,
+            16,
             {},
             {},
         ),
@@ -336,7 +337,7 @@ async def _seed_full_ship_data(
             7,
             2,
             7,
-            14,
+            16,
             {},
             {},
         ),
@@ -364,45 +365,46 @@ async def _seed_full_ship_data(
         )
 
     # Create widgets for Engineering panel
+    # 21 rows: the whole console fits a 1366x768 laptop at full size
     engineering_widgets = [
         ("title", 0, 0, 24, 2, {"text": "Engineering Station"}, {}),
         (
             "health_bar",
             0,
             2,
-            12,
-            4,
+            6,
+            3,
             {"title": "Reactor Core"},
             {"system_state_id": f"{ship_id}_reactor"},
         ),
         (
-            "status_display",
-            12,
+            "health_bar",
+            6,
             2,
-            12,
-            4,
+            6,
+            3,
             {"title": "Power Grid"},
             {"system_state_id": f"{ship_id}_power_grid"},
         ),
         (
             "health_bar",
-            0,
-            6,
             12,
-            4,
+            2,
+            6,
+            3,
             {"title": "Main Engines"},
             {"system_state_id": f"{ship_id}_engines"},
         ),
         (
             "health_bar",
-            12,
+            18,
+            2,
             6,
-            12,
-            4,
+            3,
             {"title": "Fuel Reserves"},
             {"system_state_id": f"{ship_id}_fuel"},
         ),
-        ("system_dependencies", 5, 10, 14, 16, {"station_filter": "engineering"}, {}),
+        ("system_dependencies", 0, 5, 24, 16, {"station_filter": "engineering"}, {}),
     ]
 
     for wtype, x, y, w, h, config, bindings in engineering_widgets:
@@ -427,21 +429,12 @@ async def _seed_full_ship_data(
         )
 
     # Create widgets for Operations panel
+    # 21 rows: the whole console fits a 1366x768 laptop at full size
     operation_widgets = [
         ("title", 0, 0, 24, 2, {"text": "Operations"}, {}),
-        ("holomap", 13, 2, 10, 14, {}, {}),
-        ("data_table", 0, 18, 12, 14, {"dataSource": "cargo"}, {}),
-        (
-            "task_queue",
-            12,
-            24,
-            12,
-            8,
-            {},
-            {},
-        ),
-        ("ship_log", 12, 16, 12, 8, {}, {}),
-        ("cargo_bay", 0, 2, 12, 16, {}, {}),
+        ("holomap", 0, 2, 14, 19, {}, {}),
+        ("task_queue", 14, 2, 10, 9, {}, {}),
+        ("ship_log", 14, 11, 10, 10, {}, {}),
     ]
 
     for wtype, x, y, w, h, config, bindings in operation_widgets:
@@ -453,6 +446,35 @@ async def _seed_full_ship_data(
             (
                 str(uuid.uuid4()),
                 f"{ship_id}_operations",
+                wtype,
+                x,
+                y,
+                w,
+                h,
+                json.dumps(config),
+                json.dumps(bindings),
+                now,
+                now,
+            ),
+        )
+
+    # Create widgets for Cargo panel
+    # 21 rows: the whole console fits a 1366x768 laptop at full size
+    cargo_widgets = [
+        ("title", 0, 0, 24, 2, {"text": "Cargo"}, {}),
+        ("cargo_bay", 0, 2, 11, 19, {}, {}),
+        ("data_table", 11, 2, 13, 19, {"dataSource": "cargo"}, {}),
+    ]
+
+    for wtype, x, y, w, h, config, bindings in cargo_widgets:
+        await db.execute(
+            """
+            INSERT INTO widget_instances (id, panel_id, widget_type, x, y, width, height, config, bindings, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                str(uuid.uuid4()),
+                f"{ship_id}_cargo",
                 wtype,
                 x,
                 y,
@@ -512,38 +534,55 @@ async def _seed_full_ship_data(
         )
 
     # Create widgets for Communications panel
+    # 21 rows: the whole console fits a 1366x768 laptop at full size
     comms_widgets = [
         ("title", 0, 0, 24, 2, {"text": "Communications Console"}, {}),
         (
-            "status_display",
-            9,
+            "health_bar",
+            0,
             2,
-            7,
-            4,
+            6,
+            3,
             {"title": "Comms Array"},
             {"system_state_id": f"{ship_id}_comms"},
         ),
         (
-            "status_display",
-            9,
+            "health_bar",
             6,
-            7,
-            4,
-            {"title": "Encryption Module"},
+            2,
+            6,
+            3,
+            {"title": "Encryption"},
             {"system_state_id": f"{ship_id}_encryption"},
         ),
         (
+            "health_bar",
+            12,
+            2,
+            6,
+            3,
+            {"title": "Short Range"},
+            {"system_state_id": f"{ship_id}_sr_sensors"},
+        ),
+        (
+            "health_bar",
+            18,
+            2,
+            6,
+            3,
+            {"title": "Long Range"},
+            {"system_state_id": f"{ship_id}_lr_sensors"},
+        ),
+        ("contact_tracker", 0, 5, 9, 16, {"pinnedContactIds": [f"{ship_id}_merchant_lee"]}, {}),
+        (
             "transmission_console",
-            8,
-            10,
-            16,
+            9,
+            5,
+            15,
             16,
             {"pinnedContactIds": [f"{ship_id}_merchant_lee"]},
             {},
         ),
-        ("contact_tracker", 0, 2, 8, 24, {"pinnedContactIds": [f"{ship_id}_merchant_lee"]}, {}),
-        ("status_display", 17, 2, 6, 4, {}, {"system_state_id": f"{ship_id}_sr_sensors"}),
-        ("status_display", 17, 6, 6, 4, {}, {"system_state_id": f"{ship_id}_lr_sensors"}),
     ]
 
     for wtype, x, y, w, h, config, bindings in comms_widgets:
@@ -597,7 +636,7 @@ async def _seed_full_ship_data(
             {"title": "Hull Integrity"},
             {"system_state_id": f"{ship_id}_hull"},
         ),
-        ("environment_summary", 0, 8, 24, 12, {}, {}),
+        ("system_dependencies", 0, 8, 24, 12, {}, {}),
     ]
 
     for wtype, x, y, w, h, config, bindings in life_support_widgets:
@@ -622,64 +661,33 @@ async def _seed_full_ship_data(
         )
 
     # Create widgets for Tactical panel
+    # 21 rows: the whole console fits a 1366x768 laptop at full size
     tactical_widgets = [
         ("title", 0, 0, 24, 2, {"text": "Tactical Station"}, {}),
-        ("health_bar", 0, 2, 8, 4, {"title": "Shields"}, {"system_state_id": f"{ship_id}_shields"}),
-        (
-            "status_display",
-            16,
-            2,
-            8,
-            4,
-            {"title": "Point Defense"},
-            {"system_state_id": f"{ship_id}_point_defense"},
-        ),
+        ("health_bar", 0, 2, 8, 3, {"title": "Shields"}, {"system_state_id": f"{ship_id}_shields"}),
         (
             "health_bar",
             8,
             2,
             8,
-            4,
+            3,
             {"title": "Hull Integrity"},
             {"system_state_id": f"{ship_id}_hull"},
         ),
         (
-            "asset_display",
+            "health_bar",
+            16,
             2,
-            6,
-            10,
-            7,
-            {},
-            {"asset_id": f"{ship_id}_asset_plasma_lance"},
+            8,
+            3,
+            {"title": "Point Defense"},
+            {"system_state_id": f"{ship_id}_point_defense"},
         ),
-        ("asset_display", 12, 6, 10, 7, {}, {"asset_id": f"{ship_id}_asset_torpedoes_fore"}),
-        (
-            "asset_display",
-            2,
-            14,
-            10,
-            7,
-            {},
-            {"asset_id": f"{ship_id}_asset_pdc_port"},
-        ),
-        (
-            "asset_display",
-            12,
-            14,
-            10,
-            7,
-            {},
-            {"asset_id": f"{ship_id}_asset_pdc_starboard"},
-        ),
-        (
-            "data_table",
-            0,
-            22,
-            24,
-            12,
-            {"dataSource": "assets"},
-            {},
-        ),
+        ("asset_display", 0, 5, 12, 6, {}, {"asset_id": f"{ship_id}_asset_plasma_lance"}),
+        ("asset_display", 12, 5, 12, 6, {}, {"asset_id": f"{ship_id}_asset_torpedoes_fore"}),
+        ("asset_display", 0, 11, 12, 6, {}, {"asset_id": f"{ship_id}_asset_pdc_port"}),
+        ("asset_display", 12, 11, 12, 6, {}, {"asset_id": f"{ship_id}_asset_pdc_starboard"}),
+        ("data_table", 0, 17, 24, 4, {"dataSource": "assets"}, {}),
     ]
 
     for wtype, x, y, w, h, config, bindings in tactical_widgets:
@@ -1517,7 +1525,7 @@ async def _seed_full_ship_data(
             "encrypted": True,
             "signal_strength": 67,
             "frequency": "Classified",
-            "text": "[ENCRYPTED TRANSMISSION]",
+            "text": "Come alone to the dark side of the third moon. Bring the cargo from bay two and tell your captain nothing.",
         },
         {
             "sender_name": "Deep Space Relay 7",

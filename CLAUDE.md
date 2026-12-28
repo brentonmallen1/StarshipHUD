@@ -26,7 +26,7 @@ Immersive, diegetic spaceship HUD for a tabletop campaign. The ship feels like a
 
 ```bash
 just setup              # Install all deps (backend + frontend)
-just dev                # Start backend (:8000) + frontend (:5173)
+just dev                # Start backend (:8000) + frontend (:3000)
 just backend            # Backend only
 just frontend           # Frontend only
 just db-reset           # Reset database + re-seed the demo ship
@@ -39,10 +39,11 @@ cd backend && uv run pytest -x                   # Stop on first failure
 cd backend && uv run ruff check app/             # Backend lint
 cd frontend && npm run lint                      # Frontend lint
 cd frontend && npm run build                     # Type-check + build
+cd frontend && npm test                          # Frontend unit tests (Vitest, src/**/*.test.ts)
 cd frontend && npm run test:e2e                  # Playwright smoke tests (own ports 18731/18732, uses local Chrome)
 ```
 
-CI (`.gitea/workflows/ci.yml`) runs all of the above; pytest enforces 80% coverage.
+CI runs `just ci`, which is all of the above, and starts the Docker image (`.github/workflows/ci.yml`; Gitea has its own copy in `.gitea/`). pytest enforces 80% coverage. `just release <version> <notes file>` tags GitHub's `main`, and `release.yml` publishes the image to `ghcr.io/brentonmallen1/starshiphud`.
 
 ---
 
@@ -57,7 +58,7 @@ CI (`.gitea/workflows/ci.yml`) runs all of the above; pytest enforces 80% covera
 - **Widget registry pattern** — a widget is one registry entry (`widgetRegistry.ts`): renderer, optional config editor, defaults and binding kind. The config modal is a generic shell; never add widget-specific branches to it
 - **Panel visibility** — `role_visibility: Role[]` field filters panels: `"player"` for player views, `"gm"` for GM dashboards. Enforced server-side
 - **Authorization is server-side** — every domain router goes through `authorize_request` (`services/authz.py`): per-ship effective role, GM-only mutations except an explicit player allowlist (`PLAYER_RULES`, field-level), and visibility filters forced for players. A new player-facing action must be added to that allowlist; never rely on hiding a button. With `AUTH_ENABLED=false` every caller is admin (trusted-table mode)
-- **Live updates** — successful API mutations bump an in-process counter streamed over SSE (`/api/live/{ship_id}`); the frontend invalidates queries on change and polls only as a fallback (`livePoll()`). Assumes one uvicorn worker
+- **Live updates** — successful API mutations bump an in-process counter streamed over SSE (`/api/live/{ship_id}`); the frontend invalidates queries on change and polls only as a fallback (`livePoll()`). `useLiveUpdates` reopens a dead stream; the ship query in `ShipLayout` is the heartbeat that shows `SignalLost`. Assumes one uvicorn worker
 - **Events as backbone** — state changes emit events via `services/events.emit_event` for log/timeline widgets, alerts, GM auditability. GM-authoring events use `transmitted=False`; players only ever see transmitted events
 - Use existing libraries when sensible; don't reinvent the wheel
 
@@ -88,10 +89,12 @@ CI (`.gitea/workflows/ci.yml`) runs all of the above; pytest enforces 80% covera
 - **SQLite-first:** inspectable schema, explicit tables for core concepts, JSON columns only for flexible config
 - **Validation server-side:** threshold consistency, bounds, enum integrity, actionable errors
 - **Pydantic model pattern:** `Base` → `Create` → `Update` → `Full` (see `backend/app/models/`)
-- **API route pattern:** standard REST (list/get/create/patch/delete) per module (see `backend/app/api/`). Routers stay thin; business logic lives in `backend/app/services/` (system_states, scenario_engine, ship_transfer, sector_map, events) and raises `services/errors.py` exceptions
+- **API route pattern:** standard REST (list/get/create/patch/delete) per module (see `backend/app/api/`). Routers stay thin; business logic lives in `backend/app/services/` (system_states, scenario_engine, tasks, timers, deadlines, ship_transfer, sector_map, events) and raises `services/errors.py` exceptions
 - **Update models** subclass `UpdateSchema` with `table=` so explicit `null` on NOT NULL columns is a 422
 - **Status calculation:** thresholds and the effective-status cascade live in `services/system_states.py` (also used by scenarios, tasks and assets); effective_status = min(own, every ancestor)
 - **Scenarios** run through one engine (`run_scenario(..., dry_run=)`) inside a savepoint: all actions apply or none do
+- **Deadlines:** `services/deadlines.py` checks once a second and runs what came due (timer scenarios, task expiry). Clients only display time; they never report that it ran out. Deadlines that passed while the server was off never change the ship
+- **One-time effects** (finish a task, fire a timer) claim their row with a conditional `UPDATE`/`DELETE ... RETURNING` before applying consequences, so a double click applies them once
 - **JSON columns:** SQLite stores as text — always `json.loads()` when reading
 
 ---
@@ -147,13 +150,23 @@ frontend/src/
 
 ## 8) Frontend Patterns
 
-- **Widget grid:** columns from `panel.grid_columns` (default 24), 25px row height; constants and `widgetsToLayout()` in `utils/panelGrid.ts` are shared by player view, editor and GM dashboards. Player view scales the grid down to fit instead of scrolling
+- **Widget grid:** columns from `panel.grid_columns` (default 24), 17px rows with 16px gaps (33px per row); constants and `widgetsToLayout()` in `utils/panelGrid.ts` are shared by player view, editor and GM dashboards. Player view scales the grid down to fit instead of scrolling. 21 rows show at full size on a 1366×768 laptop; the editor warns when a player console is taller (`laptopOverflow()`)
+- **Compact widgets:** a widget too detailed for a short box renders a compact view when its registry entry's `isCompact(instance)` says so (height in rows, no measuring, no setting). It opens the rest in `WidgetDialog` through `ExpandButton`. The widget's name is its largest label. See `AssetDisplayWidget.tsx`
+- **Editor shows the real widget:** `WidgetRenderer` with `isEditing` renders the same widget players get, `inert`, so widgets have no edit-mode branch. Adding and configuring share `WidgetSettings` and show the unsaved draft in `WidgetPreview`; anything a GM sets before use belongs in the ConfigEditor, never in a button inside the widget's editor view. An unset `binding: 'system' | 'asset'` is marked "not linked" (`isUnlinked()`)
+- **Long lists:** wrap the rows in `PagedList` (`components/widgets/PagedList.tsx`), never `overflow: auto`. It shows whole rows a page at a time and measures them itself; give it a `key` of the filter and sort order. `e2e/fit.spec.ts` fails when a demo console cuts off or scrolls anything
+- **Smallest text** is `--font-size-xs` (11px); the root size is 14px, so `0.75rem` is already too small
+- **Top strip:** `TopStrip.tsx` holds alerts, timers and the GM's sound control above player consoles; its height is always reserved. Don't add fixed bars over a console
 - **State:** React Query for server state (polling via `livePoll(ms)` as a fallback to the SSE stream), React Context for app state
-- **API errors** are `ApiError` with `.status`; a 401 anywhere ends the session
+- **API errors** are `ApiError` with `.status`; a 401 anywhere ends the session. Failed mutations raise a toast by themselves (`MutationErrorToasts`); opt out with your own `onError` or `meta: { errorShownInline: true }`
+- **Clearing a field:** PATCH bodies are `Patch<T>`; send `null` to clear, because `undefined` is dropped and keeps the old value
 - **CSS:** one `.css` per component, BEM-like naming (`.widget-name__element--variant`), status classes (`.status-optimal`), animation classes (`.pulse-critical`, `.flicker-degraded`, `.glitch`)
 - **Design tokens** in `styles/index.css`: `--color-*`, `--space-*`, `--font-*`, `--glow-*`
 - **Ship themes:** the GM picks a preset per ship (`ships.theme_preset`); `styles/themes.css` re-points the tokens under `html[data-theme]`. Structural theme rules target only the `hud-*` role classes, never a widget's own class names. Use tokens for every colour, font and radius (never hex literals) so widgets follow the theme; status colours are never themed
-- **No colour literals outside token files:** colours are defined only in `styles/index.css` / `styles/themes.css`. Elsewhere use `var(--token)` and `color-mix(in srgb, var(--token) N%, transparent)` for transparency (`--color-shadow` / `--color-highlight` for neutral scrims and sheens, `--color-accent-*` for decorative colour). Canvas and SVG attributes use `tokenColor(token, alpha)` from `utils/color.ts`. `npm run lint` fails on hex/rgb/named colours in CSS. Only GM-picked colours stored as data (cargo, waypoints, markers) stay hex
+- **Ship condition:** `PlayerLayout` carries `.posture-{condition}`; `ConditionBand.css` re-points neutral and accent tokens for the whole console and adds the band and edge light. Status colours never change with condition. Labels live in `utils/posture.ts`
+- **No colour literals outside token files:** colours are defined only in `styles/index.css` / `styles/themes.css`. Elsewhere use `var(--token)` and `color-mix(in srgb, var(--token) N%, transparent)` for transparency (`--color-shadow` / `--color-highlight` for neutral scrims and sheens, `--color-accent-*` for decorative colour). Canvas and SVG attributes use `tokenColor(token, alpha)` from `utils/color.ts`. `npm run lint` fails on hex/rgb/named colours in CSS. It also fails when two stylesheets give one `@keyframes` name different steps, because names are global. Only GM-picked colours stored as data (cargo, waypoints, markers) stay hex
+- **Boot-up:** `BootSequence.tsx` covers the console when a player enters a ship; `utils/bootSequence.ts` holds when it plays, what it prints and the curve of the screen. It is only for entering: never replay it on a console switch, refresh or reconnect, and never for a GM or under reduced motion
+- **Dialogs:** `ref={useModalA11y(onClose)}` on the dialog element gives Escape, a focus trap and focus return; `ui/ModalFrame.tsx` wraps that for a dialog written inside a page
+- **Fonts** are served by the app (`styles/fonts.css`), never from another site: a ship may run without internet
 - **Panel CRUD** uses `panelsApi` directly (no mutation hooks in `useMutations.ts` for panels)
 
 ---
@@ -165,7 +178,7 @@ frontend/src/
 - Backend: routing separated from service logic; DB models separated from API DTOs
 - Schema changes via migrations in `database.py`; seed data kept versioned
 - Start with simplest MVP; defer complexity behind clean contracts
-- **Testing:** pytest + pytest-asyncio + httpx test client; 80% coverage threshold; one test file per API module in `backend/tests/`
+- **Testing:** pytest + pytest-asyncio + httpx test client; 80% coverage threshold; one test file per API module in `backend/tests/`. Frontend logic in `utils/`: Vitest, `x.test.ts` next to `x.ts`. Playwright specs import `test` from `e2e/console.ts`, which skips the boot-up
 
 ---
 
@@ -175,7 +188,7 @@ frontend/src/
 1. Config shape: add `XConfig` + `X_DEFAULTS` (`as const satisfies XConfig`) to `types/widget-configs.ts`.
 2. Renderer: `components/widgets/XWidget.tsx` + `.css`. Read config with `getConfig<XConfig>(instance.config)` and fall back to `X_DEFAULTS` (never inline literals). Bound system: `useBoundSystem(instance, systemStates)`; status colours/labels/shapes from `utils/status.ts`. Loading/error/empty: `<WidgetState kind=… />`. Runtime edits from inside the widget: `onConfigChange({ changedKey })` — a partial patch, never `{ ...instance.config }`. Put the shared role classes next to your own so ship themes reach the widget: `hud-header`, `hud-title`, `hud-row` (+ `hud-row--state` when its edge colour shows state), `hud-chip`, `hud-count`, `hud-action`, `hud-tile` (+ `hud-tile--outlined`), e.g. `className="hud-row cargo-row"`.
 3. Editor (only if configurable): `components/widgets/config/XConfigEditor.tsx` exporting `XConfigEditor({ config, onChange, bindings, onBindingsChange, systemStates }: WidgetConfigEditorProps<XConfig>)`. Merge `{ ...X_DEFAULTS, ...config }`, emit partial patches (`undefined` removes a key), build from `config/fields.tsx` (and `FxFields` for decorative effects). Export it from `config/index.ts`.
-4. Register in `WIDGET_TYPES`: `Renderer`, `ConfigEditor: lazyEditor('XConfigEditor')`, `defaultConfig: X_DEFAULTS`, `binding: 'system' | 'optional-system'` if it reads `bindings.system_state_id` (default `'none'`). New widgets are created with `defaultConfig`; the modal shows the binding picker from `binding`.
+4. Register in `WIDGET_TYPES`: `Renderer`, `ConfigEditor: lazyEditor('XConfigEditor')`, `defaultConfig: X_DEFAULTS`, `binding: 'system' | 'optional-system'` if it reads `bindings.system_state_id`, `'asset'` if it reads `bindings.asset_id` (default `'none'`). New widgets start from `defaultConfig`; `WidgetSettings` shows the system picker from `binding`.
 5. GM-only modals opened from a widget go through `components/widgets/lazyAdminModals.ts` and mount only while open.
 
 **New data domain:** Types in `types/index.ts` → API namespace in `api.ts` → hooks in `useShipData.ts` + `useMutations.ts` → Pydantic models in `models/` → API router in `api/` → register in `main.py` → schema in `database.py`

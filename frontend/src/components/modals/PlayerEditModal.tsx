@@ -123,7 +123,7 @@ export function PlayerEditModal({
     }
   };
 
-  const modalTitle = title || `Edit ${dataType.slice(0, -1)}`;
+  const modalTitle = title || `Edit ${dataType.replace(/s$/, '')}`;
 
   const modalContent = (
     <div className="player-edit-modal-backdrop" onClick={handleBackdropClick}>

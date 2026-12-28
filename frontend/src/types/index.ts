@@ -27,6 +27,9 @@ export type Posture = 'green' | 'yellow' | 'red' | 'silent_running' | 'general_q
 
 export type EventSeverity = 'info' | 'warning' | 'critical';
 
+/** Body of a PATCH: leave a field out to keep it, send null to clear it. `undefined` is not sent. */
+export type Patch<T> = { [K in keyof T]?: T[K] | null };
+
 // Ship
 /** Visual theme for every console on a ship; chosen by the GM */
 export type ThemePreset = 'baseline' | 'amber' | 'tactical' | 'phosphor' | 'holo';
@@ -45,9 +48,9 @@ export interface Ship {
 
 export interface ShipUpdate {
   name?: string;
-  ship_class?: string;
-  registry?: string;
-  description?: string;
+  ship_class?: string | null;
+  registry?: string | null;
+  description?: string | null;
   attributes?: Record<string, string | number | boolean>;
   theme_preset?: ThemePreset;
 }
@@ -394,14 +397,14 @@ export interface SensorContactCreate {
 
 export interface SensorContactUpdate {
   label?: string;
-  contact_id?: string;
+  contact_id?: string | null;
   confidence?: number;
   threat_level?: ThreatLevel;
   bearing_deg?: number;
   range_km?: number;
-  vector?: string;
-  signal_strength?: number;
-  notes?: string;
+  vector?: string | null;
+  signal_strength?: number | null;
+  notes?: string | null;
   visible?: boolean;
 }
 
@@ -479,8 +482,15 @@ export interface ScenarioCreate {
 
 export interface ScenarioUpdate {
   name?: string;
-  description?: string;
+  description?: string | null;
   actions?: ScenarioAction[];
+}
+
+export interface AudioCommand {
+  command: 'play' | 'stop';
+  audio_url?: string;
+  loop?: boolean;
+  name?: string;
 }
 
 export interface ScenarioExecuteResult {
@@ -557,6 +567,8 @@ export interface Timer {
   visible: boolean;
   display_preset: TimerDisplayPreset;
   gm_only: boolean;
+  auto_trigger: boolean;  // false: the scenario waits for the GM at zero
+  fired_at?: string;  // ISO timestamp once the countdown has gone off
   paused_at?: string;  // ISO timestamp if paused
   created_at: string;
   updated_at: string;
@@ -574,6 +586,7 @@ export interface TimerCreate {
   visible?: boolean;
   display_preset?: TimerDisplayPreset;
   gm_only?: boolean;
+  auto_trigger?: boolean;
 }
 
 export interface TimerUpdate {
@@ -583,10 +596,11 @@ export interface TimerUpdate {
   start_time?: string;
   duration_seconds?: number;
   severity?: EventSeverity;
-  scenario_id?: string;
+  scenario_id?: string | null;  // null removes the scenario
   visible?: boolean;
   display_preset?: TimerDisplayPreset;
   gm_only?: boolean;
+  auto_trigger?: boolean;
   paused_at?: string;
 }
 
@@ -795,9 +809,10 @@ export interface SectorMapWithObjects extends SectorMap {
 export interface WidgetRendererProps {
   instance: WidgetInstance;
   systemStates: Map<string, SystemState>;
-  isEditing: boolean;
   isSelected: boolean;
   canEditData: boolean;
+  /** The box is short enough for the compact view (`WidgetTypeDefinition.isCompact`) */
+  isCompact?: boolean;
   /**
    * Persist a runtime config change made from inside the widget. Send only the
    * keys that changed: the host merges the patch into the latest stored config.
@@ -837,14 +852,20 @@ export interface WidgetTypeDefinition {
    */
   defaultConfig?: Record<string, unknown>;
   /**
-   * Which `bindings.system_state_id` picker the config modal shows:
-   * 'system' — the widget visualises one system; 'optional-system' — binding
-   * is optional (e.g. only used to dim by status); 'none' (default) — no picker.
+   * What the widget shows, and so which system picker its settings offer:
+   * 'system' — one system; 'optional-system' — a system is optional (e.g. only
+   * used to dim by status); 'asset' — one asset, picked in its own ConfigEditor;
+   * 'none' (default) — nothing. An unset 'system' or 'asset' is marked "not linked".
    */
   binding?: WidgetBindingKind;
+  /**
+   * Whether this instance shows its compact view, decided by its height in grid
+   * rows. Kept here so the panel editor previews exactly what players will see.
+   */
+  isCompact?: (instance: WidgetInstance) => boolean;
 }
 
-export type WidgetBindingKind = 'none' | 'system' | 'optional-system';
+export type WidgetBindingKind = 'none' | 'system' | 'optional-system' | 'asset';
 
 /**
  * Props for a widget's `ConfigEditor`. Editors are controlled: they render

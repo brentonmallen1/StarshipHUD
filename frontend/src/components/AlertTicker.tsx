@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useSystemStates, useEventFeed } from '../hooks/useShipData';
+import { useSystemStates, useAlertEvents } from '../hooks/useShipData';
 import { useAcknowledgeAlert } from '../hooks/useMutations';
+import { getEffectiveStatus, getStatusLabel, STATUS_META } from '../utils/status';
 import type { SystemState, ShipEvent } from '../types';
 import './AlertTicker.css';
 
@@ -18,13 +19,18 @@ type TickerItem =
 export function AlertTicker() {
   const [isExpanded, setIsExpanded] = useState(false);
   const { data: systems } = useSystemStates();
-  const { data: events } = useEventFeed(undefined, 20, true);
+  const { data: events } = useAlertEvents();
   const acknowledgeAlert = useAcknowledgeAlert();
 
-  // Filter to systems with compromised or worse status
-  const systemAlerts = systems?.filter(
-    (s) => s.status === 'compromised' || s.status === 'critical' || s.status === 'destroyed'
-  ) ?? [];
+  // Systems that are compromised or worse, by themselves or because of a parent.
+  // Worst first; between equals the cause comes before what it drags down.
+  const systemAlerts = (systems ?? [])
+    .filter((s) => STATUS_META[getEffectiveStatus(s)].severity <= STATUS_META.compromised.severity)
+    .sort(
+      (a, b) =>
+        STATUS_META[getEffectiveStatus(a)].severity - STATUS_META[getEffectiveStatus(b)].severity ||
+        Number(!!a.limiting_parent) - Number(!!b.limiting_parent)
+    );
 
   // Filter to ship-wide alerts that are not acknowledged
   const shipWideAlerts = events?.filter((e) => {
@@ -51,7 +57,7 @@ export function AlertTicker() {
   // Helper function to get severity class
   const getItemSeverity = (item: TickerItem): 'critical' | 'warning' => {
     if (item.type === 'system') {
-      const status = item.data.status;
+      const status = getEffectiveStatus(item.data);
       return status === 'destroyed' || status === 'critical' ? 'critical' : 'warning';
     } else {
       return item.data.severity === 'critical' ? 'critical' : 'warning';
@@ -62,8 +68,11 @@ export function AlertTicker() {
   const getItemMessage = (item: TickerItem): string => {
     if (item.type === 'system') {
       const system = item.data;
+      const status = getStatusLabel(getEffectiveStatus(system)).toUpperCase();
+      // Its own percentage can look healthy, so name the parent that caused this
+      if (system.limiting_parent) return `${system.name}: ${status} (due to ${system.limiting_parent.name})`;
       const percentage = system.max_value > 0 ? (system.value / system.max_value) * 100 : 0;
-      return `${system.name}: ${system.status.replace('_', ' ').toUpperCase()} (${Math.round(percentage)}%)`;
+      return `${system.name}: ${status} (${Math.round(percentage)}%)`;
     } else {
       return item.data.message;
     }
@@ -86,33 +95,28 @@ export function AlertTicker() {
   // Determine worst severity across all items
   const hasCritical = allItems.some((item) => getItemSeverity(item) === 'critical');
   const worstSeverity = hasCritical ? 'critical' : 'warning';
+  const headline = allItems.find((item) => getItemSeverity(item) === worstSeverity) ?? allItems[0];
 
   return (
     <div className={`alert-ticker ${isExpanded ? 'expanded' : 'collapsed'}`}>
-      {/* Collapsed View - Alert Count Summary */}
+      {/* Always in the strip: the worst alert, and how many more there are */}
       <button
         className="alert-ticker-header"
         onClick={() => setIsExpanded(!isExpanded)}
         title={isExpanded ? 'Collapse alerts' : 'Expand to see all alerts'}
+        aria-expanded={isExpanded}
       >
         <div className={`alert-ticker-summary alert-${worstSeverity}`}>
           <span className="alert-ticker-icon">
             {worstSeverity === 'critical' ? '⚠' : '●'}
           </span>
-          <span className="alert-ticker-count">{allItems.length}</span>
-          <span className="alert-ticker-count-label">
-            Alert{allItems.length !== 1 ? 's' : ''}
-          </span>
+          <span className="alert-ticker-headline">{getItemMessage(headline)}</span>
+          {allItems.length > 1 && <span className="alert-ticker-count">+{allItems.length - 1}</span>}
         </div>
-        <span className="alert-ticker-hint">
-          {isExpanded ? 'Click to collapse' : 'Expand to view details'}
-        </span>
-        <span className="alert-ticker-toggle">
-          {isExpanded ? '▼' : '▲'}
-        </span>
+        <span className="alert-ticker-toggle" aria-hidden="true">▼</span>
       </button>
 
-      {/* Expanded View - All Alerts */}
+      {/* Drops down over the console */}
       {isExpanded && (
         <div className="alert-ticker-list">
           {allItems.map((item) => {

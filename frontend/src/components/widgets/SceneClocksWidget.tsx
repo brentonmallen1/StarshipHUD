@@ -141,7 +141,6 @@ interface SortableClockItemProps {
   clock: SceneClock;
   isCompact: boolean;
   canEditData: boolean;
-  isEditing: boolean;
   onClockClick: (id: string) => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
@@ -151,7 +150,6 @@ function SortableClockItem({
   clock,
   isCompact,
   canEditData,
-  isEditing,
   onClockClick,
   onEdit,
   onDelete,
@@ -179,7 +177,7 @@ function SortableClockItem({
       style={style}
       className={`scene-clocks__item ${isCompact ? 'scene-clocks__item--compact' : ''}`}
     >
-      {canEditData && !isEditing && (
+      {canEditData && (
         <button
           type="button"
           className="scene-clocks__drag-handle"
@@ -195,7 +193,7 @@ function SortableClockItem({
         clock={clock}
         size={clockSize}
         onClick={() => onClockClick(clock.id)}
-        disabled={isEditing || !canEditData}
+        disabled={!canEditData}
       />
 
       <div className="scene-clocks__clock-info">
@@ -207,7 +205,7 @@ function SortableClockItem({
         )}
       </div>
 
-      {canEditData && !isEditing && (
+      {canEditData && (
         <div className="scene-clocks__actions">
           <button
             type="button"
@@ -366,7 +364,6 @@ function ClockEditModal({ clock, onSave, onClose }: ClockEditModalProps) {
 
 export function SceneClocksWidget({
   instance,
-  isEditing,
   canEditData,
   onConfigChange,
 }: WidgetRendererProps) {
@@ -419,7 +416,7 @@ export function SceneClocksWidget({
   // Clock click handler - single step fill/drain with cycling
   const handleClockClick = useCallback(
     (id: string) => {
-      if (isEditing || !canEditData) return;
+      if (!canEditData) return;
 
       const clock = localClocks.find((c) => c.id === id);
       if (!clock) return;
@@ -440,7 +437,7 @@ export function SceneClocksWidget({
 
       persistClocks(updatedClocks);
     },
-    [localClocks, isEditing, canEditData, persistClocks]
+    [localClocks, canEditData, persistClocks]
   );
 
   // CRUD handlers
@@ -496,18 +493,6 @@ export function SceneClocksWidget({
   const isCompact = ready && width < 200;
   const clockIds = localClocks.map((c) => c.id);
 
-  // Editing mode placeholder
-  if (isEditing) {
-    return (
-      <div className="scene-clocks-widget scene-clocks-widget--editing">
-        <span className="scene-clocks-widget__label">SCENE CLOCKS</span>
-        <span className="scene-clocks-widget__hint">
-          {localClocks.length} clock{localClocks.length !== 1 ? 's' : ''}
-        </span>
-      </div>
-    );
-  }
-
   return (
     <div
       ref={containerRef}
@@ -544,7 +529,6 @@ export function SceneClocksWidget({
                     clock={clock}
                     isCompact={isCompact}
                     canEditData={canEditData}
-                    isEditing={isEditing}
                     onClockClick={handleClockClick}
                     onEdit={(id) => {
                       const c = localClocks.find((cl) => cl.id === id);

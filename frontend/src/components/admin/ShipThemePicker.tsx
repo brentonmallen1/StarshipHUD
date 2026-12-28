@@ -1,6 +1,5 @@
 import { useShip } from '../../hooks/useShipData';
 import { useUpdateShip } from '../../hooks/useMutations';
-import { useToast } from '../../contexts/ToastContext';
 import type { ThemePreset } from '../../types';
 import './ShipThemePicker.css';
 
@@ -25,18 +24,11 @@ const PRESETS: PresetOption[] = [
 export function ShipThemePicker() {
   const { data: ship } = useShip();
   const updateShip = useUpdateShip();
-  const { addToast } = useToast();
   const current = ship?.theme_preset ?? 'baseline';
 
   const choose = (value: ThemePreset) => {
     if (!ship || value === current) return;
-    updateShip.mutate(
-      { id: ship.id, data: { theme_preset: value } },
-      {
-        onError: (err) =>
-          addToast({ message: `Failed to change ship theme: ${err instanceof Error ? err.message : 'unknown error'}`, type: 'error' }),
-      }
-    );
+    updateShip.mutate({ id: ship.id, data: { theme_preset: value } });
   };
 
   return (

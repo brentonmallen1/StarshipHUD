@@ -38,7 +38,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -190,7 +190,7 @@
   font-family: var(--font-mono) !important;
   font-weight: 600 !important;
   text-transform: uppercase !important;
-  font-size: 0.75rem !important;
+  font-size: var(--font-size-xs) !important;
   letter-spacing: 0.03em !important;
   color: var(--color-text-muted) !important;
 }
@@ -231,7 +231,7 @@
   border: 1px solid var(--color-border);
   border-radius: var(--border-radius);
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: var(--font-size-xs);
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -245,31 +245,3 @@
   border-color: var(--color-accent-cyan);
 }
 
-/* Editing mode preview */
-.notes-widget--editing {
-  background: var(--color-bg-secondary);
-}
-
-.notes-widget__preview {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 12px;
-}
-
-.notes-widget__preview-icon {
-  font-size: 1.25rem;
-  color: var(--color-accent-cyan);
-  opacity: 0.7;
-}
-
-.notes-widget__preview-label {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}

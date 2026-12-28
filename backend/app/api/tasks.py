@@ -9,23 +9,26 @@ from datetime import UTC, datetime, timedelta
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from app.config import settings
 from app.database import get_db
 from app.models.task import TaskCreate, TaskUpdate
-from app.services.authz import AuthzDep
+from app.services.authz import Authz, AuthzDep
 from app.services.events import emit_event
-from app.services.system_states import apply_system_state_update
+from app.services.tasks import finish_task
 from app.utils import safe_json_loads
 
 router = APIRouter()
 
 
-def parse_task(row: aiosqlite.Row) -> dict:
-    """Parse task row, converting JSON fields."""
+def parse_task(row: aiosqlite.Row, authz: Authz) -> dict:
+    """Parse task row, converting JSON fields. Players don't see what success or failure will do."""
     result = dict(row)
     result["on_success"] = safe_json_loads(result["on_success"], default=[], field_name="on_success")
     result["on_failure"] = safe_json_loads(result["on_failure"], default=[], field_name="on_failure")
     result["on_expire"] = safe_json_loads(result["on_expire"], default=[], field_name="on_expire")
     result["visible"] = bool(result.get("visible", 1))
+    if authz.is_player:
+        result.update(on_success=[], on_failure=[], on_expire=[])
     return result
 
 
@@ -61,22 +64,23 @@ async def list_tasks(
 
     cursor = await db.execute(query, params)
     rows = await cursor.fetchall()
-    return [parse_task(row) for row in rows]
+    return [parse_task(row, authz) for row in rows]
 
 
 @router.get("/{task_id}")
-async def get_task(task_id: str, db: aiosqlite.Connection = Depends(get_db)):
+async def get_task(task_id: str, authz: AuthzDep, db: aiosqlite.Connection = Depends(get_db)):
     """Get a task by ID."""
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
     row = await cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Task not found")
-    return parse_task(row)
+    return parse_task(row, authz)
 
 
 @router.post("")
 async def create_task(
     task: TaskCreate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Create a new task."""
@@ -122,13 +126,14 @@ async def create_task(
     await db.commit()
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await cursor.fetchone(), authz)
 
 
 @router.patch("/{task_id}")
 async def update_task(
     task_id: str,
     task: TaskUpdate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Update a task."""
@@ -173,7 +178,8 @@ async def update_task(
         updates.append("time_limit = ?")
         values.append(update_data["time_limit"])
         updates.append("expires_at = ?")
-        values.append((datetime.now(UTC) + timedelta(seconds=update_data["time_limit"])).isoformat())
+        limit = update_data["time_limit"]
+        values.append((datetime.now(UTC) + timedelta(seconds=limit)).isoformat() if limit else None)
 
     # Track if task is becoming visible for the first time
     becoming_visible = (
@@ -185,6 +191,11 @@ async def update_task(
     if "visible" in update_data:
         updates.append("visible = ?")
         values.append(1 if update_data["visible"] else 0)
+
+    # A draft's clock starts when the crew can see it, not when the GM wrote it
+    if becoming_visible and current["time_limit"] and "time_limit" not in update_data:
+        updates.append("expires_at = ?")
+        values.append((datetime.now(UTC) + timedelta(seconds=current["time_limit"])).isoformat())
 
     if updates:
         values.append(task_id)
@@ -202,92 +213,56 @@ async def update_task(
     await db.commit()
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await cursor.fetchone(), authz)
+
+
+async def _claimant_name(db: aiosqlite.Connection, user: dict, ship_id: str) -> str:
+    """Who is claiming: the user's character on this ship, else their own display name."""
+    cursor = await db.execute("SELECT name FROM crew WHERE user_id = ? AND ship_id = ?", (user["user_id"], ship_id))
+    character = await cursor.fetchone()
+    return character["name"] if character else user["display_name"]
 
 
 @router.post("/{task_id}/claim")
-async def claim_task(task_id: str, claimed_by: str, db: aiosqlite.Connection = Depends(get_db)):
-    """Claim a task."""
+async def claim_task(
+    task_id: str,
+    authz: AuthzDep,
+    claimed_by: str = Query("Crew"),
+    db: aiosqlite.Connection = Depends(get_db),
+):
+    """Claim a task. ``claimed_by`` is only used without logins; otherwise the user is known."""
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
     task = await cursor.fetchone()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+    if settings.auth_enabled:
+        claimed_by = await _claimant_name(db, authz.user, task["ship_id"])
 
-    if task["status"] != "pending":
-        raise HTTPException(status_code=400, detail="Task is not pending")
-
-    await db.execute(
-        "UPDATE tasks SET claimed_by = ?, status = 'active', started_at = ? WHERE id = ?",
+    # The status check is part of the UPDATE so two simultaneous claims can't both win
+    cursor = await db.execute(
+        "UPDATE tasks SET claimed_by = ?, status = 'active', started_at = ? WHERE id = ? AND status = 'pending'",
         (claimed_by, datetime.now(UTC).isoformat(), task_id),
     )
     await db.commit()
+    if cursor.rowcount == 0:
+        raise HTTPException(status_code=400, detail="Task is not pending")
 
     cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await cursor.fetchone(), authz)
 
 
 @router.post("/{task_id}/complete")
 async def complete_task(
     task_id: str,
     status: str,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Complete a task (succeeded or failed)."""
     if status not in ["succeeded", "failed"]:
         raise HTTPException(status_code=400, detail="Invalid completion status")
 
-    cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    task = await cursor.fetchone()
-    if not task:
-        raise HTTPException(status_code=404, detail="Task not found")
-
-    now = datetime.now(UTC).isoformat()
-    await db.execute(
-        "UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?",
-        (status, now, task_id),
-    )
-    await db.commit()
-
-    # Execute outcomes
-    outcome_field = "on_success" if status == "succeeded" else "on_failure"
-    outcomes = safe_json_loads(task[outcome_field], default=[], field_name=outcome_field)
-    for outcome in outcomes:
-        try:
-            action_type = outcome.get("type")
-            target = outcome.get("target")
-            value = outcome.get("value")
-            data = outcome.get("data", {})
-
-            if action_type in ("set_status", "set_value") and target:
-                # Same path as PATCH /system-states: custom thresholds, clamping, events
-                field = "status" if action_type == "set_status" else "value"
-                await apply_system_state_update(db, target, {field: value}, ship_id=task["ship_id"])
-
-            elif action_type == "emit_event":
-                await emit_event(
-                    db,
-                    task["ship_id"],
-                    data.get("type", "task_outcome"),
-                    data.get("message", f"Task outcome: {task['title']}"),
-                    severity=data.get("severity", "info"),
-                    data=data,
-                )
-        except Exception:
-            pass  # Best-effort outcome execution
-    await db.commit()
-
-    await emit_event(
-        db,
-        task["ship_id"],
-        "task_completed",
-        f"Task {status}: {task['title']}",
-        severity="info" if status == "succeeded" else "warning",
-        data={"task_id": task_id, "status": status},
-    )
-    await db.commit()
-
-    cursor = await db.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
-    return parse_task(await cursor.fetchone())
+    return parse_task(await finish_task(db, task_id, status), authz)
 
 
 @router.delete("/{task_id}")

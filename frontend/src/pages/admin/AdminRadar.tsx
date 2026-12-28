@@ -129,14 +129,14 @@ export function AdminRadar() {
       // Update existing
       const updateData: SensorContactUpdate = {
         label: formData.label,
-        contact_id: formData.contact_id,
+        contact_id: formData.contact_id ?? null,
         threat_level: formData.threat_level,
         confidence: formData.confidence,
         bearing_deg: formData.bearing_deg,
         range_km: formData.range_km,
-        vector: formData.vector,
-        signal_strength: formData.signal_strength,
-        notes: formData.notes,
+        vector: formData.vector ?? null,
+        signal_strength: formData.signal_strength ?? null,
+        notes: formData.notes ?? null,
         visible: formData.visible,
       };
       updateContact.mutate(

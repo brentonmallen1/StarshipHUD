@@ -5,6 +5,7 @@ import { PlaceholderDeckPlan } from '../shared/PlaceholderDeckPlan';
 import type { WidgetRendererProps, HolomapMarker, HolomapLayerWithMarkers, MarkerType, EventSeverity } from '../../types';
 import { getConfig } from '../../types';
 import type { HolomapConfig } from '../../types';
+import { useModalA11y } from '../../hooks/useModalA11y';
 import { WidgetState } from './WidgetState';
 import './HolomapWidget.css';
 
@@ -60,11 +61,19 @@ interface MarkerModalProps {
 }
 
 function MarkerModal({ marker, onClose }: MarkerModalProps) {
+  const dialogRef = useModalA11y(onClose);
   const config = MARKER_CONFIG[marker.type];
 
   return (
     <div className="marker-modal-overlay" onClick={onClose}>
-      <div className="marker-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="marker-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={marker.label || config.label}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="marker-modal-content">
           {/* Header */}
           <div className="marker-modal-header">
@@ -79,7 +88,7 @@ function MarkerModal({ marker, onClose }: MarkerModalProps) {
                 </span>
               )}
             </div>
-            <button className="marker-modal-close" onClick={onClose}>✕</button>
+            <button className="marker-modal-close" aria-label="Close" onClick={onClose}>✕</button>
           </div>
 
           {/* Body */}
@@ -162,7 +171,7 @@ function LayerTab({ layer, isActive, onClick }: LayerTabProps) {
   );
 }
 
-export function HolomapWidget({ instance, isEditing }: WidgetRendererProps) {
+export function HolomapWidget({ instance }: WidgetRendererProps) {
   const contextShipId = useCurrentShipId();
   const config = getConfig<HolomapConfig>(instance.config);
 
@@ -236,32 +245,6 @@ export function HolomapWidget({ instance, isEditing }: WidgetRendererProps) {
   }, [activeLayer?.markers]);
 
   const showLegend = config.show_legend !== false;
-
-  // Editing mode: show simple placeholder (config is in modal)
-  if (isEditing) {
-    const showingAll = !config.layer_ids || config.layer_ids.length === 0;
-    const displayLayers = displayLayerIds
-      .map((id) => allLayers?.find((l) => l.id === id))
-      .filter(Boolean);
-    return (
-      <div className="holomap-widget editing">
-        <div className="hud-title widget-title">Holomap</div>
-        {displayLayers.length > 0 ? (
-          <div className="editing-hint">
-            <span className="editing-label">{showingAll ? 'Showing all layers:' : 'Visible layers:'}</span>
-            <ul className="editing-list">
-              {displayLayers.map((layer) => (
-                <li key={layer!.id}>{layer!.name}</li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <p className="editing-hint">No layers configured</p>
-        )}
-        <p className="editing-hint editing-action">Double-click to configure</p>
-      </div>
-    );
-  }
 
   if (layersLoading) {
     return (

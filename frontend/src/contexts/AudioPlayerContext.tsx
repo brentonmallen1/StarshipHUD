@@ -1,4 +1,5 @@
-import { createContext, useContext, useRef, useState, useCallback, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, useCallback, useEffect, type ReactNode } from 'react';
+import { useToast } from './ToastContext';
 
 interface AudioPlayerState {
   currentUrl: string | null;
@@ -17,6 +18,7 @@ interface AudioPlayerContextValue {
 const AudioPlayerContext = createContext<AudioPlayerContextValue | null>(null);
 
 export function AudioPlayerProvider({ children }: { children: ReactNode }) {
+  const { addToast } = useToast();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [state, setState] = useState<AudioPlayerState>({
     currentUrl: null,
@@ -39,6 +41,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  // Leaving the ship removes every control for the sound, so end it too
+  useEffect(() => () => audioRef.current?.pause(), []);
+
   const play = useCallback((audioUrl: string, options?: { loop?: boolean; name?: string }) => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -53,8 +58,17 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     // Set new source and play
     audio.src = audioUrl;
     audio.loop = loop;
-    audio.play().catch((err) => {
-      console.warn('Audio playback failed:', err);
+    audio.play().catch((err: Error) => {
+      // AbortError: another sound replaced this one before it started
+      if (err.name === 'AbortError') return;
+      setState((s) => ({ ...s, isPlaying: false }));
+      addToast({
+        type: 'error',
+        message:
+          err.name === 'NotAllowedError'
+            ? `"${name}" was blocked: click anywhere on this page once, then play it again`
+            : `"${name}" could not be played`,
+      });
     });
 
     setState({
@@ -63,7 +77,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       isPlaying: true,
       isLooping: loop,
     });
-  }, []);
+  }, [addToast]);
 
   const stop = useCallback(() => {
     const audio = audioRef.current;

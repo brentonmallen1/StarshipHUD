@@ -29,7 +29,7 @@ class ThemeSettings(BaseModel):
 DEFAULT_THEME = ThemeSettings()
 
 
-@router.get("/", response_model=ThemeSettings)
+@router.get("", response_model=ThemeSettings)
 async def get_theme(
     starship_hud_theme: str | None = Cookie(None),
 ) -> ThemeSettings:
@@ -44,7 +44,7 @@ async def get_theme(
     return DEFAULT_THEME
 
 
-@router.post("/", response_model=ThemeSettings)
+@router.post("", response_model=ThemeSettings)
 async def set_theme(
     settings: ThemeSettings,
     response: Response,
@@ -61,7 +61,7 @@ async def set_theme(
     return settings
 
 
-@router.delete("/", response_model=ThemeSettings)
+@router.delete("", response_model=ThemeSettings)
 async def reset_theme(
     response: Response,
 ) -> ThemeSettings:

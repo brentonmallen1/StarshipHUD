@@ -1,0 +1,35 @@
+.player-layout {
+  --top-strip-height: 36px;
+}
+
+.top-strip {
+  position: relative;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+  height: var(--top-strip-height);
+  box-sizing: border-box;
+  padding: 0 32px;
+  background: color-mix(in srgb, var(--color-bg-secondary) 94%, transparent);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* Equal sides keep the timers centred */
+.top-strip__side {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+}
+
+.top-strip__side--end {
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+@media (max-width: 700px) {
+  .top-strip { padding: 0 8px; gap: 8px; }
+  .top-strip__side { flex: 0 0 auto; }
+}

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { holomapApi } from '../../services/api';
-import type { HolomapLayer, HolomapMarker } from '../../types';
+import type { HolomapLayer, HolomapMarker, Patch } from '../../types';
 
 export function useCreateHolomapLayer() {
   const queryClient = useQueryClient();
@@ -16,7 +16,7 @@ export function useCreateHolomapLayer() {
 export function useUpdateHolomapLayer() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<HolomapLayer> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<HolomapLayer> }) =>
       holomapApi.updateLayer(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['holomap-layers'] });
@@ -49,7 +49,7 @@ export function useCreateHolomapMarker() {
 export function useUpdateHolomapMarker() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<HolomapMarker> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Patch<HolomapMarker> }) =>
       holomapApi.updateMarker(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['holomap-layer'] });

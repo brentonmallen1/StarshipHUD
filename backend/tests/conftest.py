@@ -8,6 +8,7 @@ import aiosqlite
 import pytest
 from httpx import ASGITransport, AsyncClient
 
+from app import database
 from app.config import settings
 from app.database import SCHEMA, get_db
 from app.main import app
@@ -44,6 +45,21 @@ async def client(db):
         yield ac
 
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+async def concurrent_client(tmp_path, monkeypatch):
+    """A client whose requests each open their own database connection, as in production.
+
+    Use it for races: the shared connection in ``client`` puts simultaneous requests
+    in one transaction, which hides or invents problems.
+    """
+    monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "test.db"))
+    async with aiosqlite.connect(database.DB_PATH) as conn:
+        await conn.execute("PRAGMA journal_mode = WAL")
+        await conn.executescript(SCHEMA)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
+        yield ac
 
 
 @pytest.fixture

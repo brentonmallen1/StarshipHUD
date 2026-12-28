@@ -1,41 +1,21 @@
-/* Player Timer Bar - Fixed position, shifts down when AlertTicker is present */
+/* Player timers, centred in the top strip */
 .player-timer-bar {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 99;
   display: flex;
-  flex-direction: row;
   gap: var(--space-sm);
-  padding: var(--space-xs) var(--space-sm);
-  background: color-mix(in srgb, var(--color-bg-primary) 85%, transparent);
-  border: 1px solid var(--color-border);
-  border-radius: 0 0 var(--radius-md) var(--radius-md);
-  border-top: none;
-  backdrop-filter: blur(8px);
-  transition: opacity 0.3s ease-out, transform 0.3s ease-out, top 0.3s ease;
-}
-
-/* Shift down when AlertTicker is present */
-.player-layout:has(.alert-ticker) .player-timer-bar {
-  top: 32px;
-}
-
-.player-timer-bar.visible {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  min-width: 0;
+  overflow: hidden;
+  transition: opacity 0.3s ease-out;
 }
 
 .player-timer-bar.hidden {
   opacity: 0;
-  transform: translateX(-50%) translateY(-10px);
   pointer-events: none;
 }
 
 /* Individual timer item */
 .player-timer-item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-xs);
   padding: var(--space-xs) var(--space-sm);
@@ -47,7 +27,6 @@
 
 .player-timer-label {
   color: var(--color-text-secondary);
-  font-size: var(--font-size-xs);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -116,10 +95,10 @@
 }
 
 .player-timer-item.paused .player-timer-time {
-  animation: blink 1.5s ease-in-out infinite;
+  animation: timer-bar-blink 1.5s ease-in-out infinite;
 }
 
-@keyframes blink {
+@keyframes timer-bar-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }

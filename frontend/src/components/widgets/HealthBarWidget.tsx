@@ -3,8 +3,9 @@ import type { WidgetRendererProps } from '../../types';
 import { getConfig } from '../../types';
 import type { HealthBarConfig } from '../../types';
 import { useBoundSystem } from '../../hooks/useBoundSystem';
-import { getStatusShape } from '../../utils/status';
+import { getStatusShape, statusCssColor } from '../../utils/status';
 import { HEALTH_BAR_DEFAULTS } from '../../types';
+import { StatusLabel } from './StatusLabel';
 
 /**
  * Format value display based on whether system uses discrete thresholds
@@ -69,7 +70,7 @@ function SegmentedBar({
   );
 }
 
-export function HealthBarWidget({ instance, systemStates, isEditing, canEditData }: WidgetRendererProps) {
+export function HealthBarWidget({ instance, systemStates, canEditData, isCompact }: WidgetRendererProps) {
   const config = getConfig<HealthBarConfig>(instance.config);
   const { systemId, system, status } = useBoundSystem(instance, systemStates);
 
@@ -112,46 +113,34 @@ export function HealthBarWidget({ instance, systemStates, isEditing, canEditData
     }
   };
 
-  if (isEditing) {
-    return (
-      <div className={`health-bar-widget${isVertical ? ' vertical' : ''} editing status-${status}`}>
-        <span className="hud-title health-bar-title">{title}</span>
-        {systemId ? (
-          <div className="editing-hint">Bound to: {systemId}</div>
-        ) : (
-          <div className="editing-hint">Static config (no binding)</div>
-        )}
-      </div>
-    );
-  }
+  const editControls = canEdit && (
+    <div className="inline-edit-controls">
+      <button
+        className="hud-action inline-edit-btn"
+        onClick={handleDecrement}
+        disabled={value <= 0}
+        title="Decrease"
+        type="button"
+      >
+        −
+      </button>
+      <button
+        className="hud-action inline-edit-btn"
+        onClick={handleIncrement}
+        disabled={value >= maxValue}
+        title="Increase"
+        type="button"
+      >
+        +
+      </button>
+    </div>
+  );
 
   // Vertical variant - compact bar with icon indicator and title
   if (isVertical) {
     return (
       <div className={`health-bar-widget vertical status-${status}`}>
-        {/* Subtle +/- controls */}
-        {canEdit && (
-          <div className="inline-edit-controls">
-            <button
-              className="hud-action inline-edit-btn"
-              onClick={handleDecrement}
-              disabled={value <= 0}
-              title="Decrease"
-              type="button"
-            >
-              −
-            </button>
-            <button
-              className="hud-action inline-edit-btn"
-              onClick={handleIncrement}
-              disabled={value >= maxValue}
-              title="Increase"
-              type="button"
-            >
-              +
-            </button>
-          </div>
-        )}
+        {editControls}
 
         <span className={`health-bar-value-vertical status-${status}`}>
           {valueDisplay}
@@ -183,34 +172,28 @@ export function HealthBarWidget({ instance, systemStates, isEditing, canEditData
     );
   }
 
+  if (isCompact) {
+    return (
+      <div className={`gauge-compact status-${status}`}>
+        <div className="gauge-compact__identity">
+          <span className="gauge-compact__name">{title}</span>
+          <span className="gauge-compact__status">
+            <StatusLabel status={status} />
+            {limitingParent && <span className="gauge-compact__cause" title={`Limited by ${limitingParent.name}`}>← {limitingParent.name}</span>}
+          </span>
+        </div>
+        {editControls}
+        <span className="gauge-compact__value" style={{ color: statusCssColor(status) }}>{valueDisplay}</span>
+      </div>
+    );
+  }
+
   // Horizontal variant - full display (default)
   return (
     <div className={`health-bar-widget status-${status}`}>
       <span className="hud-title health-bar-title">{title}</span>
 
-      {/* Subtle +/- controls in top-right corner */}
-      {canEdit && (
-        <div className="inline-edit-controls">
-          <button
-            className="hud-action inline-edit-btn"
-            onClick={handleDecrement}
-            disabled={value <= 0}
-            title="Decrease"
-            type="button"
-          >
-            −
-          </button>
-          <button
-            className="hud-action inline-edit-btn"
-            onClick={handleIncrement}
-            disabled={value >= maxValue}
-            title="Increase"
-            type="button"
-          >
-            +
-          </button>
-        </div>
-      )}
+      {editControls}
 
       <div className="hud-header health-bar-header">
         <span className={`health-bar-value status-${status}`}>

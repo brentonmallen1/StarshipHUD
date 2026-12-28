@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from './console';
 
 // Auth is disabled for these runs, so the UI role comes from localStorage
 const ROLE_KEY = 'starship-hud-role';
