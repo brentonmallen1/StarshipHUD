@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.database import get_db
 from app.models.crew import Crew, CrewCreate, CrewUpdate
+from app.services.authz import Authz, AuthzDep
 from app.services.events import emit_event
 from app.utils import safe_json_loads
 
@@ -24,16 +25,20 @@ CREW_STATUS_SEVERITY = {
 }
 
 
-def parse_crew(row: aiosqlite.Row) -> dict:
-    """Parse crew row, converting JSON fields."""
+def parse_crew(row: aiosqlite.Row, authz: Authz) -> dict:
+    """Parse crew row, converting JSON fields and blanking the GM's notes for players."""
     result = dict(row)
     result["condition_tags"] = safe_json_loads(result["condition_tags"], default=[], field_name="condition_tags")
     result["is_npc"] = bool(result["is_npc"])
+    if authz.is_player:
+        # Notes on a character are the GM's, and may hold what the other players must not learn
+        result["notes"] = None
     return result
 
 
 @router.get("", response_model=list[Crew])
 async def list_crew(
+    authz: AuthzDep,
     ship_id: str | None = Query(None),
     status: str | None = Query(None),
     is_npc: bool | None = Query(None),
@@ -58,22 +63,23 @@ async def list_crew(
 
     cursor = await db.execute(query, params)
     rows = await cursor.fetchall()
-    return [parse_crew(row) for row in rows]
+    return [parse_crew(row, authz) for row in rows]
 
 
 @router.get("/{crew_id}", response_model=Crew)
-async def get_crew_member(crew_id: str, db: aiosqlite.Connection = Depends(get_db)):
+async def get_crew_member(crew_id: str, authz: AuthzDep, db: aiosqlite.Connection = Depends(get_db)):
     """Get a crew member by ID."""
     cursor = await db.execute("SELECT * FROM crew WHERE id = ?", (crew_id,))
     row = await cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Crew member not found")
-    return parse_crew(row)
+    return parse_crew(row, authz)
 
 
 @router.post("", response_model=Crew)
 async def create_crew_member(
     crew: CrewCreate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Create a new crew member."""
@@ -126,13 +132,14 @@ async def create_crew_member(
     await db.commit()
 
     cursor = await db.execute("SELECT * FROM crew WHERE id = ?", (crew_id,))
-    return parse_crew(await cursor.fetchone())
+    return parse_crew(await cursor.fetchone(), authz)
 
 
 @router.patch("/{crew_id}", response_model=Crew)
 async def update_crew_member(
     crew_id: str,
     crew: CrewUpdate,
+    authz: AuthzDep,
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """Update a crew member."""
@@ -178,7 +185,7 @@ async def update_crew_member(
         await db.commit()
 
     cursor = await db.execute("SELECT * FROM crew WHERE id = ?", (crew_id,))
-    return parse_crew(await cursor.fetchone())
+    return parse_crew(await cursor.fetchone(), authz)
 
 
 @router.delete("/{crew_id}")
