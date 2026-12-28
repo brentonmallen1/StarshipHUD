@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.database import get_db
 from app.models.event import DecryptionAttempt, Event, EventCreate, EventUpdate
+from app.services import events as event_service
 from app.services.authz import Authz, AuthzDep
 from app.services.events import emit_event
 from app.services.transmissions import for_player, record_decryption
@@ -47,7 +48,7 @@ async def list_events(
     """List events, optionally filtered. Players only ever see transmitted events."""
     if authz.is_player:
         transmitted = True
-    query = "SELECT * FROM events WHERE 1=1"
+    query = "SELECT * FROM events WHERE NOT cleared"
     params = []
 
     if ship_id:
@@ -114,14 +115,20 @@ async def create_event(event: EventCreate, db: aiosqlite.Connection = Depends(ge
 
 @router.delete("/{event_id}")
 async def delete_event(event_id: str, db: aiosqlite.Connection = Depends(get_db)):
-    """Delete an event (GM only)."""
-    cursor = await db.execute("SELECT * FROM events WHERE id = ?", (event_id,))
-    if not await cursor.fetchone():
+    """Delete an event for good, also from the log of its session (GM only)."""
+    cursor = await db.execute("DELETE FROM events WHERE id = ?", (event_id,))
+    if cursor.rowcount == 0:
         raise HTTPException(status_code=404, detail="Event not found")
-
-    await db.execute("DELETE FROM events WHERE id = ?", (event_id,))
     await db.commit()
     return {"deleted": True}
+
+
+@router.post("/{event_id}/clear")
+async def clear_alert(event_id: str, db: aiosqlite.Connection = Depends(get_db)):
+    """Take an alert off the feed."""
+    await event_service.clear_alert(db, event_id)
+    await db.commit()
+    return {"cleared": True}
 
 
 @router.patch("/{event_id}", response_model=Event)
@@ -196,7 +203,7 @@ async def get_event_feed(
     """Get event feed for a ship (optimized for polling). Players only see transmitted events."""
     if authz.is_player:
         transmitted = True
-    query = "SELECT * FROM events WHERE ship_id = ?"
+    query = "SELECT * FROM events WHERE ship_id = ? AND NOT cleared"
     params = [ship_id]
 
     if types:

@@ -91,11 +91,13 @@ CI runs `just ci`, which is all of the above, and starts the Docker image (`.git
 - **SQLite-first:** inspectable schema, explicit tables for core concepts, JSON columns only for flexible config
 - **Validation server-side:** threshold consistency, bounds, enum integrity, actionable errors
 - **Pydantic model pattern:** `Base` → `Create` → `Update` → `Full` (see `backend/app/models/`)
-- **API route pattern:** standard REST (list/get/create/patch/delete) per module (see `backend/app/api/`). Routers stay thin; business logic lives in `backend/app/services/` (system_states, scenario_engine, scenario_timeline, tasks, timers, deadlines, ship_transfer, sector_map, events) and raises `services/errors.py` exceptions
+- **API route pattern:** standard REST (list/get/create/patch/delete) per module (see `backend/app/api/`). Routers stay thin; business logic lives in `backend/app/services/` (system_states, scenario_engine, scenario_timeline, tasks, timers, deadlines, ship_transfer, sector_map, events, game_sessions, recap_drafts) and raises `services/errors.py` exceptions
 - **Update models** subclass `UpdateSchema` with `table=` so explicit `null` on NOT NULL columns is a 422
 - **Status calculation:** thresholds and the effective-status cascade live in `services/system_states.py` (also used by scenarios, tasks and assets); effective_status = min(own, every ancestor)
 - **Scenarios** run through one engine (`services/scenario_engine.py`); rehearsal is a dry run of the same handlers. `wait` actions split a scenario into steps, each inside a savepoint: all of its actions apply or none do. `execute_scenario` checks every step and runs the first; `services/scenario_timeline.py` keeps the rest in memory (a restart drops them) and the deadline loop runs them on time. Its `lines` tell the GM what a step does, so a new action type appends one. `services/scenario_undo.py` keeps the old values of the fields each run changed (last 10 runs per ship, one record for all steps of a run); undoing one corrects the old values of runs that built on it. A new action type must call `_remember` before it writes, or the GM can't undo it
 - **Deadlines:** `services/deadlines.py` checks once a second and runs what came due (timer scenarios, task expiry, and scenario steps, for which it wakes on the moment). Clients only display time; they never report that it ran out. Deadlines that passed while the server was off never change the ship
+- **Game sessions** (`services/game_sessions.py`): one evening of play, at most one open per ship. The log keeps a session's events until its recap is shared, also the alerts that someone clears from the feed (`events.cleared`). Players see a session only after the GM shares its recap
+- **Recap drafts** (`services/recap_drafts.py`): an optional language model, set up by an admin (`/api/recap-settings`), drafts a recap that the GM edits. What it may read is decided by leaving text out of the request, so a new source gets its own switch, off by default. Every request is recorded before it is sent (`/api/recap-requests`); the API never returns the key
 - **One-time effects** (finish a task, fire a timer) claim their row with a conditional `UPDATE`/`DELETE ... RETURNING` before applying consequences, so a double click applies them once
 - **JSON columns:** SQLite stores as text — always `json.loads()` when reading
 
@@ -215,7 +217,7 @@ frontend/src/
 ## 12) Libraries
 
 **Frontend:** @tanstack/react-query, react-router-dom, react-grid-layout, @visx, @dnd-kit
-**Backend:** FastAPI, aiosqlite, pydantic v2, pydantic-settings, pillow (uploads)
+**Backend:** FastAPI, aiosqlite, pydantic v2, pydantic-settings, pillow (uploads), httpx (recap drafts)
 
 ---
 

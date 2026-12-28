@@ -295,6 +295,9 @@ export const eventsApi = {
   /** A success returns the readable message; until then players only have it blacked out. */
   attemptDecryption: (id: string, success: boolean) =>
     request<ShipEvent>(`/events/${id}/decryption`, { method: 'POST', body: JSON.stringify({ success }) }),
+  /** Takes an alert off the feed; `delete` also removes it from the log of its session. */
+  clear: (id: string) =>
+    request<{ cleared: boolean }>(`/events/${id}/clear`, { method: 'POST' }),
   delete: (id: string) =>
     request<{ deleted: boolean }>(`/events/${id}`, { method: 'DELETE' }),
 };

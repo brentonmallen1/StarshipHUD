@@ -273,6 +273,7 @@ async def test_player_event_and_waypoint_restrictions(world):
     w, p = world, world["player"]
     # Only alerts can be cleared
     assert (await p.delete(f"/api/events/{w['log']['id']}")).status_code == 403
+    assert (await p.delete(f"/api/events/{w['alert']['id']}")).status_code == 403
     # GM waypoints are off limits; player waypoints must be tagged as such
     assert (await p.delete(f"/api/sector-maps/waypoints/{w['gm_waypoint']['id']}")).status_code == 403
     resp = await p.patch(f"/api/sector-maps/waypoints/{w['gm_waypoint']['id']}", json={"label": "x"})
@@ -379,7 +380,7 @@ async def test_player_allowed_actions(world):
     ack = {**alert["data"], "acknowledged": True, "acknowledged_at": "2026-01-01T00:00:00Z"}
     updated = await ok("PATCH", f"/api/events/{w['alert']['id']}", {"data": ack})
     assert updated["data"]["acknowledged"] is True
-    await ok("DELETE", f"/api/events/{w['alert']['id']}")
+    await ok("POST", f"/api/events/{w['alert']['id']}/clear")
 
     # Transmissions: decryption attempt then clear from console
     await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": False})
@@ -412,7 +413,7 @@ async def test_player_allowed_actions(world):
     )
     ev = resp.json()
     await ok("PATCH", f"/api/events/{ev['id']}", {"data": {"acknowledged": True}})
-    await ok("DELETE", f"/api/events/{ev['id']}")
+    await ok("POST", f"/api/events/{ev['id']}/clear")
 
 
 # ---------------------------------------------------------------------------

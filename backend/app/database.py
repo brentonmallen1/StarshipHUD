@@ -141,7 +141,54 @@ CREATE TABLE IF NOT EXISTS events (
     data TEXT DEFAULT '{}',
     transmitted INTEGER NOT NULL DEFAULT 1,
     source TEXT NOT NULL DEFAULT 'system',
+    cleared INTEGER NOT NULL DEFAULT 0, -- off the alert feed, kept for the recap of its session
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Evenings of play. Players see one only after the GM shares its recap (shared_at)
+CREATE TABLE IF NOT EXISTS game_sessions (
+    id TEXT PRIMARY KEY,
+    ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
+    number INTEGER NOT NULL,
+    title TEXT,
+    started_at TEXT NOT NULL,
+    ended_at TEXT,
+    recap TEXT NOT NULL DEFAULT '',
+    shared_at TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- One open session per ship, also when Start is clicked twice
+CREATE UNIQUE INDEX IF NOT EXISTS idx_game_sessions_one_open ON game_sessions(ship_id) WHERE ended_at IS NULL;
+
+-- The language model that may draft recaps, one row for the whole app. A NULL prompt is the default
+-- one, so improved defaults reach everyone who never changed them
+CREATE TABLE IF NOT EXISTS recap_settings (
+    id INTEGER PRIMARY KEY CHECK(id = 1),
+    base_url TEXT,
+    model TEXT,
+    api_key TEXT,
+    system_prompt TEXT,
+    recap_prompt TEXT,
+    use_player_log INTEGER NOT NULL DEFAULT 1,
+    use_gm_events INTEGER NOT NULL DEFAULT 0,
+    use_crew_notes INTEGER NOT NULL DEFAULT 0,
+    use_shared_notes INTEGER NOT NULL DEFAULT 0
+);
+
+-- Everything sent to that model and what came back. A connection test has no ship
+CREATE TABLE IF NOT EXISTS recap_requests (
+    id TEXT PRIMARY KEY,
+    ship_id TEXT REFERENCES ships(id) ON DELETE CASCADE,
+    session_id TEXT REFERENCES game_sessions(id) ON DELETE SET NULL,
+    requested_by TEXT,
+    address TEXT NOT NULL,
+    model TEXT NOT NULL,
+    sent TEXT NOT NULL,
+    received TEXT,
+    error TEXT,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    finished_at TEXT
 );
 
 -- Scenarios table
@@ -263,6 +310,7 @@ CREATE TABLE IF NOT EXISTS crew (
     default_panel_id TEXT REFERENCES panels(id) ON DELETE SET NULL,
     is_npc INTEGER NOT NULL DEFAULT 1,
     notes TEXT,
+    in_recap INTEGER NOT NULL DEFAULT 1,
     condition_tags TEXT NOT NULL DEFAULT '[]',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))

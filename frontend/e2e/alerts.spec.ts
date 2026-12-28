@@ -37,6 +37,29 @@ test('the strip lists systems dragged down by a parent, and leads with the cause
   await request.delete(`/api/ships/${ship}`);
 });
 
+test('clearing an alert empties the feed, but the session still logs it', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const session = await (await request.post('/api/game-sessions', { data: { ship_id: ship } })).json();
+  await request.post('/api/events', {
+    data: { ship_id: ship, type: 'alert', severity: 'critical', message: 'Reactor breach', data: { acknowledged: true } },
+  });
+  const panel = await (
+    await request.post('/api/panels', { data: { ship_id: ship, name: 'Ops', slug: 'ops', station_group: 'operations' } })
+  ).json();
+  await request.post(`/api/panels/${panel.id}/widgets`, {
+    data: { panel_id: panel.id, widget_type: 'alert_feed', x: 0, y: 0, width: 24, height: 12, config: {} },
+  });
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panel/ops`);
+  await page.getByRole('button', { name: /^Show all alerts/ }).click();
+  await page.getByRole('button', { name: 'Clear acknowledged alert: Reactor breach' }).click();
+  await expect(page.locator('.alert-item')).toHaveCount(0);
+  const log = await (await request.get(`/api/game-sessions/${session.id}/events`)).json();
+  expect(log.map((e: { message: string }) => e.message)).toContain('Reactor breach');
+  await request.delete(`/api/ships/${ship}`);
+});
+
 test('a solved minigame shows the message', async ({ page, request }) => {
   const ship = await blankShip(request);
   const words = 'alpha bravo charlie delta echo'.split(' ');

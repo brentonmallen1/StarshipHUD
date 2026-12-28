@@ -63,6 +63,7 @@ EXPORT_TABLES = [
     # Events
     "events",
     "timeline_bookmarks",
+    "game_sessions",
     # Incidents (must come before tasks and holomap_markers)
     "incidents",
     "tasks",
@@ -106,6 +107,7 @@ FK_MAPPINGS = {
     "posture_state": [("ship_id", "ships")],
     "events": [("ship_id", "ships")],
     "timeline_bookmarks": [("ship_id", "ships"), ("event_id", "events")],
+    "game_sessions": [("ship_id", "ships")],
     "incidents": [("ship_id", "ships")],
     "tasks": [("ship_id", "ships"), ("incident_id", "incidents")],
     "task_spawn_rules": [("ship_id", "ships")],
@@ -159,6 +161,8 @@ JSON_ID_KEYS = {
     "bay_ids": "cargo_bays",
     "bayIds": "cargo_bays",
     "pinnedContactIds": "contacts",
+    "crew_id": "crew",
+    "session_id": "game_sessions",
     "timer_id": "timers",
     "timer_ids": "timers",
 }

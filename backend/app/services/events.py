@@ -20,9 +20,17 @@ from typing import Any
 
 import aiosqlite
 
+from app.services.errors import NotFoundError, ValidationError
+
 # Maximum number of system-generated events to keep per ship.
 # GM-injected events (source='gm') are exempt from this limit.
 SYSTEM_EVENT_CAP = 250
+# While a session's recap isn't shared, its events are kept beyond that cap, because the GM
+# writes the recap from them. This still bounds a session that nobody ends.
+SESSION_EVENT_CAP = 5000
+# Event types the player alert feed lists and lets players acknowledge/clear
+# (mirrors ALERT_EVENT_TYPES in frontend AlertFeedWidget).
+ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "cascade_failure"}
 
 
 def now_iso() -> str:
@@ -30,18 +38,33 @@ def now_iso() -> str:
 
 
 async def prune_system_events(db: aiosqlite.Connection, ship_id: str) -> None:
-    """Drop the oldest system events beyond SYSTEM_EVENT_CAP (GM events are exempt)."""
+    """Drop cleared alerts, and the oldest system events beyond the caps above (GM events are exempt)."""
     await db.execute(
         """
         DELETE FROM events WHERE id IN (
-            SELECT id FROM events
-            WHERE ship_id = ? AND source = 'system'
-            ORDER BY created_at DESC
-            LIMIT -1 OFFSET ?
+            SELECT id FROM (
+                SELECT id, created_at AS logged_at, cleared, source = 'system' AS capped,
+                    ROW_NUMBER() OVER (PARTITION BY source = 'system', cleared ORDER BY created_at DESC) AS age
+                FROM events WHERE ship_id = :ship
+            )
+            WHERE (capped AND age > :session_cap) OR ((cleared OR (capped AND age > :cap)) AND NOT EXISTS (
+                SELECT 1 FROM game_sessions WHERE ship_id = :ship AND shared_at IS NULL
+                AND logged_at BETWEEN started_at AND COALESCE(ended_at, '9999')))
         )
         """,
-        (ship_id, SYSTEM_EVENT_CAP),
+        {"ship": ship_id, "cap": SYSTEM_EVENT_CAP, "session_cap": SESSION_EVENT_CAP},
     )
+
+
+async def clear_alert(db: aiosqlite.Connection, event_id: str) -> None:
+    """Take an alert off the feed. The log of a session keeps it, because clearing is routine in play."""
+    cursor = await db.execute("SELECT ship_id, type FROM events WHERE id = ?", (event_id,))
+    if (event := await cursor.fetchone()) is None:
+        raise NotFoundError("Event not found")
+    if event["type"] not in ALERT_EVENT_TYPES:
+        raise ValidationError("Only alerts can be cleared")
+    await db.execute("UPDATE events SET cleared = 1 WHERE id = ?", (event_id,))
+    await prune_system_events(db, event["ship_id"])
 
 
 async def emit_event(

@@ -1228,6 +1228,68 @@ async def _m50_unlink_on_delete(db: aiosqlite.Connection):
                 await db.execute(sql)
 
 
+async def _m52_create_game_sessions(db: aiosqlite.Connection):
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS game_sessions (
+            id TEXT PRIMARY KEY,
+            ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
+            number INTEGER NOT NULL,
+            title TEXT,
+            started_at TEXT NOT NULL,
+            ended_at TEXT,
+            recap TEXT NOT NULL DEFAULT '',
+            shared_at TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        )
+    """)
+    await db.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_game_sessions_one_open ON game_sessions(ship_id) WHERE ended_at IS NULL"
+    )
+
+
+async def _m53_recap_drafts(db: aiosqlite.Connection):
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS recap_settings (
+            id INTEGER PRIMARY KEY CHECK(id = 1),
+            base_url TEXT,
+            model TEXT,
+            api_key TEXT,
+            system_prompt TEXT,
+            recap_prompt TEXT,
+            use_player_log INTEGER NOT NULL DEFAULT 1,
+            use_gm_events INTEGER NOT NULL DEFAULT 0,
+            use_crew_notes INTEGER NOT NULL DEFAULT 0,
+            use_shared_notes INTEGER NOT NULL DEFAULT 0
+        )
+    """)
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS recap_requests (
+            id TEXT PRIMARY KEY,
+            ship_id TEXT REFERENCES ships(id) ON DELETE CASCADE,
+            session_id TEXT REFERENCES game_sessions(id) ON DELETE SET NULL,
+            requested_by TEXT,
+            address TEXT NOT NULL,
+            model TEXT NOT NULL,
+            sent TEXT NOT NULL,
+            received TEXT,
+            error TEXT,
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            finished_at TEXT
+        )
+    """)
+    cursor = await db.execute("PRAGMA table_info(crew)")
+    if "in_recap" not in {row[1] for row in await cursor.fetchall()}:
+        await db.execute("ALTER TABLE crew ADD COLUMN in_recap INTEGER NOT NULL DEFAULT 1")
+
+
+
+async def _m54_cleared_alerts(db: aiosqlite.Connection):
+    cursor = await db.execute("PRAGMA table_info(events)")
+    if "cleared" not in {row[1] for row in await cursor.fetchall()}:
+        await db.execute("ALTER TABLE events ADD COLUMN cleared INTEGER NOT NULL DEFAULT 0")
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1302,4 +1364,7 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (49, "Hide scenario names from players", _m49_hide_scenario_names),
     (50, "Clear links to a deleted record instead of refusing the delete", _m50_unlink_on_delete),
     (51, "Remove deleted systems from dependency lists", drop_dead_dependencies),
+    (52, "Create game_sessions table", _m52_create_game_sessions),
+    (53, "Create recap_settings and recap_requests, add in_recap to crew", _m53_recap_drafts),
+    (54, "Add cleared to events", _m54_cleared_alerts),
 ]

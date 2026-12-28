@@ -33,6 +33,7 @@ class CrewBase(BaseModel):
     default_panel_id: str | None = None
     is_npc: bool = True
     notes: str | None = None
+    in_recap: bool = True  # False keeps their entries from a recap draft. Text that a GM typed may still name them
     condition_tags: list[str] = Field(default_factory=list)
 
 
@@ -54,6 +55,7 @@ class CrewUpdate(UpdateSchema, table="crew"):
     default_panel_id: str | None = None
     is_npc: bool | None = None
     notes: str | None = None
+    in_recap: bool | None = None
     condition_tags: list[str] | None = None
 
 
