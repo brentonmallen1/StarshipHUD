@@ -95,6 +95,14 @@ Before your players arrive:
 2. **Prepare scenarios** - Create or review scenarios for planned events
 3. **Set initial state** - Adjust system values to your starting conditions
 4. **Clear old data** - Remove stale tasks, incidents, or contacts if needed
+5. **Let players join** - Click **Join** in the header and let them scan the code
+
+#### The Join Window
+
+- **The code** opens your ship on a phone or tablet on the same network. **Copy** gives the same link as text. The link holds no password: with logins on, players still sign in.
+- **"Phones can't open localhost"** means you opened the HUD on the computer that runs it. Type that computer's network address, for example `192.168.1.20`. The port is filled in, and the address is remembered.
+- **At the consoles** lists every open player screen, with the player's name and console. A screen that closes leaves the list within a minute. So does a phone that locks, and it comes back when the player unlocks it.
+- **The number on the button** counts those screens.
 
 ### During Play
 

@@ -11,6 +11,14 @@
   justify-content: center;
 }
 
+/* In the corner, and narrow enough to end before the leftmost upper station */
+.panel-index-name {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  width: min(220px, calc(50vw - 290px));
+}
+
 /* Radial Container */
 .radial-container {
   position: relative;
@@ -652,7 +660,8 @@
 
 @media (max-width: 850px) {
   /* Hide radial view on mobile */
-  .radial-container {
+  .radial-container,
+  .panel-index-name {
     display: none;
   }
 

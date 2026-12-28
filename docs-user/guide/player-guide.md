@@ -15,6 +15,10 @@ When you open Starship HUD, you're looking at a bridge station panel. Each panel
 
 Your GM will tell you which panel to use based on your character's role.
 
+## Joining
+
+Scan the code that your GM shows, or open the link. Then type your name above the stations, so your GM sees who is at which console, and pick your station. Your device remembers the name. If your table uses logins, sign in instead: your account already has your name.
+
 ## The Boot-up
 
 When you enter a ship, its computer starts up on your screen for about seven seconds, then your console opens. It shows the ship's real systems, so anything damaged or offline shows here first.

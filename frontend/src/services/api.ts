@@ -297,6 +297,13 @@ export const eventsApi = {
     request<{ deleted: boolean }>(`/events/${id}`, { method: 'DELETE' }),
 };
 
+/** Open player screens. The change stream itself is in useLiveUpdates. */
+export const liveApi = {
+  screens: (shipId: string) => request<OpenScreen[]>(`/live/${shipId}/screens`),
+  reportScreen: (shipId: string, screenId: string, data: { name: string; panel_slug: string | null }) =>
+    request<{ reported: boolean }>(`/live/${shipId}/screens/${screenId}`, { method: 'PUT', body: JSON.stringify(data) }),
+};
+
 // Scenarios
 export const scenariosApi = {
   list: (shipId?: string) =>
@@ -831,5 +838,6 @@ import type {
   ShipAccessCreate,
   ShipAccessUpdate,
   MyShipAccess,
+  OpenScreen,
   Patch,
 } from '../types';

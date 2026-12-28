@@ -3,7 +3,9 @@ import { Outlet } from 'react-router-dom';
 import { useIsGM } from '../../contexts/RoleContext';
 import { useShipContext } from '../../contexts/ShipContext';
 import { usePosture } from '../../hooks/useShipData';
+import { useReportScreen } from '../../hooks/useReportScreen';
 import { shouldBoot } from '../../utils/bootSequence';
+import { getPlayerName, savePlayerName } from '../../utils/join';
 import { BootSequence, type BootPhase } from '../BootSequence';
 import { Navigator } from '../Navigator';
 import { ConditionBand } from '../ConditionBand';
@@ -14,11 +16,24 @@ import { SectorMapOverlay } from './SectorMapOverlay';
 import './Layout.css';
 import './SectorMapOverlay.css';
 
+/** What the pages inside get with useOutletContext */
+export interface PlayerOutletContext {
+  playerName: string;
+  setPlayerName: (name: string) => void;
+}
+
 export function PlayerLayout() {
   const { data: posture } = usePosture();
   const { shipId } = useShipContext();
   const isGM = useIsGM();
   const [boot, setBoot] = useState<BootPhase>(() => (shipId && !isGM && shouldBoot(shipId) ? 'waiting' : 'done'));
+
+  const [playerName, setName] = useState(getPlayerName);
+  const setPlayerName = (name: string) => {
+    savePlayerName(name);
+    setName(name);
+  };
+  useReportScreen(shipId, playerName);
 
   const postureClass = posture ? `posture-${posture.posture}` : '';
 
@@ -31,7 +46,7 @@ export function PlayerLayout() {
         <TopStrip />
         <main id="main-content" className="main-content">
           <ErrorBoundary level="layout">
-            <Outlet />
+            <Outlet context={{ playerName, setPlayerName } satisfies PlayerOutletContext} />
           </ErrorBoundary>
         </main>
         <Navigator />

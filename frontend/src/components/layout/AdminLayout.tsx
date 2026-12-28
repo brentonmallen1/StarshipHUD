@@ -8,6 +8,8 @@ import { SoundControl } from '../SoundControl';
 import { RunningScenarioControl } from '../admin/RunningScenarioControl';
 import { UndoControl } from '../admin/UndoControl';
 import { GmTimerFloating } from '../admin/GmTimerFloating';
+import { JoinModal } from '../admin/JoinModal';
+import { useOpenScreens } from '../../hooks/useShipData';
 import './Layout.css';
 
 interface NavGroup {
@@ -71,6 +73,8 @@ function getNavGroups(shipId: string): NavGroup[] {
 
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [joinOpen, setJoinOpen] = useState(false);
+  const { data: screens = [] } = useOpenScreens();
   const location = useLocation();
   const navigate = useNavigate();
   const { shipId } = useShipContext();
@@ -169,6 +173,18 @@ export function AdminLayout() {
               </div>
             </div>
           ))}
+          <button
+            type="button"
+            className="admin-nav-link join-link"
+            title="Let players join, and see who is at which console"
+            onClick={() => {
+              handleNavClick();
+              setJoinOpen(true);
+            }}
+          >
+            Join
+            {screens.length > 0 && <span className="join-link__count">{screens.length}</span>}
+          </button>
           <NavLink to={`/${shipId}/panels`} state={{ fromApp: true }} className="admin-nav-link player-link" onClick={handleNavClick}>
             Player View
           </NavLink>
@@ -196,6 +212,7 @@ export function AdminLayout() {
         </ErrorBoundary>
       </main>
       <GmTimerFloating />
+      {joinOpen && shipId && <JoinModal shipId={shipId} onClose={() => setJoinOpen(false)} />}
       </div>
   );
 }

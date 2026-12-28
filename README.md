@@ -37,7 +37,7 @@ console and know what kind of day it is. Starship HUD puts that console on the t
 
 1. **Players get stations.** Command, Engineering, Sensors, Comms, Tactical: each player opens
    their own console on a laptop or tablet and sees what their station would see. Nothing to
-   learn, nothing to scroll. Every panel fits the screen.
+   learn, nothing to scroll. Every panel fits the screen. They join by scanning a code.
 2. **The GM runs the ship.** Damage a system and the fault cascades to everything that depends on
    it. Draft a distress call, then transmit it when the moment is right. Script a hull breach once
    and fire it with one click.
@@ -116,6 +116,8 @@ colour alone.
   Holo Glass) and every console changes live. Status colours stay the same in every theme.
 - **Several ships**, each with its own panels, crew and data, and export and import to move a ship
   between installs.
+- **Scan to join**: the GM's Join button shows a QR code that opens the ship on a phone or tablet,
+  and lists who is at which console.
 - **Player view**: switch to any player console from the admin header to see what the crew sees.
 
 ### Under the hood

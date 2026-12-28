@@ -182,7 +182,8 @@ class ChangeNotifyMiddleware:
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if not _is_api_mutation(scope) or scope["path"].startswith("/api/auth/"):
+        # Logins and the regular reports of open screens change nothing that others show
+        if not _is_api_mutation(scope) or scope["path"].startswith(("/api/auth/", "/api/live/")):
             await self.app(scope, receive, send)
             return
 

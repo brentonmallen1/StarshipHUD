@@ -4,7 +4,7 @@ After installing Starship HUD, here's how to get oriented and start using it.
 
 ## Accessing the HUD
 
-Open your browser to `http://localhost:7891` (or your server's IP if running remotely).
+Open your browser to `http://localhost:7891` (or your server's IP if running remotely). Players can scan a code instead: see [The Join Window](../guide/gm-guide.md#the-join-window).
 
 The GM pages need Safari or iPadOS 17, Chrome 114, Firefox 125, or newer.
 

@@ -45,6 +45,10 @@
   --color-shadow: #000000;
   --color-highlight: #ffffff;
 
+  /* A QR code: scanners need dark on light, so themes leave it alone */
+  --color-qr-dark: #000000;
+  --color-qr-light: #ffffff;
+
   /* Accent colors (muted) */
   --color-accent-cyan-muted: #6C92B8;
   --color-accent-purple-muted: #8B73B8;
