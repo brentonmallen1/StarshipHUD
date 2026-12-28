@@ -10,7 +10,12 @@ const UndoScenarioModal = lazy(() =>
 export function UndoControl() {
   const { data: runs = [] } = useUndoableRuns();
   const [open, setOpen] = useState(false);
-  if (runs.length === 0) return null;
+  if (runs.length === 0) {
+    // The last run may be undone on another screen while this is open. Left open, the
+    // dialog would come back by itself with the next scenario
+    if (open) setOpen(false);
+    return null;
+  }
 
   const { scenario_name: name } = runs[0];
   return (

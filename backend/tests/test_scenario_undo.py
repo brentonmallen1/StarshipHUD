@@ -212,3 +212,21 @@ async def test_a_double_click_undoes_once(concurrent_client):
     assert sorted(codes) == [200, 404]
     undone = await client.get(f"/api/events?ship_id={ship['id']}&types=scenario_undone")
     assert len(undone.json()) == 1
+
+
+async def test_setting_the_same_condition_gives_the_old_rules_of_engagement_back(client, db, targets):
+    """Given a red ship with its own rules, a run that sets red again changes only the rules, and they come back."""
+    await db.execute("UPDATE posture_state SET posture = 'red', roe = ?", ('{"weapons_safeties": "on"}',))
+    await db.commit()
+    before = await rows(db, CONDITION)
+    await run(client, targets, {"type": "set_posture", "value": "red"})
+    assert await rows(db, CONDITION) != before
+
+    # Red to red is nothing to show, unless the undo would now change the condition
+    assert (await runs(client, targets))[0]["changes"] == []
+    await client.patch(f"/api/ships/{targets}/posture?posture=yellow")
+    [change] = (await runs(client, targets))[0]["changes"]
+    assert (change["now"]["posture"], change["after_undo"]["posture"]) == ("yellow", "red")
+
+    await undo_last(client, targets)
+    assert await rows(db, CONDITION) == before

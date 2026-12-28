@@ -32,7 +32,7 @@ class _Kind:
     table: str
     fields: tuple[str, ...]
     key: str = "id"
-    # Put back with the fields, but a difference in them alone is not a change
+    # Put back with the fields, but not shown or compared with the ship as it is now
     details: tuple[str, ...] = ()
     touched: str | None = "updated_at"
 
@@ -80,7 +80,7 @@ class UndoRecorder:
         changes = []
         for (kind, target), (name, before) in self._before.items():
             after = await _read(self.db, kind, target)
-            if after is not None and _differs(kind, before, after):
+            if after is not None and before != after:
                 changes.append({"kind": kind, "target": target, "name": name, "before": before, "after": after})
         if not changes and not event_ids:
             return
@@ -148,12 +148,14 @@ async def list_runs(db: aiosqlite.Connection, ship_id: str) -> list[ScenarioRunR
             " ORDER BY created_at, rowid",
             (row["event_ids"],),
         )
+        changes = [await _describe(db, change) for change in json.loads(row["changes"])]
         runs.append(
             ScenarioRunRecord(
                 id=row["id"],
                 scenario_name=row["scenario_name"],
                 created_at=row["created_at"],
-                changes=[await _describe(db, change) for change in json.loads(row["changes"])],
+                # Setting the condition the ship already had changes only its details: nothing to show
+                changes=[c for c in changes if c.changed_since or c.after_undo != c.set_by_scenario],
                 events=[dict(event) for event in await events.fetchall()],
                 sounds=json.loads(row["sounds"]),
             )

@@ -42,9 +42,18 @@ test('the GM undoes a scenario from any admin page', async ({ page, request }) =
 
   await dialog.getByRole('button', { name: 'Undo scenario' }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByText('Scenario undone: Ambush at the relay')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Undo: Ambush at the relay' })).toHaveCount(0);
   expect(await condition()).toBe(before);
   expect((await (await request.get(`/api/system-states/${system.id}`)).json()).value).toBe(90);
+
+  // And the next run waits for the GM: its undo doesn't open by itself
+  await request.post(`/api/scenarios/${scenario.id}/execute`);
+  await expect(page.getByRole('button', { name: 'Undo: Ambush at the relay' })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const [again] = await (await request.get(`/api/scenarios/runs?ship_id=${shipId}`)).json();
+  await request.post(`/api/scenarios/runs/${again.id}/undo`);
 
   await request.delete(`/api/scenarios/${scenario.id}`);
   await request.delete(`/api/system-states/${system.id}`);

@@ -96,7 +96,7 @@ After a scenario runs, the header of every admin page shows **Undo** and the sce
 
 - Only what the scenario changed goes back. Everything else that happened since stays as it is
 - **Changed since** marks an item that someone changed after the scenario. The undo still puts it back to its value from before the scenario
-- **Earlier runs** lists the last 10 runs, and each can be undone on its own
+- **Earlier runs** lists the last 10 runs, and each can be undone on its own. To undo several, start with the newest
 - Runs started by a timer can be undone too
 - Sounds that already played can't be undone
 

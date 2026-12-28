@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { ModalFrame } from '../ui/ModalFrame';
-import { useToast } from '../../contexts/ToastContext';
 import { useUndoScenarioRun } from '../../hooks/useMutations';
 import { POSTURE_LEVELS } from '../../utils/posture';
 import { getStatusMeta } from '../../utils/status';
@@ -74,7 +73,6 @@ export function UndoScenarioModal({ runs, onClose }: UndoScenarioModalProps) {
   // By id, so a scenario that runs while this is open can't replace the one being confirmed
   const [selectedId, setSelectedId] = useState<string | null>(runs[0].id);
   const undo = useUndoScenarioRun();
-  const { addToast } = useToast();
   const run = runs.find((r) => r.id === selectedId);
 
   if (!run) {
@@ -115,13 +113,7 @@ export function UndoScenarioModal({ runs, onClose }: UndoScenarioModalProps) {
 
   const title = `Undo: ${run.scenario_name}`;
   const since = changedSince(run);
-  const confirm = () =>
-    undo.mutate(run.id, {
-      onSuccess: () => {
-        addToast({ type: 'success', message: `Scenario undone: ${run.scenario_name}` });
-        onClose();
-      },
-    });
+  const confirm = () => undo.mutate(run, { onSuccess: onClose });
 
   return (
     <ModalFrame key="undo" label={title} className="modal-content rehearsal-modal" onClose={onClose}>
