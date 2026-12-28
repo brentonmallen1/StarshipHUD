@@ -13,6 +13,7 @@ import {
 } from '../../hooks/useMutations';
 import { TransmissionFormModal, type TransmissionFormData } from '../../components/admin/TransmissionFormModal';
 import type { ShipEvent, TransmissionData } from '../../types';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 export function AdminTransmissions() {
@@ -23,7 +24,6 @@ export function AdminTransmissions() {
   // Modal states
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingTransmission, setEditingTransmission] = useState<ShipEvent | undefined>();
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // Mutations
   const createTransmission = useCreateTransmission();
@@ -114,12 +114,6 @@ export function AdminTransmissions() {
 
   const handleUntransmit = (id: string) => {
     untransmitTransmission.mutate(id);
-  };
-
-  const handleDelete = (id: string) => {
-    deleteTransmission.mutate(id, {
-      onSuccess: () => setDeleteConfirmId(null),
-    });
   };
 
   const formatTime = (isoString: string) => {
@@ -224,13 +218,19 @@ export function AdminTransmissions() {
                     </span>
                   </td>
                   <td>{formatTime(tx.created_at)}</td>
-                  <td className="actions-cell">
-                    <button
-                      className="btn btn-small"
-                      onClick={() => handleEdit(tx)}
+                  <td>
+                    <RowActions
+                      name={`transmission from ${data?.sender_name ?? 'Unknown'}`}
+                      menu={[
+                        { label: 'Edit', onSelect: () => handleEdit(tx) },
+                        Boolean(data?.encrypted && (data.decrypted || data.decryption_locked || data.decryption_attempts)) && {
+                          label: 'Reset Decryption',
+                          onSelect: () => handleResetDecryption(tx.id),
+                          disabled: resetDecryption.isPending,
+                        },
+                        { label: 'Delete', danger: true, confirm: true, onSelect: () => deleteTransmission.mutateAsync(tx.id) },
+                      ]}
                     >
-                      Edit
-                    </button>
                     {tx.transmitted ? (
                       <button
                         className="btn btn-small btn-warning"
@@ -248,40 +248,7 @@ export function AdminTransmissions() {
                         Transmit
                       </button>
                     )}
-                    {data?.encrypted && (data?.decrypted || data?.decryption_locked || (data?.decryption_attempts ?? 0) > 0) && (
-                      <button
-                        className="btn btn-small"
-                        onClick={() => handleResetDecryption(tx.id)}
-                        disabled={resetDecryption.isPending}
-                        title="Reset decryption state"
-                      >
-                        Reset
-                      </button>
-                    )}
-                    {deleteConfirmId === tx.id ? (
-                      <>
-                        <button
-                          className="btn btn-small btn-danger"
-                          onClick={() => handleDelete(tx.id)}
-                          disabled={deleteTransmission.isPending}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          className="btn btn-small"
-                          onClick={() => setDeleteConfirmId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        className="btn btn-small btn-danger"
-                        onClick={() => setDeleteConfirmId(tx.id)}
-                      >
-                        Delete
-                      </button>
-                    )}
+                    </RowActions>
                   </td>
                 </tr>
               );

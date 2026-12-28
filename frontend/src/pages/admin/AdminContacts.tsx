@@ -4,6 +4,7 @@ import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useUpdateContact, useCreateContact, useDeleteContact } from '../../hooks/useMutations';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Contact, ThreatLevel } from '../../types';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 export function AdminContacts() {
@@ -274,7 +275,7 @@ export function AdminContacts() {
                     </td>
                     <td>
                       {editingId === contact.id ? (
-                        <>
+                        <RowActions name={contact.name}>
                           <button
                             className="btn btn-small btn-primary"
                             onClick={() => saveChanges(contact.id)}
@@ -287,15 +288,15 @@ export function AdminContacts() {
                           >
                             Cancel
                           </button>
-                        </>
+                        </RowActions>
                       ) : (
-                        <>
-                          <button
-                            className="btn btn-small"
-                            onClick={() => startEditing(contact)}
-                          >
-                            Edit
-                          </button>
+                        <RowActions
+                          name={contact.name}
+                          menu={[
+                            { label: 'Edit', onSelect: () => startEditing(contact) },
+                            { label: 'Delete', danger: true, onSelect: () => handleDelete(contact.id, contact.name) },
+                          ]}
+                        >
                           <button
                             className="btn btn-small"
                             onClick={() => handleMarkContacted(contact.id)}
@@ -303,13 +304,7 @@ export function AdminContacts() {
                           >
                             Contact
                           </button>
-                          <button
-                            className="btn btn-small btn-danger"
-                            onClick={() => handleDelete(contact.id, contact.name)}
-                          >
-                            Delete
-                          </button>
-                        </>
+                        </RowActions>
                       )}
                     </td>
                   </tr>

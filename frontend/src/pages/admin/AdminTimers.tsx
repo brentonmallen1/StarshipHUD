@@ -6,6 +6,7 @@ import { TimerEditModal } from '../../components/admin/TimerEditModal';
 import type { Timer, EventSeverity, Scenario } from '../../types';
 import './Admin.css';
 import { formatRemaining, formatElapsed } from '../../utils/time';
+import { RowActions } from '../../components/ui/RowActions';
 
 type TimerFilter = 'all' | 'active' | 'expired' | 'gm_only' | 'player';
 
@@ -72,7 +73,6 @@ export function AdminTimers() {
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [filter, setFilter] = useState<TimerFilter>('all');
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [editingTimer, setEditingTimer] = useState<Timer | null>(null);
 
   // Force re-render every second for countdown updates
@@ -124,12 +124,6 @@ export function AdminTimers() {
   const playerCount = useMemo(() => {
     return timers?.filter(t => !t.gm_only).length ?? 0;
   }, [timers]);
-
-  const handleDelete = (id: string) => {
-    deleteTimer.mutate(id, {
-      onSuccess: () => setDeleteConfirmId(null),
-    });
-  };
 
   const handlePause = (id: string) => {
     pauseTimer.mutate(id);
@@ -267,7 +261,14 @@ export function AdminTimers() {
                         : '-'}
                     </td>
                     <td>
-                      <div className="action-buttons">
+                      <RowActions
+                        name={timer.label}
+                        menu={[
+                          { label: 'Reset', onSelect: () => handleReset(timer.id), disabled: resetTimer.isPending },
+                          { label: 'Edit', onSelect: () => setEditingTimer(timer) },
+                          { label: 'Delete', danger: true, confirm: true, onSelect: () => deleteTimer.mutateAsync(timer.id) },
+                        ]}
+                      >
                         {/* Pause/Resume for active timers */}
                         {!expired && (
                           <>
@@ -304,52 +305,7 @@ export function AdminTimers() {
                             Trigger
                           </button>
                         )}
-
-                        {/* Reset - always available */}
-                        <button
-                          className="btn btn-small btn-success-secondary"
-                          onClick={() => handleReset(timer.id)}
-                          disabled={resetTimer.isPending}
-                          title="Reset timer"
-                        >
-                          Reset
-                        </button>
-
-                        {/* Edit button - always available */}
-                        <button
-                          className="btn btn-small"
-                          onClick={() => setEditingTimer(timer)}
-                          title="Edit timer"
-                        >
-                          Edit
-                        </button>
-
-                        {/* Delete with confirmation */}
-                        {deleteConfirmId === timer.id ? (
-                          <>
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => handleDelete(timer.id)}
-                              disabled={deleteTimer.isPending}
-                            >
-                              Confirm
-                            </button>
-                            <button
-                              className="btn btn-small"
-                              onClick={() => setDeleteConfirmId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            className="btn btn-small btn-danger"
-                            onClick={() => setDeleteConfirmId(timer.id)}
-                          >
-                            Delete
-                          </button>
-                        )}
-                      </div>
+                      </RowActions>
                     </td>
                   </tr>
                 );

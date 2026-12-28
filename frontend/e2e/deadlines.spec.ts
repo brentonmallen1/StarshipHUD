@@ -120,7 +120,8 @@ test('a stopwatch changed to a countdown gets the duration the form shows', asyn
   ).json();
   await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'gm'));
   await page.goto(`/${shipId}/admin/timers`);
-  await page.locator('tr', { hasText: 'Air left' }).getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'More actions for Air left' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
   const form = page.locator('.modal-content');
   await form.getByText('Countdown', { exact: true }).click();
   const saved = page.waitForResponse((r) => r.request().method() === 'PATCH');

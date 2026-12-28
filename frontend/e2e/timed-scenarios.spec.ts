@@ -38,7 +38,8 @@ test('the GM writes a timed scenario, watches it and stops it', async ({ page, r
   // Given a wait and a second action added in the editor
   await page.goto(`/${shipId}/admin/scenarios`);
   const card = page.locator('.scenario-card', { hasText: 'Debris field' });
-  await card.getByRole('button', { name: 'Edit' }).click();
+  await card.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
   await page.getByRole('button', { name: '+ Add Wait' }).click();
   await page.getByLabel('Wait', { exact: true }).fill('45');
   await expect(page.locator('.wait-row')).toContainText('next steps at 0:45');

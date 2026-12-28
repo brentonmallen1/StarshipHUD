@@ -223,17 +223,6 @@
 }
 
 /* Actions */
-.actions-cell {
-  display: flex;
-  gap: var(--space-xs);
-  flex-wrap: wrap;
-}
-
-.btn-sm {
-  padding: var(--space-xs) var(--space-sm);
-  font-size: var(--font-size-xs);
-}
-
 .btn-danger {
   color: var(--color-critical);
   border-color: var(--color-critical);
