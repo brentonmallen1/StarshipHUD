@@ -497,6 +497,18 @@ async def test_player_cannot_read_an_undecrypted_message(world):
     assert cleared.json()["data"]["text"] == "█████"
 
 
+async def test_open_screens_reach_only_the_gm(world):
+    url = f"/api/live/{world['ship_id']}/screens"
+    # With logins on, a player can't pass for someone else
+    resp = await world["player"].put(f"{url}/a", json={"name": "The Captain"})
+    assert resp.status_code == 200
+    assert (await world["outsider"].put(f"{url}/b", json={})).status_code == 403
+    # A GM's browser reports before it knows its role on the ship, and is not at a console
+    assert (await world["gm"].put(f"{url}/c", json={})).status_code == 200
+    assert [s["name"] for s in (await world["gm"].get(url)).json()] == ["Player"]
+    assert (await world["player"].get(url)).status_code == 403
+
+
 async def test_crew_notes_reach_only_the_gm(world):
     """Given a GM's note on a crew member, when players and GMs ask, then only GMs get it."""
     path = f"/api/crew/{world['crew']['id']}"

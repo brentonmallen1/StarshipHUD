@@ -1,13 +1,18 @@
 """
-Live update stream (server-sent events).
+Live update stream (server-sent events), and the list of open player screens.
 """
 
 import asyncio
 from collections.abc import AsyncIterator
 
-from fastapi import APIRouter, Request
+import aiosqlite
+from fastapi import APIRouter, Depends, Path, Request
 from fastapi.responses import StreamingResponse
 
+from app.config import settings
+from app.database import get_db
+from app.models.screen import OpenScreen, ScreenReport
+from app.services import screens
 from app.services.authz import AuthzDep
 from app.services.live import broker
 
@@ -44,3 +49,27 @@ async def stream_ship_changes(ship_id: str, request: Request, authz: AuthzDep):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.put("/{ship_id}/screens/{screen_id}")
+async def report_screen(
+    ship_id: str, report: ScreenReport, authz: AuthzDep, screen_id: str = Path(max_length=64)
+) -> dict[str, bool]:
+    """A player's screen reports that it is open. With logins on, the account names the player."""
+    # A browser learns its role on this ship a moment late, and may report a GM until then
+    if settings.auth_enabled and authz.is_gm:
+        return {"reported": False}
+    name = authz.user["display_name"] if settings.auth_enabled else (report.name or "").strip()
+    screens.report(ship_id, screen_id, name or None, report.panel_slug)
+    return {"reported": True}
+
+
+@router.get("/{ship_id}/screens", response_model=list[OpenScreen])
+async def list_screens(ship_id: str, db: aiosqlite.Connection = Depends(get_db)) -> list[OpenScreen]:
+    """Player screens open now, for the GM."""
+    cursor = await db.execute("SELECT slug, name FROM panels WHERE ship_id = ?", (ship_id,))
+    panels = {row["slug"]: row["name"] for row in await cursor.fetchall()}
+    return [
+        OpenScreen(id=screen.id, name=screen.name, panel_name=panels.get(screen.panel_slug))
+        for screen in screens.open_screens(ship_id)
+    ]

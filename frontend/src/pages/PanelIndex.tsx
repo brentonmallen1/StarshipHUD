@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { useConsolePanelsByStation, useShip, useMyShips } from '../hooks/useShipData';
 import { useShipContext } from '../contexts/ShipContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useIsGM } from '../contexts/RoleContext';
+import type { PlayerOutletContext } from '../components/layout/PlayerLayout';
+import { PlayerNameField } from '../components/PlayerNameField';
 import { D20Loader } from '../components/ui/D20Loader';
 import '../components/RequireShip.css';
 import type { Panel, StationGroup } from '../types';
@@ -42,6 +46,9 @@ export function PanelIndex() {
   const { data: ship, isLoading: shipLoading } = useShip();
   const { data: panelsByStation, isLoading: panelsLoading } = useConsolePanelsByStation();
   const { data: myShips } = useMyShips();
+  const { authEnabled } = useAuth();
+  const isGM = useIsGM();
+  const { playerName, setPlayerName } = useOutletContext<PlayerOutletContext>();
 
   const [activeStation, setActiveStation] = useState<StationGroup | null>(null);
   const [transitioning, setTransitioning] = useState(false);
@@ -118,6 +125,12 @@ export function PanelIndex() {
     return <div className="error">Failed to load ship data</div>;
   }
 
+  // With logins on, the account has the name. The key keeps the phone's and the wide
+  // layout's field the same when a tablet is turned
+  const nameField = !authEnabled && !isGM && (
+    <PlayerNameField key={playerName} name={playerName} onChange={setPlayerName} />
+  );
+
   const stations = Object.keys(panelsByStation) as StationGroup[];
 
   // Determine CSS class for radial views
@@ -147,6 +160,8 @@ export function PanelIndex() {
           {ship.ship_class && <p className="mobile-ship-class">{ship.ship_class}</p>}
           {ship.registry && <p className="mobile-ship-registry">{ship.registry}</p>}
         </div>
+
+        {nameField}
 
         <div className="station-accordion">
           {stations.map((station) => {
@@ -191,7 +206,7 @@ export function PanelIndex() {
                       <button
                         key={panel.id}
                         className="mobile-panel-item"
-                        onClick={() => navigate(`/panel/${panel.id}`)}
+                        onClick={() => navigate(`/${shipId}/panel/${panel.slug}`)}
                       >
                         <span className="mobile-panel-name">{panel.name}</span>
                       </button>
@@ -209,6 +224,12 @@ export function PanelIndex() {
           })}
         </div>
       </div>
+
+      {nameField && (
+        <div className="panel-index-name" onClick={(e) => e.stopPropagation()}>
+          {nameField}
+        </div>
+      )}
 
       {/* Desktop radial view */}
       <div

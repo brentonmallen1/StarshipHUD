@@ -565,6 +565,14 @@ export interface ScenarioRehearsalResult {
   warnings: string[];
 }
 
+/** A player's screen that is open now, as the GM sees it */
+export interface OpenScreen {
+  id: string;
+  name: string | null;
+  /** null: still choosing a console */
+  panel_name: string | null;
+}
+
 // Scenario Undo Types
 /** The fields a scenario can change; only those of the change's kind are set. */
 export interface UndoState {

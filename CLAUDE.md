@@ -59,6 +59,7 @@ CI runs `just ci`, which is all of the above, and starts the Docker image (`.git
 - **Panel visibility** — `role_visibility: Role[]` field filters panels: `"player"` for player views, `"gm"` for GM dashboards. Enforced server-side
 - **Authorization is server-side** — every domain router goes through `authorize_request` (`services/authz.py`): per-ship effective role, GM-only mutations except an explicit player allowlist (`PLAYER_RULES`, field-level), and visibility filters forced for players. A new player-facing action must be added to that allowlist; never rely on hiding a button. With `AUTH_ENABLED=false` every caller is admin (trusted-table mode)
 - **Live updates** — successful API mutations bump an in-process counter streamed over SSE (`/api/live/{ship_id}`); the frontend invalidates queries on change and polls only as a fallback (`livePoll()`). `useLiveUpdates` reopens a dead stream; the ship query in `ShipLayout` is the heartbeat that shows `SignalLost`. Assumes one uvicorn worker
+- **Open screens:** each player screen reports its name and console (`useReportScreen`, repeated on the stream's keepalive); `services/screens.py` keeps them in memory and drops one after 45 s of silence. `/api/live/` requests never count as a change
 - **Events as backbone** — state changes emit events via `services/events.emit_event` for log/timeline widgets, alerts, GM auditability. GM-authoring events use `transmitted=False`; players only ever see transmitted events
 - Use existing libraries when sensible; don't reinvent the wheel
 
@@ -138,7 +139,7 @@ frontend/src/
 | `frontend/src/components/widgets/widgetRegistry.ts` | Widget metadata, dimensions, ConfigEditor/defaultConfig/binding |
 | `frontend/src/types/widget-configs.ts` | Per-widget config interfaces + `*_DEFAULTS` |
 | `frontend/src/utils/status.ts` | `STATUS_META` (label/code/colour token/shape/order), `resolveStatusColor`, `getEffectiveStatus` |
-| `frontend/src/services/api.ts` | API client (shipsApi, panelsApi, systemStatesApi, scenariosApi, tasksApi, eventsApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, cargoPlacementsApi, crewApi, contactsApi, sensorContactsApi, holomapApi, incidentsApi, sessionApi, uploadsApi) |
+| `frontend/src/services/api.ts` | API client (shipsApi, panelsApi, systemStatesApi, scenariosApi, tasksApi, eventsApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, cargoPlacementsApi, crewApi, contactsApi, sensorContactsApi, holomapApi, incidentsApi, sessionApi, uploadsApi, liveApi) |
 | `frontend/src/hooks/useShipData.ts` | Data fetching hooks |
 | `frontend/src/hooks/useMutations.ts` | Mutation hooks for CRUD |
 | `frontend/src/styles/index.css` | Design tokens (colors, spacing, fonts, glows) |

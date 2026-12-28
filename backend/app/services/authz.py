@@ -436,6 +436,8 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
     ("PATCH", "/api/sensor-contacts/{sensor_contact_id}"): fields(
         "sensor_contacts", "sensor_contact_id", {"threat_level"}, aliases={"threat_level": "iff"}
     ),
+    # An open player screen says who and where it is, for the GM's list
+    ("PUT", "/api/live/{ship_id}/screens/{screen_id}"): allow(),
     # Crew status widget: status only
     ("PATCH", "/api/crew/{crew_id}"): fields("crew", "crew_id", {"status"}),
 }
@@ -450,6 +452,7 @@ GM_ONLY_READS: set[str] = {
     "/api/incidents/{incident_id}",
     "/api/ships/{ship_id}/export",
     "/api/sector-maps/gm-presets",
+    "/api/live/{ship_id}/screens",
 }
 
 

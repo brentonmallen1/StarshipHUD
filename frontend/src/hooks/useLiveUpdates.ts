@@ -12,6 +12,9 @@ export function livePoll(ms: number): () => number {
   return () => (connected ? Math.max(ms, LIVE_FALLBACK_POLL_MS) : ms);
 }
 
+/** Query key of useReportScreen, which repeats with each keepalive */
+export const SCREEN_REPORT_KEY = 'screen-report';
+
 const REOPEN_MIN_MS = 3000;
 const REOPEN_MAX_MS = 30000;
 // The server sends a keepalive every 15 s, so this much silence means the
@@ -72,7 +75,11 @@ export function useLiveUpdates(shipId: string | undefined) {
         // HTTP error such as the proxy's 502 while the backend restarts
         if (source.readyState === EventSource.CLOSED) reopen();
       };
-      source.addEventListener('keepalive', heard);
+      source.addEventListener('keepalive', () => {
+        heard();
+        // From here and not from a timer, which browsers slow down in a tab behind another
+        queryClient.invalidateQueries({ queryKey: [SCREEN_REPORT_KEY] });
+      });
       source.addEventListener('change', () => {
         heard();
         queryClient.invalidateQueries();

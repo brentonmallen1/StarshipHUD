@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { shipsApi, panelsApi, systemStatesApi, eventsApi, scenariosApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, systemCategoriesApi, cargoPlacementsApi, contactsApi, crewApi, sensorContactsApi, holomapApi, tasksApi, sectorMapApi, timersApi, authApi } from '../services/api';
+import { shipsApi, panelsApi, systemStatesApi, eventsApi, scenariosApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, systemCategoriesApi, cargoPlacementsApi, contactsApi, crewApi, sensorContactsApi, holomapApi, tasksApi, sectorMapApi, timersApi, authApi, liveApi } from '../services/api';
 import { useShipContext } from '../contexts/ShipContext';
 import { useIsGM } from '../contexts/RoleContext';
 import type { ThreatLevel, CrewStatus, Panel, StationGroup } from '../types';
@@ -189,6 +189,18 @@ export function useUndoableRuns() {
     queryKey: ['undoable-runs', shipId],
     queryFn: () => scenariosApi.runs(shipId!),
     refetchInterval: livePoll(5000),
+    enabled: !!shipId,
+  });
+}
+
+/** Player screens open now. GMs only. */
+export function useOpenScreens() {
+  const shipId = useEffectiveShipId();
+  return useQuery({
+    queryKey: ['open-screens', shipId],
+    queryFn: () => liveApi.screens(shipId!),
+    // Not livePoll: players come and go without a change that the stream reports
+    refetchInterval: 5000,
     enabled: !!shipId,
   });
 }
