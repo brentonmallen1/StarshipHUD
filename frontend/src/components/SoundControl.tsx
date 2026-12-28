@@ -1,4 +1,5 @@
 import { useAudioPlayer } from '../contexts/AudioPlayerContext';
+import { StopButton } from './ui/StopButton';
 import './SoundControl.css';
 
 /** Names the sound this screen is playing and stops it. Shows nothing in silence. */
@@ -11,9 +12,7 @@ export function SoundControl() {
       <span aria-hidden="true">♪</span>
       <span className="sound-control__name" title={state.currentName ?? undefined}>{state.currentName}</span>
       {state.isLooping && <span role="img" aria-label="Looping" title="Looping">⟳</span>}
-      <button type="button" className="sound-control__stop" onClick={stop} aria-label={`Stop ${state.currentName}`}>
-        ■ Stop
-      </button>
+      <StopButton label={`Stop ${state.currentName}`} onClick={stop} />
     </div>
   );
 }

@@ -114,6 +114,13 @@ class StopAudioAction(_Action):
     type: Literal["stop_audio"]
 
 
+class WaitAction(_Action):
+    """Wait ``value`` seconds; the actions after it run as the next step."""
+
+    type: Literal["wait"]
+    value: int = Field(ge=1, le=3600)
+
+
 ScenarioAction = Annotated[
     SetStatusAction
     | SetValueAction
@@ -126,7 +133,8 @@ ScenarioAction = Annotated[
     | ToggleSensorContactAction
     | PlayAudioAction
     | PlaySoundboardAction
-    | StopAudioAction,
+    | StopAudioAction
+    | WaitAction,
     Field(discriminator="type"),
 ]
 SCENARIO_ACTION_TYPES: tuple[str, ...] = (
@@ -142,6 +150,7 @@ SCENARIO_ACTION_TYPES: tuple[str, ...] = (
     "play_audio",
     "play_soundboard",
     "stop_audio",
+    "wait",
 )
 scenario_action_adapter: TypeAdapter = TypeAdapter(ScenarioAction)
 
@@ -218,6 +227,26 @@ class ScenarioExecuteResult(BaseModel):
     events_emitted: list[str]
     errors: list[str] = Field(default_factory=list)
     audio_commands: list[AudioCommand] = Field(default_factory=list)
+    steps_to_come: int = 0  # timed steps the server still runs after this one
+
+
+class RunningStep(BaseModel):
+    """Actions of a running scenario that happen together."""
+
+    at: int  # seconds after the start
+    lines: list[str]
+
+
+class RunningScenario(BaseModel):
+    """A timed scenario with steps to come, or one that failed at a later step."""
+
+    id: str
+    scenario_name: str
+    started_at: datetime
+    next_at: datetime | None  # None: failed, so nothing more runs
+    steps_done: int
+    steps: list[RunningStep]
+    error: str | None = None
 
 
 # Rehearsal/Preview Models

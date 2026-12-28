@@ -190,11 +190,13 @@ Sensor contacts can link to contact dossiers once identified.
 
 **Action Types:**
 - `set_status` - Change a system's status
-- `adjust_value` - Change a system's numeric value
-- `spawn_task` - Create a task
-- `send_transmission` - Queue a message
-- `emit_event` - Add to ship log
-- `delay` - Wait before next action
+- `set_value` / `adjust_value` - Set a system's value, or add to it
+- `set_posture` - Change the ship's condition
+- `emit_event` - Add to the ship's log, or raise an alert
+- `initiate_hail` - Switch the incoming hail on or off
+- `toggle_transmission` / `toggle_holomap_marker` / `toggle_sensor_contact` - Show or hide one
+- `play_audio` / `play_soundboard` / `stop_audio` - Sounds on the GM's screens
+- `wait` - Seconds until the next step (1 to 3600)
 
 ---
 

@@ -1,15 +1,17 @@
 """
 Scenario engine: runs a scenario's actions against its ship.
 
-``run_scenario(db, scenario_id, dry_run=...)`` is the only implementation; rehearsal
-is a dry run of the same code, so the preview it returns is exactly what execution
-would do.
+Execution and rehearsal share the same action handlers; rehearsal is a dry run of them,
+so the preview it returns is exactly what execution would do.
+
+- Waits split a scenario into steps (see ``scenario_timeline``). ``execute_scenario``
+  checks all of them, runs the first and leaves the rest to ``run_due_steps``.
 
 - Every target is scoped to the scenario's ship (another ship's records are "not found").
 - System changes go through ``apply_system_state_update`` (custom thresholds, clamping,
   status_change/cascade_failure events) -- the same path as PATCH /system-states.
-- Execution is all-or-nothing: actions run inside a savepoint and any failure rolls
-  everything back and raises ``ScenarioExecutionError``. A dry run instead collects
+- A step is all-or-nothing: its actions run inside a savepoint and any failure rolls
+  the step back and raises ``ScenarioExecutionError``. A dry run instead collects
   every problem in ``errors`` and writes nothing.
 - Each handler calls ``_remember`` before it writes, so the run can be undone
   (see ``scenario_undo``).
@@ -17,6 +19,8 @@ would do.
 
 import json
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -46,9 +50,11 @@ from app.models.scenario import (
     ToggleTransmissionAction,
     scenario_action_adapter,
 )
+from app.services import scenario_timeline
 from app.services.errors import NotFoundError, ServiceError
 from app.services.events import emit_event
 from app.services.posture import apply_posture, posture_event_message, posture_event_severity
+from app.services.scenario_timeline import Run, Step, split_steps
 from app.services.scenario_undo import UndoRecorder
 from app.services.system_states import EventSpec, apply_system_state_update, load_ship_systems
 from app.utils import safe_json_loads
@@ -95,6 +101,8 @@ class ScenarioRun:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
+    steps_to_come: int = 0
+
     def to_execute_result(self) -> ScenarioExecuteResult:
         return ScenarioExecuteResult(
             scenario_id=self.scenario["id"],
@@ -103,6 +111,7 @@ class ScenarioRun:
             events_emitted=self.events_emitted,
             errors=self.errors,
             audio_commands=self.audio_commands,
+            steps_to_come=self.steps_to_come,
         )
 
     def to_rehearsal_result(self) -> ScenarioRehearsalResult:
@@ -138,19 +147,35 @@ def _toggle(before: bool, value: bool | None) -> bool:
     return not before if value is None else bool(value)
 
 
+# A toggle without a value flips whatever it finds, which a later step can't know in advance
+_TOGGLE_WORDS = {True: "on", False: "off", None: "switched"}
+_VISIBILITY_WORDS = {True: "shown", False: "hidden", None: "shown or hidden"}
+
+
+def _percent(value: float, system: dict) -> str:
+    return f"{value / system['max_value'] * 100:.0f}%"
+
+
 class _Runner:
-    def __init__(self, db: aiosqlite.Connection, run: ScenarioRun, systems: dict[str, dict]):
+    def __init__(
+        self,
+        db: aiosqlite.Connection,
+        run: ScenarioRun,
+        systems: dict[str, dict],
+        undo: UndoRecorder | None = None,
+    ):
         self.db = db
         self.run = run
         self.ship_id = run.scenario["ship_id"]
         self.dry_run = run.dry_run
         self.systems = systems  # this ship's systems, updated as actions apply
         self.now = datetime.now(UTC).isoformat()
-        self.undo = UndoRecorder(db, self.ship_id)
+        self.undo = undo  # None on a dry run
+        self.lines: list[str] = []  # what the current step does, as the GM reads it
 
     async def _remember(self, kind: str, target: str, name: str) -> None:
-        if not self.dry_run:
-            await self.undo.remember(kind, target, name)
+        if self.undo:
+            await self.undo.remember(self.db, kind, target, name)
 
     async def _one(self, sql: str, *params: Any) -> aiosqlite.Row | None:
         cursor = await self.db.execute(sql, params)
@@ -163,9 +188,21 @@ class _Runner:
     def _record_events(self, specs: list[EventSpec]) -> None:
         self.run.events_preview.extend(EventPreview(type=s.type, severity=s.severity, message=s.message) for s in specs)
 
-    async def apply(self, action: Any) -> None:
-        handler = getattr(self, f"_{action.type}")
-        await handler(action)
+    async def run_step(self, step: Step) -> None:
+        """Apply a step's actions. Execution stops at the first problem; a dry run collects them all."""
+        self.lines = []
+        for number, raw in step.actions:
+            try:
+                try:
+                    action = scenario_action_adapter.validate_python(raw)
+                except PydanticValidationError as e:
+                    raise ActionError(describe_invalid_action(raw, e)) from e
+                if await getattr(self, f"_{action.type}")(action) is not False:
+                    self.run.actions_executed += 1
+            except ActionError as e:
+                if not self.dry_run:
+                    raise ScenarioExecutionError([f"Action {number}: {e}"]) from e
+                self.run.errors.append(str(e))
 
     # -- systems -------------------------------------------------------------
 
@@ -196,15 +233,19 @@ class _Runner:
 
     async def _set_status(self, action: SetStatusAction) -> None:
         await self._change_system(action.target, {"status": action.value})
+        self.lines.append(f"{self.systems[action.target]['name']}: {action.value.value}")
 
     async def _set_value(self, action: SetValueAction) -> None:
         await self._change_system(action.target, {"value": action.value})
+        system = self.systems[action.target]
+        self.lines.append(f"{system['name']}: {_percent(system['value'], system)}")
 
     async def _adjust_value(self, action: AdjustValueAction) -> None:
         current = self.systems.get(action.target)
         if current is None:
             raise ActionError(f"System not found: {action.target}")
         await self._change_system(action.target, {"value": current["value"] + action.value})
+        self.lines.append(f"{current['name']}: {'+' if action.value > 0 else ''}{_percent(action.value, current)}")
 
     # -- ship ----------------------------------------------------------------
 
@@ -214,6 +255,7 @@ class _Runner:
             self.run.warnings.append("No posture state found for ship")
             return False
         posture = action.value.value
+        self.lines.append(f"Ship condition: {posture.replace('_', ' ')}")
         self.run.posture_change = PosturePreview(before_posture=row["posture"], after_posture=posture)
         self.run.events_preview.append(
             EventPreview(
@@ -236,6 +278,7 @@ class _Runner:
             data=data,
         )
         self._record_events([spec])
+        self.lines.append(f"{'Alert' if spec.type == 'alert' else 'Ship log'}: {spec.message}")
         if not self.dry_run:
             self.run.events_emitted.append(
                 await emit_event(self.db, self.ship_id, spec.type, spec.message, severity=spec.severity, data=data)
@@ -256,6 +299,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        self.lines.append(f"Incoming hail: {_TOGGLE_WORDS[action.value]}")
         await self._remember("hail", self.ship_id, "Incoming Hail")
         await self._write(
             "UPDATE posture_state SET hail_active = ?, updated_at = ? WHERE ship_id = ?",
@@ -283,6 +327,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        self.lines.append(f"{row['message'] or action.target}: {_VISIBILITY_WORDS[action.value]}")
         await self._remember("transmission", action.target, row["message"] or action.target)
         await self._write("UPDATE events SET transmitted = ? WHERE id = ?", 1 if after else 0, action.target)
 
@@ -309,6 +354,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        self.lines.append(f"{row['label'] or action.target}: {_VISIBILITY_WORDS[action.value]}")
         await self._remember("holomap_marker", action.target, row["label"] or action.target)
         await self._write(
             "UPDATE holomap_markers SET visible = ?, updated_at = ? WHERE id = ?",
@@ -334,6 +380,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        self.lines.append(f"{row['label'] or action.target}: {_VISIBILITY_WORDS[action.value]}")
         await self._remember("sensor_contact", action.target, row["label"] or action.target)
         await self._write(
             "UPDATE sensor_contacts SET visible = ?, last_updated_at = ? WHERE id = ?",
@@ -344,17 +391,14 @@ class _Runner:
 
     # -- audio (commands for the GM's browser; no DB changes) ----------------
 
+    def _command_play(self, audio_url: str | None, loop: bool, name: str) -> None:
+        self.run.audio_commands.append({"command": "play", "audio_url": audio_url, "loop": loop, "name": name})
+        self.lines.append(f"Sound: {name}")
+
     async def _play_audio(self, action: PlayAudioAction) -> None:
         if not action.target:
             raise ActionError("play_audio has no audio file selected")
-        self.run.audio_commands.append(
-            {
-                "command": "play",
-                "audio_url": action.target,
-                "loop": bool(action.data.get("loop", False)),
-                "name": action.target.split("/")[-1],
-            }
-        )
+        self._command_play(action.target, bool(action.data.get("loop", False)), action.target.split("/")[-1])
 
     async def _play_soundboard(self, action: PlaySoundboardAction) -> None:
         row = await self._one(
@@ -372,17 +416,11 @@ class _Runner:
         button = next((b for b in config.get("buttons", []) if b.get("id") == action.value), None)
         if not button:
             raise ActionError(f"Button {action.value} not found in soundboard widget")
-        self.run.audio_commands.append(
-            {
-                "command": "play",
-                "audio_url": button.get("audioUrl"),
-                "loop": button.get("loop", False),
-                "name": button.get("label", ""),
-            }
-        )
+        self._command_play(button.get("audioUrl"), button.get("loop", False), button.get("label", ""))
 
     async def _stop_audio(self, action: StopAudioAction) -> None:
         self.run.audio_commands.append({"command": "stop"})
+        self.lines.append("Sound: stop")
 
 
 async def load_scenario(db: aiosqlite.Connection, scenario_id: str) -> dict:
@@ -393,86 +431,137 @@ async def load_scenario(db: aiosqlite.Connection, scenario_id: str) -> dict:
     return parse_scenario(row)
 
 
-async def run_scenario(db: aiosqlite.Connection, scenario_id: str, *, dry_run: bool = False) -> ScenarioRun:
+@asynccontextmanager
+async def _all_or_nothing(db: aiosqlite.Connection, scenario_id: str) -> AsyncIterator[None]:
     """
-    Run (or with ``dry_run``, preview) a scenario.
-
-    Execution happens inside a savepoint: on success it is released (which commits
-    unless the caller already had a transaction open); on any failure everything the
-    scenario did is rolled back and ``ScenarioExecutionError`` is raised (422 for an
+    Undo everything the block did if it fails, as ``ScenarioExecutionError`` (422 for an
     action that can't be applied, 500 for an unexpected error).
+
+    A savepoint, because the caller may already have a transaction open.
     """
-    scenario = await load_scenario(db, scenario_id)
-    run = ScenarioRun(scenario=scenario, dry_run=dry_run)
-
-    if not dry_run:
-        await db.execute("SAVEPOINT scenario_run")
+    await db.execute("SAVEPOINT scenario_run")
     try:
-        if not dry_run:
-            # A write that changes nothing, to wait for the write lock here. SQLite refuses a
-            # transaction that reads first and writes after someone else has saved, without waiting
-            await db.execute("UPDATE scenarios SET id = id WHERE id = ?", (scenario_id,))
-        runner = _Runner(db, run, await load_ship_systems(db, scenario["ship_id"]))
-        for index, raw in enumerate(scenario["actions"], start=1):
-            try:
-                try:
-                    action = scenario_action_adapter.validate_python(raw)
-                except PydanticValidationError as e:
-                    raise ActionError(describe_invalid_action(raw, e)) from e
-                if await runner.apply(action) is not False:
-                    run.actions_executed += 1
-            except ActionError as e:
-                if not dry_run:
-                    raise ScenarioExecutionError([f"Action {index}: {e}"]) from e
-                run.errors.append(str(e))
-
-        message = f"Scenario executed: {scenario['name']}"
-        run.events_preview.append(EventPreview(type="scenario_executed", severity="info", message=message))
-        if not dry_run:
-            # Before the entry below, which stays after an undo: it is the GM's record of the run
-            await runner.undo.save(
-                scenario["name"],
-                run.events_emitted,
-                [c["name"] for c in run.audio_commands if c["command"] == "play"],
-            )
-            run.events_emitted.append(
-                await emit_event(
-                    db,
-                    scenario["ship_id"],
-                    "scenario_executed",
-                    message,
-                    # GM only: the title gives the plot away. GM screens also read the sounds
-                    # to play from here, so they play however the scenario was started.
-                    data={
-                        "scenario_id": scenario_id,
-                        "actions_executed": run.actions_executed,
-                        "audio_commands": run.audio_commands,
-                    },
-                    transmitted=False,
-                )
-            )
+        # A write that changes nothing, to wait for the write lock here. SQLite refuses a
+        # transaction that reads first and writes after someone else has saved, without waiting
+        await db.execute("UPDATE scenarios SET id = id WHERE id = ?", (scenario_id,))
+        yield
     except BaseException as e:
-        if not dry_run:
-            await db.execute("ROLLBACK TO scenario_run")
-            await db.execute("RELEASE scenario_run")
+        await db.execute("ROLLBACK TO scenario_run")
+        await db.execute("RELEASE scenario_run")
         if isinstance(e, ScenarioExecutionError):
             raise
         if isinstance(e, Exception):
             logger.exception("Scenario %s failed", scenario_id)
             raise ScenarioExecutionError([f"Unexpected error: {e}"], status_code=500) from e
         raise
+    await db.execute("RELEASE scenario_run")
 
-    if not dry_run:
-        await db.execute("RELEASE scenario_run")
-    return run
+
+async def _run_next_step(db: aiosqlite.Connection, run: Run) -> ScenarioRun:
+    """Run the next step of a scenario: all of it, or none."""
+    scenario, step = run.scenario, run.steps[run.done]
+    result = ScenarioRun(scenario=scenario, dry_run=False)
+    async with _all_or_nothing(db, scenario["id"]):
+        if run.stopped:  # while this waited for the write lock
+            return result
+        runner = _Runner(db, result, await load_ship_systems(db, scenario["ship_id"]), run.undo)
+        await runner.run_step(step)
+        # Before the entry below, which stays after an undo: it is the GM's record of the run
+        await run.undo.save(
+            db, result.events_emitted, [c["name"] for c in result.audio_commands if c["command"] == "play"]
+        )
+        part = f" (step {run.done + 1} of {len(run.steps)})" if run.timed else ""
+        result.events_emitted.append(
+            await emit_event(
+                db,
+                scenario["ship_id"],
+                "scenario_executed",
+                f"Scenario executed: {scenario['name']}{part}",
+                # GM only: the title gives the plot away. GM screens also read the sounds
+                # to play from here, so they play however the scenario was started.
+                data={
+                    "scenario_id": scenario["id"],
+                    "actions_executed": result.actions_executed,
+                    "audio_commands": result.audio_commands,
+                },
+                transmitted=False,
+            )
+        )
+    run.done += 1
+    return result
 
 
 async def execute_scenario(db: aiosqlite.Connection, scenario_id: str) -> ScenarioRun:
-    return await run_scenario(db, scenario_id, dry_run=False)
+    """
+    Run a scenario's first step now and leave timed ones to ``run_due_steps``.
+
+    The caller commits.
+    """
+    scenario = await load_scenario(db, scenario_id)
+    steps, wait_errors = split_steps(scenario["actions"])
+    run = Run(scenario, steps)
+    if run.timed or wait_errors:
+        # A mistake in the last step should show before the first one reaches the players
+        check = await _dry_run(db, scenario, steps, wait_errors)
+        if check.errors:
+            raise ScenarioExecutionError(check.errors)
+    # A scenario that opens with a wait has nothing to do yet
+    result = ScenarioRun(scenario=scenario, dry_run=False) if steps[0].at > 0 else await _run_next_step(db, run)
+    if run.waiting:
+        scenario_timeline.add(run)
+        result.steps_to_come = len(steps) - run.done
+    return result
+
+
+async def run_due_steps(db: aiosqlite.Connection) -> bool:
+    """Run every timed step whose moment has come; returns whether there were any."""
+    ran = False
+    while run := scenario_timeline.next_due():
+        ran = True
+        ship_id, step = run.scenario["ship_id"], f"step {run.done + 1} of {len(run.steps)}"
+        cursor = await db.execute("SELECT 1 FROM ships WHERE id = ?", (ship_id,))
+        if not await cursor.fetchone():
+            scenario_timeline.forget(run)
+            continue
+        try:
+            await _run_next_step(db, run)
+            await db.commit()
+        except Exception as e:
+            await db.rollback()
+            # Set first: a run without it stays due, and this loop would never end
+            run.error = "; ".join(e.errors) if isinstance(e, ScenarioExecutionError) else str(e)
+            await emit_event(
+                db,
+                ship_id,
+                "scenario_failed",
+                f"Scenario stopped at {step}: {run.scenario['name']}. {run.error}",
+                severity="warning",
+                transmitted=False,
+            )
+            await db.commit()
+            continue
+        if not run.waiting:
+            scenario_timeline.forget(run)
+    return ran
+
+
+async def _dry_run(db: aiosqlite.Connection, scenario: dict, steps: list[Step], errors: list[str]) -> ScenarioRun:
+    """What every step would do, without writing. Also fills in each step's ``lines``."""
+    result = ScenarioRun(scenario=scenario, dry_run=True, errors=list(errors))
+    runner = _Runner(db, result, await load_ship_systems(db, scenario["ship_id"]))
+    for step in steps:
+        await runner.run_step(step)
+        step.lines = runner.lines
+    result.events_preview.append(
+        EventPreview(type="scenario_executed", severity="info", message=f"Scenario executed: {scenario['name']}")
+    )
+    return result
 
 
 async def rehearse_scenario(db: aiosqlite.Connection, scenario_id: str) -> ScenarioRun:
-    return await run_scenario(db, scenario_id, dry_run=True)
+    """Preview a scenario: a dry run of the code that executes it."""
+    scenario = await load_scenario(db, scenario_id)
+    return await _dry_run(db, scenario, *split_steps(scenario["actions"]))
 
 
 def dump_actions(actions: list) -> str:

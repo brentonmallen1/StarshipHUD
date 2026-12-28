@@ -12,9 +12,17 @@ from app import database
 from app.config import settings
 from app.database import SCHEMA, get_db
 from app.main import app
+from app.services import scenario_timeline
 
 # Fixed signing key so tests never generate/persist one in the data directory.
 settings.secret_key = "test-secret-key-0123456789abcdef0123456789"
+
+
+@pytest.fixture(autouse=True)
+def no_running_scenarios():
+    """Running scenarios live in memory, so one test's would reach the next."""
+    yield
+    scenario_timeline.clear()
 
 
 @pytest.fixture

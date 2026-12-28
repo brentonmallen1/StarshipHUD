@@ -5,6 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { SignalLost } from '../SignalLost';
 import { SoundControl } from '../SoundControl';
+import { RunningScenarioControl } from '../admin/RunningScenarioControl';
 import { UndoControl } from '../admin/UndoControl';
 import { GmTimerFloating } from '../admin/GmTimerFloating';
 import './Layout.css';
@@ -174,6 +175,7 @@ export function AdminLayout() {
         </nav>
         
         <SignalLost />
+        <RunningScenarioControl />
         <UndoControl />
         <SoundControl />
 

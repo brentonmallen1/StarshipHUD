@@ -444,6 +444,7 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
 GM_ONLY_READS: set[str] = {
     "/api/scenarios",
     "/api/scenarios/runs",
+    "/api/scenarios/running",
     "/api/scenarios/{scenario_id}",
     "/api/incidents",
     "/api/incidents/{incident_id}",

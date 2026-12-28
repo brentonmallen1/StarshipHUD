@@ -27,7 +27,7 @@ Starship HUD provides a web-based "bridge console" experience for your tabletop 
 ### For GMs
 
 - **Panel Builder** - Design custom panels with drag-and-drop widget placement
-- **Scenario System** - Pre-script narrative beats with timed status changes and spawned tasks
+- **Scenario System** - Pre-script narrative beats with timed steps, and undo them
 - **Direct Control** - Manually adjust any system state, send transmissions, or create incidents
 - **Rehearsal Mode** - Test scenarios before running them live
 

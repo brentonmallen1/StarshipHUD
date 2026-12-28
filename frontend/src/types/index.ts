@@ -499,6 +499,21 @@ export interface ScenarioExecuteResult {
   actions_executed: number;
   events_emitted: string[];
   errors: string[];
+  /** Timed steps that the server still runs */
+  steps_to_come: number;
+}
+
+/** A timed scenario with steps to come, or one that failed at a later step */
+export interface RunningScenario {
+  id: string;
+  scenario_name: string;
+  started_at: string;
+  /** null: it failed, so nothing more runs */
+  next_at: string | null;
+  steps_done: number;
+  /** `at`: seconds after the start */
+  steps: { at: number; lines: string[] }[];
+  error: string | null;
 }
 
 // Scenario Rehearsal Types

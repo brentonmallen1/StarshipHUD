@@ -5,6 +5,7 @@ import { useEvents, useAllSensorContacts, useAllHolomapMarkers } from '../../hoo
 import { widgetAssetsApi, panelsApi } from '../../services/api';
 import type { Scenario, ScenarioAction, ScenarioCreate, ScenarioUpdate, SystemState, PanelWithWidgets } from '../../types';
 import type { SoundboardWidgetConfig } from '../../types';
+import { countActions } from '../../utils/scenarioSteps';
 import { ActionBuilder } from './ActionBuilder';
 import './ScenarioForm.css';
 
@@ -136,7 +137,7 @@ export function ScenarioFormModal({
     }
   };
 
-  const isValid = name.trim().length > 0 && actions.length > 0;
+  const isValid = name.trim().length > 0 && countActions(actions) > 0;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -180,7 +181,7 @@ export function ScenarioFormModal({
             <div className="form-section">
               <h3>Actions *</h3>
               <p className="section-hint">
-                Define what happens when this scenario is executed. Actions run in order.
+                Define what happens when this scenario is executed. Actions run in order, at once until the next wait.
               </p>
               <ActionBuilder
                 actions={actions}

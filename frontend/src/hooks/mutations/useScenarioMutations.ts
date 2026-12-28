@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { scenariosApi } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
-import type { Scenario, ScenarioCreate, ScenarioRunRecord, ScenarioUpdate } from '../../types';
+import { useCurrentShipId } from '../../contexts/ShipContext';
+import type { RunningScenario, Scenario, ScenarioCreate, ScenarioRunRecord, ScenarioUpdate } from '../../types';
 
 export function useCreateScenario() {
   const queryClient = useQueryClient();
@@ -49,7 +50,13 @@ export function useExecuteScenario() {
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['posture'] });
       queryClient.invalidateQueries({ queryKey: ['undoable-runs'] });
-      if (result.success) {
+      queryClient.invalidateQueries({ queryKey: ['running-scenarios'] });
+      if (result.steps_to_come > 0) {
+        addToast({
+          type: 'success',
+          message: `Scenario started: ${result.steps_to_come} timed step${result.steps_to_come !== 1 ? 's' : ''} to come`,
+        });
+      } else if (result.success) {
         addToast({
           type: 'success',
           message: `Scenario executed: ${result.actions_executed} action${result.actions_executed !== 1 ? 's' : ''} applied`,
@@ -68,6 +75,20 @@ export function useExecuteScenario() {
         message: `Scenario execution failed: ${error.message}`,
         duration: 6000,
       });
+    },
+  });
+}
+
+/** Cancels the steps still to come, or dismisses a run that failed. */
+export function useStopScenario() {
+  const queryClient = useQueryClient();
+  const shipId = useCurrentShipId();
+  return useMutation({
+    mutationFn: (run: RunningScenario) => scenariosApi.stop(shipId!, run.id),
+    // After a failure too: the usual one is that its last step just ran
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['running-scenarios'] });
+      queryClient.invalidateQueries({ queryKey: ['undoable-runs'] });
     },
   });
 }
