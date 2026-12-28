@@ -106,7 +106,8 @@ colour alone.
 - **Systems that depend on each other.** Set thresholds, link systems into a dependency tree, and
   a failing power grid drags down everything it feeds.
 - **Scenarios**: script a moment (damage, a new contact, a transmission, a posture change), rehearse
-  it to see exactly what it will do, then run it. It applies completely or not at all.
+  it to see exactly what it will do, then run it. It applies completely or not at all, and one click
+  undoes it.
 - **Draft, then reveal.** Alerts, transmissions and log entries can be prepared in advance and
   only reach the players when you send them.
 - **GM tools**: a dashboard for running the session, quick scenarios, scene clocks, timers, a

@@ -116,6 +116,7 @@ SHIP_RESOLVERS: dict[tuple[str, str], str] = {
     ("system-categories", "category_id"): "SELECT ship_id FROM system_categories WHERE id = ?",
     ("events", "event_id"): "SELECT ship_id FROM events WHERE id = ?",
     ("scenarios", "scenario_id"): "SELECT ship_id FROM scenarios WHERE id = ?",
+    ("scenarios", "run_id"): "SELECT ship_id FROM scenario_runs WHERE id = ?",
     ("contacts", "contact_id"): "SELECT ship_id FROM contacts WHERE id = ?",
     ("crew", "crew_id"): "SELECT ship_id FROM crew WHERE id = ?",
     ("sensor-contacts", "sensor_contact_id"): "SELECT ship_id FROM sensor_contacts WHERE id = ?",
@@ -442,6 +443,7 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
 # Reads that expose GM-only material (scenario scripts, incidents, exports, GM presets).
 GM_ONLY_READS: set[str] = {
     "/api/scenarios",
+    "/api/scenarios/runs",
     "/api/scenarios/{scenario_id}",
     "/api/incidents",
     "/api/incidents/{incident_id}",

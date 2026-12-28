@@ -251,5 +251,8 @@ async def test_loop_fires_and_tells_open_screens(tmp_path, monkeypatch):
             [(fired_at,)] = await db.execute_fetchall("SELECT fired_at FROM timers")
         finally:
             loop.cancel()
+            # Until it has closed its database. Otherwise the test can end first, and the
+            # leftover connection fails whichever test is running when Python cleans it up
+            await asyncio.wait([loop])
     assert fired_at
     assert broker.version == version + 1

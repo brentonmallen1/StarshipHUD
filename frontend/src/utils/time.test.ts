@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { formatElapsed, formatElapsedMs, formatRemaining, formatRemainingMs } from './time';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { formatElapsed, formatElapsedMs, formatRemaining, formatRemainingMs, formatTimeAgo } from './time';
 
 describe('timer text', () => {
   it('rounds a countdown up, so it shows 00:01 until it is really over', () => {
@@ -24,5 +24,17 @@ describe('timer text', () => {
     const paused = '2026-01-01T00:01:00Z';
     expect(formatRemaining('2026-01-01T00:03:00Z', paused)).toBe('02:00');
     expect(formatElapsed('2026-01-01T00:00:00Z', paused)).toBe('+01:00');
+  });
+});
+
+describe('time ago', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('uses the largest whole unit', () => {
+    vi.useFakeTimers({ now: new Date('2026-01-03T12:00:00Z') });
+    expect(formatTimeAgo('2026-01-03T11:59:01Z')).toBe('Just now');
+    expect(formatTimeAgo('2026-01-03T11:58:00Z')).toBe('2m ago');
+    expect(formatTimeAgo('2026-01-03T09:30:00Z')).toBe('2h ago');
+    expect(formatTimeAgo('2026-01-02T11:00:00Z')).toBe('1d ago');
   });
 });

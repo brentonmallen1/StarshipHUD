@@ -281,3 +281,39 @@ class ScenarioRehearsalResult(BaseModel):
     toggles_preview: list[TogglePreview] = Field(default_factory=list)
     errors: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+
+
+# Undo Models
+
+
+class UndoState(BaseModel):
+    """The fields a scenario can change; only those of the change's kind are set."""
+
+    status: str | None = None
+    value: float | None = None
+    posture: str | None = None
+    visible: bool | None = None
+
+
+class UndoChange(BaseModel):
+    """One thing an undo puts back."""
+
+    kind: Literal["system", "posture", "hail", "transmission", "holomap_marker", "sensor_contact"]
+    target_id: str
+    name: str
+    now: UndoState | None  # None: deleted since the run, so the undo skips it
+    after_undo: UndoState
+    set_by_scenario: UndoState
+    changed_since: bool
+    max_value: float | None = None  # systems only, to show values as a percentage
+
+
+class ScenarioRunRecord(BaseModel):
+    """A past run that can still be undone."""
+
+    id: str
+    scenario_name: str
+    created_at: str
+    changes: list[UndoChange]
+    events: list[EventPreview]  # log entries that the undo removes
+    sounds: list[str]  # already played, so the undo can't take them back

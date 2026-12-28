@@ -182,6 +182,17 @@ export function useScenarios(shipIdOverride?: string, options?: { enabled?: bool
   });
 }
 
+/** Scenario runs that the GM can still undo, newest first. */
+export function useUndoableRuns() {
+  const shipId = useEffectiveShipId();
+  return useQuery({
+    queryKey: ['undoable-runs', shipId],
+    queryFn: () => scenariosApi.runs(shipId!),
+    refetchInterval: livePoll(5000),
+    enabled: !!shipId,
+  });
+}
+
 export function useAssets(
   shipIdOverride?: string,
   assetType?: string,

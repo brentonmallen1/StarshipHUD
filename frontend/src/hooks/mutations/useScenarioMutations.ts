@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { scenariosApi } from '../../services/api';
 import { useToast } from '../../contexts/ToastContext';
-import type { Scenario, ScenarioCreate, ScenarioUpdate } from '../../types';
+import type { Scenario, ScenarioCreate, ScenarioRunRecord, ScenarioUpdate } from '../../types';
 
 export function useCreateScenario() {
   const queryClient = useQueryClient();
@@ -48,6 +48,7 @@ export function useExecuteScenario() {
       queryClient.invalidateQueries({ queryKey: ['system-states'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['posture'] });
+      queryClient.invalidateQueries({ queryKey: ['undoable-runs'] });
       if (result.success) {
         addToast({
           type: 'success',
@@ -67,6 +68,20 @@ export function useExecuteScenario() {
         message: `Scenario execution failed: ${error.message}`,
         duration: 6000,
       });
+    },
+  });
+}
+
+export function useUndoScenarioRun() {
+  const queryClient = useQueryClient();
+  const { addToast } = useToast();
+  return useMutation({
+    mutationFn: (run: ScenarioRunRecord) => scenariosApi.undoRun(run.id),
+    onSuccess: (_, run) => addToast({ type: 'success', message: `Scenario undone: ${run.scenario_name}` }),
+    // Everything, because a scenario can change any part of the ship. After a failure too:
+    // the usual one is that another screen already undid this run, so the list is old
+    onSettled: () => {
+      queryClient.invalidateQueries();
     },
   });
 }

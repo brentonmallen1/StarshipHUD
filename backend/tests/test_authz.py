@@ -306,6 +306,7 @@ async def test_player_must_scope_lists_to_a_ship(world):
 async def test_player_gm_only_reads(world):
     p, sid = world["player"], world["ship_id"]
     assert (await p.get(f"/api/scenarios?ship_id={sid}")).status_code == 403
+    assert (await p.get(f"/api/scenarios/runs?ship_id={sid}")).status_code == 403
     assert (await p.get(f"/api/scenarios/{world['scenario']['id']}")).status_code == 403
     assert (await p.get(f"/api/ships/{sid}/export")).status_code == 403
 

@@ -116,7 +116,7 @@
   border: 1px solid color-mix(in srgb, var(--color-critical) 30%, transparent);
 }
 
-.modal-close {
+.decryption-modal .modal-close {
   position: absolute;
   top: var(--space-sm);
   right: var(--space-sm);
@@ -134,7 +134,7 @@
   transition: all 0.15s ease;
 }
 
-.modal-close:hover {
+.decryption-modal .modal-close:hover {
   border-color: var(--color-text-dim);
   color: var(--color-text);
 }

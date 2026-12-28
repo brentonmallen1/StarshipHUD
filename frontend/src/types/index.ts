@@ -550,6 +550,38 @@ export interface ScenarioRehearsalResult {
   warnings: string[];
 }
 
+// Scenario Undo Types
+/** The fields a scenario can change; only those of the change's kind are set. */
+export interface UndoState {
+  status: SystemStatus | null;
+  value: number | null;
+  posture: Posture | null;
+  visible: boolean | null;
+}
+
+export interface UndoChange {
+  kind: 'system' | 'posture' | 'hail' | 'transmission' | 'holomap_marker' | 'sensor_contact';
+  target_id: string;
+  name: string;
+  /** null: deleted since the run, so the undo skips it */
+  now: UndoState | null;
+  after_undo: UndoState;
+  set_by_scenario: UndoState;
+  changed_since: boolean;
+  /** Systems only */
+  max_value: number | null;
+}
+
+/** A past scenario run that can still be undone */
+export interface ScenarioRunRecord {
+  id: string;
+  scenario_name: string;
+  created_at: string;
+  changes: UndoChange[];
+  events: EventPreview[];
+  sounds: string[];
+}
+
 // Timer (Countdown/Countup Display)
 export type TimerDirection = 'countdown' | 'countup';
 export type TimerDisplayPreset = 'full' | 'time_only' | 'title_only';

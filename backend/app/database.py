@@ -156,6 +156,18 @@ CREATE TABLE IF NOT EXISTS scenarios (
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- Scenario runs table: what the last runs changed, so the GM can undo them.
+-- Not exported with a ship: it describes one evening, not the ship
+CREATE TABLE IF NOT EXISTS scenario_runs (
+    id TEXT PRIMARY KEY,
+    ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
+    scenario_name TEXT NOT NULL,
+    changes TEXT NOT NULL,
+    event_ids TEXT NOT NULL,
+    sounds TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 -- Posture state table
 CREATE TABLE IF NOT EXISTS posture_state (
     ship_id TEXT PRIMARY KEY REFERENCES ships(id) ON DELETE CASCADE,

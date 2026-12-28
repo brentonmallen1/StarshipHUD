@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useSectorMaps, useSectorMap, useSectorSprites, useGmWaypointPresets } from '../../hooks/useShipData';
 import {
   useCreateSectorMap,
@@ -1000,7 +1001,7 @@ function MapEditorTab({ shipId }: { shipId: string }) {
             </div>
           )}
           {sprites.length === 0 && (
-            <p className="admin-hint">No sprites available. Add sprites in the <a href="/admin/media">Media Library</a>.</p>
+            <p className="admin-hint">No sprites available. Add sprites in the <Link to={`/${shipId}/admin/media`}>Media Library</Link>.</p>
           )}
         </div>
 
