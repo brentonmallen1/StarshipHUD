@@ -136,12 +136,13 @@ docker compose up -d
 ```
 
 Open <http://localhost:7891>. The demo ship, ISV Constellation, is ready to explore: open a
-station as a player, or the admin side as the GM. The first build takes a few minutes; after that
-it starts in seconds.
+station as a player, or the admin side as the GM. Docker downloads the
+latest release the first time; after that it starts in seconds.
 
 ```bash
 docker compose logs -f     # see what it is doing
 docker compose down        # stop it
+docker compose pull && docker compose up -d   # update to the newest release
 ```
 
 Your data lives in `./data` (set `DATA_DIR` to move it) and the port is `DOCKER_PORT`.

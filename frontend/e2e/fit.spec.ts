@@ -93,7 +93,8 @@ test('the crew list shows every demo crew member at once', async ({ page, reques
 });
 
 test('a long table turns pages, and shows every row once', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  // On a wider screen the rows wrap less, and with Linux's text widths all ten fit on one page
+  await page.setViewportSize({ width: 1366, height: 768 });
   await asRole(page, 'player');
   await page.goto(`/${await demoShip(request)}/panel/cargo`);
   const table = page.locator('.data-table-widget');

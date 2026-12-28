@@ -1,5 +1,7 @@
 services:
   starship-hud:
+    # Downloaded when it is published; `--build` runs this folder's code instead
+    image: ghcr.io/brentonmallen1/starshiphud:${TAG:-latest}
     build:
       context: .
       dockerfile: Dockerfile

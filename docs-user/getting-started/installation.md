@@ -16,8 +16,8 @@ The recommended way to run Starship HUD is using Docker Compose.
 1. **Clone the repository:**
 
     ```bash
-    git clone <repository-url>
-    cd starship-hud
+    git clone https://github.com/brentonmallen1/StarshipHUD.git
+    cd StarshipHUD
     ```
 
     Or download and extract the ZIP file.
@@ -28,7 +28,7 @@ The recommended way to run Starship HUD is using Docker Compose.
     docker compose up -d
     ```
 
-    The first time you run this, Docker will build the containers. This takes a few minutes. Subsequent starts are nearly instant.
+    The first time you run this, Docker downloads the latest release. Later starts are nearly instant.
 
 3. **Access the HUD** at `http://localhost:7891`
 
@@ -36,7 +36,21 @@ That's it! The application comes pre-loaded with a demo ship.
 
 ## Unraid Deployment
 
-### Using Docker Compose (Recommended)
+### Using the template (Recommended)
+
+1. In the Unraid terminal, download the template:
+
+    ```bash
+    wget -P /boot/config/plugins/dockerMan/templates-user \
+      https://raw.githubusercontent.com/brentonmallen1/StarshipHUD/main/unraid/starship-hud.xml
+    ```
+
+2. In the **Docker** tab, choose **Add Container** and pick **starship-hud** from the templates
+3. Check the port and the data folder, then choose **Apply**
+
+The Docker tab offers an update when a new version is released.
+
+### Using Docker Compose
 
 1. SSH into your Unraid server or use the terminal
 
@@ -44,7 +58,7 @@ That's it! The application comes pre-loaded with a demo ship.
 
     ```bash
     cd /mnt/user/appdata
-    git clone <repository-url> starship-hud
+    git clone https://github.com/brentonmallen1/StarshipHUD.git starship-hud
     cd starship-hud
     ```
 
@@ -102,13 +116,15 @@ docker compose logs -f
 ```bash
 cd /path/to/starship-hud
 git pull
-docker compose build
+docker compose pull
 docker compose up -d
 ```
 
+To stay on one version, set it in `.env`, for example `TAG=v2026.12.0`.
+
 When a new version changes the database, the app first copies it to `backups/` in the data
 directory (for example `starship-2026-12-26-before-upgrade-from-v49.db`). To go back, stop the
-app, replace `starship.db` with that copy, and start the version you had before. If an upgrade
+app, replace `starship.db` with that copy, and start the version you had before (`TAG`). If an upgrade
 step fails, the app undoes it and does not start; the log says which step failed.
 
 ## Backup
