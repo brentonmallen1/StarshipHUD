@@ -4,6 +4,7 @@ import { useMyShips } from '../hooks/useShipData';
 import { useIsGM } from '../contexts/RoleContext';
 import { ShipCreateModal } from '../components/admin/ShipCreateModal';
 import { ShipImportModal } from '../components/admin/ShipImportModal';
+import { clearBooted } from '../utils/bootSequence';
 import { D20Loader } from '../components/ui/D20Loader';
 import type { Ship, MyShipAccess } from '../types';
 import '../components/RequireShip.css';
@@ -15,6 +16,8 @@ export function ShipSelector() {
   const isGM = useIsGM();
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+
+  useEffect(clearBooted, []);
 
   // Auto-redirect players with exactly one ship. GMs stay so they can still
   // reach Create/Import Ship.

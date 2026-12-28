@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './console';
 
 const WIDGETS = ['pulse', 'radar_ping', 'waveform'];
 

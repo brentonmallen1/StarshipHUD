@@ -164,6 +164,7 @@ frontend/src/
 - **Ship themes:** the GM picks a preset per ship (`ships.theme_preset`); `styles/themes.css` re-points the tokens under `html[data-theme]`. Structural theme rules target only the `hud-*` role classes, never a widget's own class names. Use tokens for every colour, font and radius (never hex literals) so widgets follow the theme; status colours are never themed
 - **Ship condition:** `PlayerLayout` carries `.posture-{condition}`; `ConditionBand.css` re-points neutral and accent tokens for the whole console and adds the band and edge light. Status colours never change with condition. Labels live in `utils/posture.ts`
 - **No colour literals outside token files:** colours are defined only in `styles/index.css` / `styles/themes.css`. Elsewhere use `var(--token)` and `color-mix(in srgb, var(--token) N%, transparent)` for transparency (`--color-shadow` / `--color-highlight` for neutral scrims and sheens, `--color-accent-*` for decorative colour). Canvas and SVG attributes use `tokenColor(token, alpha)` from `utils/color.ts`. `npm run lint` fails on hex/rgb/named colours in CSS. It also fails when two stylesheets give one `@keyframes` name different steps, because names are global. Only GM-picked colours stored as data (cargo, waypoints, markers) stay hex
+- **Boot-up:** `BootSequence.tsx` covers the console when a player enters a ship; `utils/bootSequence.ts` holds when it plays, what it prints and the curve of the screen. It is only for entering: never replay it on a console switch, refresh or reconnect, and never for a GM or under reduced motion
 - **Dialogs:** `ref={useModalA11y(onClose)}` on the dialog element gives Escape, a focus trap and focus return; `ui/ModalFrame.tsx` wraps that for a dialog written inside a page
 - **Fonts** are served by the app (`styles/fonts.css`), never from another site: a ship may run without internet
 - **Panel CRUD** uses `panelsApi` directly (no mutation hooks in `useMutations.ts` for panels)
@@ -177,7 +178,7 @@ frontend/src/
 - Backend: routing separated from service logic; DB models separated from API DTOs
 - Schema changes via migrations in `database.py`; seed data kept versioned
 - Start with simplest MVP; defer complexity behind clean contracts
-- **Testing:** pytest + pytest-asyncio + httpx test client; 80% coverage threshold; one test file per API module in `backend/tests/`. Frontend logic in `utils/`: Vitest, `x.test.ts` next to `x.ts`
+- **Testing:** pytest + pytest-asyncio + httpx test client; 80% coverage threshold; one test file per API module in `backend/tests/`. Frontend logic in `utils/`: Vitest, `x.test.ts` next to `x.ts`. Playwright specs import `test` from `e2e/console.ts`, which skips the boot-up
 
 ---
 

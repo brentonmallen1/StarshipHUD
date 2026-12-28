@@ -15,6 +15,14 @@ When you open Starship HUD, you're looking at a bridge station panel. Each panel
 
 Your GM will tell you which panel to use based on your character's role.
 
+## The Boot-up
+
+When you enter a ship, its computer starts up on your screen for about seven seconds, then your console opens. It shows the ship's real systems, so anything damaged or offline shows here first.
+
+- **Skip it** with a tap or any key
+- It plays when you pick the ship from the ship list or open a console in a new tab, not when you change console or refresh
+- It never plays if your device is set to reduce motion
+
 ## Understanding Status Indicators
 
 Ship systems use a consistent visual language to communicate their condition. You'll see this across all panels and widgets.

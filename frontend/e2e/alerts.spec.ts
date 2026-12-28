@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from './console';
 
 async function blankShip(request: APIRequestContext): Promise<string> {
   const res = await request.post('/api/ships', { data: { name: 'Alert Test', seed_type: 'blank' } });

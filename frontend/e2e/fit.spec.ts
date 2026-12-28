@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from './console';
 
 async function demoShip(request: APIRequestContext): Promise<string> {
   const ships = await (await request.get('/api/ships')).json();

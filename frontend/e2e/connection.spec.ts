@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from './console';
 
 async function demoShip(request: APIRequestContext) {
   return (await (await request.get('/api/ships')).json())[0] as { id: string; name: string };

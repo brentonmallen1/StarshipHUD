@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from './console';
 
 interface Widget { widget_type: string; height: number; config: Record<string, unknown>; bindings: Record<string, string> }
 
