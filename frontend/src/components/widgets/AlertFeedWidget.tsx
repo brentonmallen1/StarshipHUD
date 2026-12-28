@@ -5,6 +5,7 @@ import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useAcknowledgeAlert, useClearAlert, useAcknowledgeAllAlerts, useClearAllAlerts } from '../../hooks/useMutations';
 import { WidgetState } from './WidgetState';
 import { PagedList } from './PagedList';
+import { formatTimeAgo } from '../../utils/time';
 import './AlertFeedWidget.css';
 
 // Event types that should appear in the alert feed
@@ -93,21 +94,6 @@ export function AlertFeedWidget() {
   const handleClearAll = () => {
     if (acknowledgedAlerts.length === 0) return;
     clearAllAlerts.mutate(acknowledgedAlerts.map(a => a.id));
-  };
-
-  const getTimeAgo = (timestamp: string): string => {
-    const now = Date.now();
-    const then = new Date(timestamp).getTime();
-    const diffMs = now - then;
-
-    const minutes = Math.floor(diffMs / 60000);
-    const hours = Math.floor(minutes / 60);
-    const days = Math.floor(hours / 24);
-
-    if (days > 0) return `${days}d ago`;
-    if (hours > 0) return `${hours}h ago`;
-    if (minutes > 0) return `${minutes}m ago`;
-    return 'Just now';
   };
 
   const getSeverityIcon = (severity: string): string => {
@@ -241,7 +227,7 @@ export function AlertFeedWidget() {
                   <span className="severity-icon">[{getSeverityIcon(alert.severity)}]</span>
                   <span className="severity-label">{alert.severity.toUpperCase()}</span>
                 </div>
-                <span className="alert-time">{getTimeAgo(alert.created_at)}</span>
+                <span className="alert-time">{formatTimeAgo(alert.created_at)}</span>
               </div>
 
               <div className="alert-category">{getCategory(alert)}</div>

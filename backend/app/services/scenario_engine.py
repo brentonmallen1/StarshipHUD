@@ -11,6 +11,8 @@ would do.
 - Execution is all-or-nothing: actions run inside a savepoint and any failure rolls
   everything back and raises ``ScenarioExecutionError``. A dry run instead collects
   every problem in ``errors`` and writes nothing.
+- Each handler calls ``_remember`` before it writes, so the run can be undone
+  (see ``scenario_undo``).
 """
 
 import json
@@ -47,6 +49,7 @@ from app.models.scenario import (
 from app.services.errors import NotFoundError, ServiceError
 from app.services.events import emit_event
 from app.services.posture import apply_posture, posture_event_message, posture_event_severity
+from app.services.scenario_undo import UndoRecorder
 from app.services.system_states import EventSpec, apply_system_state_update, load_ship_systems
 from app.utils import safe_json_loads
 
@@ -143,6 +146,11 @@ class _Runner:
         self.dry_run = run.dry_run
         self.systems = systems  # this ship's systems, updated as actions apply
         self.now = datetime.now(UTC).isoformat()
+        self.undo = UndoRecorder(db, self.ship_id)
+
+    async def _remember(self, kind: str, target: str, name: str) -> None:
+        if not self.dry_run:
+            await self.undo.remember(kind, target, name)
 
     async def _one(self, sql: str, *params: Any) -> aiosqlite.Row | None:
         cursor = await self.db.execute(sql, params)
@@ -165,6 +173,7 @@ class _Runner:
         if target not in self.systems:
             raise ActionError(f"System not found: {target}")
         before = dict(self.systems[target])
+        await self._remember("system", target, before["name"])
         try:
             change = await apply_system_state_update(
                 self.db, target, update, ship_id=self.ship_id, dry_run=self.dry_run, systems=self.systems
@@ -212,6 +221,7 @@ class _Runner:
             )
         )
         if not self.dry_run:
+            await self._remember("posture", self.ship_id, "Ship condition")
             # No reason: players see this event, and the scenario's name is GM information
             event_id = await apply_posture(self.db, self.ship_id, action.value, set_by="scenario")
             self.run.events_emitted.append(event_id)
@@ -246,6 +256,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        await self._remember("hail", self.ship_id, "Incoming Hail")
         await self._write(
             "UPDATE posture_state SET hail_active = ?, updated_at = ? WHERE ship_id = ?",
             1 if after else 0,
@@ -272,6 +283,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        await self._remember("transmission", action.target, row["message"] or action.target)
         await self._write("UPDATE events SET transmitted = ? WHERE id = ?", 1 if after else 0, action.target)
 
     async def _toggle_holomap_marker(self, action: ToggleHolomapMarkerAction) -> None:
@@ -297,6 +309,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        await self._remember("holomap_marker", action.target, row["label"] or action.target)
         await self._write(
             "UPDATE holomap_markers SET visible = ?, updated_at = ? WHERE id = ?",
             1 if after else 0,
@@ -321,6 +334,7 @@ class _Runner:
                 after_visible=after,
             )
         )
+        await self._remember("sensor_contact", action.target, row["label"] or action.target)
         await self._write(
             "UPDATE sensor_contacts SET visible = ?, last_updated_at = ? WHERE id = ?",
             1 if after else 0,
@@ -411,6 +425,12 @@ async def run_scenario(db: aiosqlite.Connection, scenario_id: str, *, dry_run: b
         message = f"Scenario executed: {scenario['name']}"
         run.events_preview.append(EventPreview(type="scenario_executed", severity="info", message=message))
         if not dry_run:
+            # Before the entry below, which stays after an undo: it is the GM's record of the run
+            await runner.undo.save(
+                scenario["name"],
+                run.events_emitted,
+                [c["name"] for c in run.audio_commands if c["command"] == "play"],
+            )
             run.events_emitted.append(
                 await emit_event(
                     db,

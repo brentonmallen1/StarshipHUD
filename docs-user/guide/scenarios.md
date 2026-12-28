@@ -87,15 +87,18 @@ Test scenarios before running them live:
 !!! tip "Always Rehearse First"
     Run new scenarios in rehearsal mode during prep to catch timing issues or unintended effects.
 
-### Stopping a Scenario
+### Undoing a Scenario
 
-If a scenario is running and you need to stop it:
+After a scenario runs, the header of every admin page shows **Undo** and the scenario's name.
 
-1. Go to the active scenarios view
-2. Click **Stop** on the running scenario
-3. Remaining actions are cancelled
+1. Click it to see what goes back, what leaves the ship's log, and what can't be undone
+2. Click **Undo scenario**
 
-Actions already executed are not rolled back.
+- Only what the scenario changed goes back. Everything else that happened since stays as it is
+- **Changed since** marks an item that someone changed after the scenario. The undo still puts it back to its value from before the scenario
+- **Earlier runs** lists the last 10 runs, and each can be undone on its own
+- Runs started by a timer can be undone too
+- Sounds that already played can't be undone
 
 ## Incidents and Tasks
 

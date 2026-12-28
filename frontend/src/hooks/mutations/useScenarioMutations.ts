@@ -48,6 +48,7 @@ export function useExecuteScenario() {
       queryClient.invalidateQueries({ queryKey: ['system-states'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
       queryClient.invalidateQueries({ queryKey: ['posture'] });
+      queryClient.invalidateQueries({ queryKey: ['undoable-runs'] });
       if (result.success) {
         addToast({
           type: 'success',
@@ -68,6 +69,16 @@ export function useExecuteScenario() {
         duration: 6000,
       });
     },
+  });
+}
+
+export function useUndoScenarioRun() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (runId: string) => scenariosApi.undoRun(runId),
+    // Everything, because a scenario can change any part of the ship. After a failure too:
+    // the usual one is that another screen already undid this run, so the list is old
+    onSettled: () => queryClient.invalidateQueries(),
   });
 }
 

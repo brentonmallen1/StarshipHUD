@@ -1,0 +1,64 @@
+.undo-scenario__facts {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.undo-scenario__facts dt {
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.undo-scenario__facts dd {
+  margin: 2px 0 0;
+}
+
+.undo-scenario__table td {
+  vertical-align: middle;
+}
+
+.undo-scenario__state {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+}
+
+.undo-scenario__state--condition {
+  display: inline-block;
+  padding: 2px 10px;
+  font-weight: 600;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+}
+
+.undo-scenario__kind,
+.undo-scenario__since {
+  display: block;
+  font-size: var(--font-size-xs);
+}
+
+.undo-scenario__kind {
+  color: var(--color-text-secondary);
+}
+
+.undo-scenario__since,
+.undo-scenario__warn {
+  color: var(--color-degraded);
+}
+
+.undo-scenario__sound {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+}
+
+.undo-scenario__table .undo-scenario__action {
+  text-align: right;
+}
+
+.undo-scenario__earlier {
+  margin-right: auto;
+}

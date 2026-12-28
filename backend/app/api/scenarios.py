@@ -1,7 +1,8 @@
 """
 Scenario API endpoints.
 
-Execution and rehearsal are implemented by app/services/scenario_engine.py.
+Execution and rehearsal are implemented by app/services/scenario_engine.py, undo by
+app/services/scenario_undo.py.
 """
 
 import json
@@ -17,9 +18,10 @@ from app.models.scenario import (
     ScenarioCreate,
     ScenarioExecuteResult,
     ScenarioRehearsalResult,
+    ScenarioRunRecord,
     ScenarioUpdate,
 )
-from app.services import scenario_engine
+from app.services import scenario_engine, scenario_undo
 from app.services.scenario_engine import dump_actions, parse_scenario
 
 router = APIRouter()
@@ -43,6 +45,20 @@ async def list_scenarios(
     cursor = await db.execute(query, params)
     rows = await cursor.fetchall()
     return [parse_scenario(row) for row in rows]
+
+
+@router.get("/runs", response_model=list[ScenarioRunRecord])
+async def list_scenario_runs(ship_id: str = Query(...), db: aiosqlite.Connection = Depends(get_db)):
+    """The last scenario runs that can be undone, newest first, with what an undo would change."""
+    return await scenario_undo.list_runs(db, ship_id)
+
+
+@router.post("/runs/{run_id}/undo")
+async def undo_scenario_run(run_id: str, db: aiosqlite.Connection = Depends(get_db)):
+    """Put back what a scenario run changed and remove its log entries. 404 once it is undone."""
+    await scenario_undo.undo_run(db, run_id)
+    await db.commit()
+    return {"undone": True}
 
 
 @router.get("/{scenario_id}", response_model=Scenario)
