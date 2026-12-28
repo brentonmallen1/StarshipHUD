@@ -155,6 +155,8 @@ Example: A "Seal hull breach" task might:
 - Players hear nothing from their own devices, and they never see a scenario's name
 - To tell players something, add an **emit_event** action with a message
 - If the browser blocks a sound, click anywhere on the page once, then play it again
+- The red alert klaxon sounds by itself on GM screens when the ship goes to condition red or general quarters, over any music
+- If your scenario already plays its own alarm, or you have several GM screens open, switch the klaxon off for a device under **Config → Settings**
 
 ## Timers and Scenarios
 

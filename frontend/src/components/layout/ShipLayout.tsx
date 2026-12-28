@@ -7,6 +7,7 @@ import { useLiveUpdates } from '../../hooks/useLiveUpdates';
 import { AudioPlayerProvider } from '../../contexts/AudioPlayerContext';
 import { SignalLostContext } from '../../contexts/SignalLostContext';
 import { ScenarioAudio } from '../ScenarioAudio';
+import { Klaxon } from '../Klaxon';
 import './Layout.css';
 import { D20Loader } from '../ui/D20Loader';
 
@@ -70,6 +71,7 @@ export function ShipLayout() {
       <SignalLostContext.Provider value={!!error}>
         <AudioPlayerProvider>
           <ScenarioAudio />
+          <Klaxon />
           <Outlet />
         </AudioPlayerProvider>
       </SignalLostContext.Provider>

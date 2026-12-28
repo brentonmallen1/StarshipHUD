@@ -206,3 +206,21 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+
+/* Klaxon Section */
+.settings-klaxon,
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-klaxon {
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.settings-check {
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
