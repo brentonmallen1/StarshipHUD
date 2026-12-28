@@ -1,5 +1,6 @@
 """Tests for the Scenarios API."""
 
+import asyncio
 import json
 
 
@@ -889,3 +890,22 @@ class TestScenarioEngine:
         body = resp.json()
         assert body["scenario_executed"] is False
         assert "System not found: missing" in body["scenario_error"]
+
+
+async def test_scenarios_wait_for_other_saves(concurrent_client):
+    """Given other people saving at the same moment, a scenario waits its turn instead of failing."""
+    client = concurrent_client
+    ship_id = (await client.post("/api/ships", json={"name": "Busy", "seed_type": "blank"})).json()["id"]
+    for name in ("a", "b", "c", "d", "e"):
+        await create_system(client, ship_id, name, name)
+    scenarios = [
+        await create_scenario(client, ship_id, target, [{"type": "set_value", "target": target, "value": 40}])
+        for target in ("a", "b")
+    ]
+
+    for _ in range(8):
+        responses = await asyncio.gather(
+            *(client.post(f"/api/scenarios/{s['id']}/execute") for s in scenarios),
+            *(client.patch(f"/api/system-states/{name}", json={"value": 70}) for name in ("c", "d", "e")),
+        )
+        assert [r.status_code for r in responses] == [200] * 5, responses[0].text
