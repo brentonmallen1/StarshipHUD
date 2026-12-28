@@ -3,6 +3,12 @@
 import asyncio
 import json
 
+import aiosqlite
+import pytest
+
+from app import database
+from app.services.scenario_engine import ScenarioExecutionError, execute_scenario
+
 
 async def create_system(client, ship_id, system_id, name, **kwargs):
     """Helper to create a system state for scenario tests."""
@@ -909,3 +915,19 @@ async def test_scenarios_wait_for_other_saves(concurrent_client):
             *(client.patch(f"/api/system-states/{name}", json={"value": 70}) for name in ("c", "d", "e")),
         )
         assert [r.status_code for r in responses] == [200] * 5, responses[0].text
+
+
+async def test_a_scenario_that_cannot_get_the_lock_says_why(concurrent_client):
+    """Given a save that never finishes, the run fails with a reason and leaves no transaction open."""
+    client = concurrent_client
+    ship_id = (await client.post("/api/ships", json={"name": "Stuck", "seed_type": "blank"})).json()["id"]
+    await create_system(client, ship_id, "a", "a")
+    scenario = await create_scenario(client, ship_id, "Hit", [{"type": "set_value", "target": "a", "value": 40}])
+
+    async with aiosqlite.connect(database.DB_PATH) as other, aiosqlite.connect(database.DB_PATH) as conn:
+        conn.row_factory = aiosqlite.Row
+        await conn.execute("PRAGMA busy_timeout = 0")
+        await other.execute("BEGIN IMMEDIATE")
+        with pytest.raises(ScenarioExecutionError, match="database is locked"):
+            await execute_scenario(conn, scenario["id"])
+        assert not conn.in_transaction

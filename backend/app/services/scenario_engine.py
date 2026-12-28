@@ -407,11 +407,12 @@ async def run_scenario(db: aiosqlite.Connection, scenario_id: str, *, dry_run: b
 
     if not dry_run:
         await db.execute("SAVEPOINT scenario_run")
-        # A write that changes nothing, to wait for the write lock here. SQLite refuses a
-        # transaction that reads first and writes after someone else has saved, without waiting
-        await db.execute("UPDATE scenarios SET id = id WHERE id = ?", (scenario_id,))
-    runner = _Runner(db, run, await load_ship_systems(db, scenario["ship_id"]))
     try:
+        if not dry_run:
+            # A write that changes nothing, to wait for the write lock here. SQLite refuses a
+            # transaction that reads first and writes after someone else has saved, without waiting
+            await db.execute("UPDATE scenarios SET id = id WHERE id = ?", (scenario_id,))
+        runner = _Runner(db, run, await load_ship_systems(db, scenario["ship_id"]))
         for index, raw in enumerate(scenario["actions"], start=1):
             try:
                 try:
