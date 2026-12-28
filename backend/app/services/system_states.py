@@ -525,7 +525,7 @@ async def apply_system_state_update(
                 type="status_change",
                 severity="critical" if to_status in ["critical", "destroyed"] else "warning",
                 message=f"{current['name']} status: {to_status}",
-                data={"system_id": system_id, "changes": changes},
+                data={"system_id": system_id, "system_name": current["name"], "changes": changes},
             )
         )
         result.events.extend(compute_cascade_events(current, systems))
