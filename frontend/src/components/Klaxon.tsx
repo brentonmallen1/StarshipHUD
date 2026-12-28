@@ -14,10 +14,11 @@ import type { Posture } from '../types';
 export function Klaxon() {
   const { shipId } = useShipContext();
   const isGM = useIsGM();
-  const { data } = usePosture();
+  const { data, isFetchedAfterMount } = usePosture();
   const { addToast } = useToast();
   const last = useRef<{ shipId: string | null; posture: Posture } | null>(null);
-  const posture = data?.posture;
+  // Coming back to a ship first shows its remembered condition; a change since then is old news too
+  const posture = isFetchedAfterMount ? data?.posture : undefined;
 
   useEffect(() => {
     if (!posture) return;

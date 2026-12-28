@@ -1136,7 +1136,7 @@ async def _m46_timers_auto_trigger(db: aiosqlite.Connection):
         await db.execute("ALTER TABLE timers ADD COLUMN fired_at TEXT")
 
 
-async def _m47_free_stuck_assets(db: aiosqlite.Connection):
+async def _m47_free_stuck_assets(db: aiosqlite.Connection, ship_id: str | None = None):
     """
     Make assets usable again that firing, or running out of ammo, left "not ready".
 
@@ -1146,29 +1146,46 @@ async def _m47_free_stuck_assets(db: aiosqlite.Connection):
     await db.execute(
         """
         UPDATE assets SET is_ready = 1
-        WHERE is_ready = 0 AND (
+        WHERE is_ready = 0 AND ship_id = COALESCE(?, ship_id) AND (
             cooldown_until IS NOT NULL
             OR (ammo_max > 0 AND ammo_current <= 0)
             OR id IN (SELECT json_extract(data, '$.asset_id') FROM events WHERE type = 'weapon_fired')
         )
-        """
+        """,
+        (ship_id,),
     )
 
 
-async def _m48_replace_environment_summary(db: aiosqlite.Connection):
+async def _m48_replace_environment_summary(db: aiosqlite.Connection, ship_id: str | None = None):
     """The demo ship used a widget type that never existed; show the dependency graph instead."""
     await db.execute(
         "UPDATE widget_instances SET widget_type = 'system_dependencies' WHERE widget_type = 'environment_summary'"
+        " AND panel_id IN (SELECT id FROM panels WHERE ship_id = COALESCE(?, ship_id))",
+        (ship_id,),
     )
 
 
-async def _m49_hide_scenario_names(db: aiosqlite.Connection):
+async def _m49_hide_scenario_names(db: aiosqlite.Connection, ship_id: str | None = None):
     """Scenario titles are GM information; take past ones out of the player log too."""
-    await db.execute("UPDATE events SET transmitted = 0 WHERE type = 'scenario_executed'")
+    await db.execute(
+        "UPDATE events SET transmitted = 0 WHERE type = 'scenario_executed' AND ship_id = COALESCE(?, ship_id)",
+        (ship_id,),
+    )
     await db.execute(
         "UPDATE events SET data = json_set(data, '$.reason', NULL)"
         " WHERE type = 'posture_change' AND json_extract(data, '$.reason') LIKE 'Scenario: %'"
+        " AND ship_id = COALESCE(?, ship_id)",
+        (ship_id,),
     )
+
+
+async def repair_imported_ship(db: aiosqlite.Connection, ship_id: str, schema_version: object):
+    """Give a ship exported by an older app the data repairs its database would have had on upgrade."""
+    exported_at = schema_version if isinstance(schema_version, int) else 0
+    repairs = ((47, _m47_free_stuck_assets), (48, _m48_replace_environment_summary), (49, _m49_hide_scenario_names))
+    for version, repair in repairs:
+        if exported_at < version:
+            await repair(db, ship_id)
 
 
 async def _m50_unlink_on_delete(db: aiosqlite.Connection):

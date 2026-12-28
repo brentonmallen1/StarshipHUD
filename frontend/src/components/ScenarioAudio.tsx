@@ -14,13 +14,13 @@ import type { AudioCommand } from '../types';
 export function ScenarioAudio() {
   const { shipId } = useShipContext();
   const isGM = useIsGM();
-  const { data: runs } = useScenarioRuns(isGM);
+  const { data: runs, isFetchedAfterMount } = useScenarioRuns(isGM);
   const { play, stop } = useAudioPlayer();
   const seen = useRef<{ shipId: string | null; ids: Set<string> } | null>(null);
 
   useEffect(() => {
-    if (!runs) return;
-    // Runs from before this screen opened stay silent
+    // Runs from before this screen opened stay silent, also those missing from a remembered list
+    if (!runs || !isFetchedAfterMount) return;
     if (seen.current?.shipId !== shipId) {
       seen.current = { shipId, ids: new Set(runs.map((run) => run.id)) };
       return;
@@ -34,7 +34,7 @@ export function ScenarioAudio() {
         else if (command.audio_url) play(command.audio_url, { loop: command.loop, name: command.name });
       }
     }
-  }, [runs, shipId, play, stop]);
+  }, [runs, isFetchedAfterMount, shipId, play, stop]);
 
   return null;
 }

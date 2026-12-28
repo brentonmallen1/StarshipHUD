@@ -19,6 +19,7 @@ from typing import Any
 import aiosqlite
 from nanoid import generate
 
+from app.migrations import get_current_version, repair_imported_ship
 from app.services.errors import NotFoundError, ServiceError
 from app.services.events import emit_event
 from app.services.uploads import (
@@ -316,6 +317,7 @@ async def export_ship_to_zip(db: aiosqlite.Connection, ship_id: str) -> bytes:
         # Write manifest
         manifest = {
             "version": EXPORT_VERSION,
+            "schema_version": await get_current_version(db),
             "export_date": datetime.now(UTC).isoformat(),
             "ship_name": ship_name,
             "ship_id": ship_id,
@@ -725,6 +727,7 @@ async def import_ship_from_zip(
             # Insert and delete (when replacing) in a single transaction so a
             # failed import leaves the existing ship untouched.
             record_counts = await insert_records(db, remapped_data)
+            await repair_imported_ship(db, new_ship_id, manifest.get("schema_version"))
 
             cursor = await db.execute("SELECT * FROM ships WHERE id = ?", (new_ship_id,))
             ship_row = await cursor.fetchone()

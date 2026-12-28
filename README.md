@@ -169,6 +169,7 @@ Ten wrong passwords for one account make it wait five minutes.
 | `AUTH_ENABLED` | `false` | Require login |
 | `SECRET_KEY` | generated | Signs sessions; at least 32 characters if you set it |
 | `SESSION_COOKIE_SECURE` | `false` | Set to `true` behind HTTPS |
+| `TRUSTED_PROXY` | none | Address or network of a reverse proxy in front, so the login limit can tell visitors apart |
 | `ADMIN_USERNAME` | `admin` | The first admin's username |
 | `ADMIN_PASSWORD` | random | The first admin's password (printed if not set) |
 | `SESSION_LIFETIME_DAYS` | `30` | How long a login lasts |

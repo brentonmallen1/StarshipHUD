@@ -43,6 +43,8 @@ export function usePosture(shipIdOverride?: string) {
   return useQuery({
     queryKey: ['posture', shipId],
     queryFn: () => shipsApi.getPosture(shipId!),
+    // The sounds compare against what the ship was doing when the screen opened, so an old copy won't do
+    refetchOnMount: 'always',
     refetchInterval: livePoll(3000),
     enabled: !!shipId,
   });
@@ -154,6 +156,8 @@ export function useScenarioRuns(enabled: boolean) {
   return useQuery({
     queryKey: ['events', shipId, 'scenario-runs'],
     queryFn: () => eventsApi.list(shipId!, { types: 'scenario_executed', limit: 10 }),
+    // The sounds compare against what the ship was doing when the screen opened, so an old copy won't do
+    refetchOnMount: 'always',
     refetchInterval: livePoll(3000),
     enabled: enabled && !!shipId,
   });

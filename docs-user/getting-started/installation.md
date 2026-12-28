@@ -90,6 +90,7 @@ Create a `.env` file (copy from `.env.example`) to customize:
 | `AUTH_ENABLED` | Require login to access the app | `false` |
 | `SECRET_KEY` | Signs sessions; at least 32 characters if you set it | generated |
 | `SESSION_COOKIE_SECURE` | Set to `true` when the HUD is served over HTTPS | `false` |
+| `TRUSTED_PROXY` | Address or network of a [reverse proxy](#reverse-proxy-optional) in front of the HUD | none |
 | `ADMIN_USERNAME` | Initial admin username | `admin` |
 | `ADMIN_PASSWORD` | Initial admin password (random if not set) | printed to console |
 
@@ -124,7 +125,8 @@ To stay on one version, set it in `.env`, for example `TAG=v2026.12.0`.
 
 When a new version changes the database, the app first copies it to `backups/` in the data
 directory (for example `starship-2026-12-26-before-upgrade-from-v49.db`). To go back, stop the
-app, replace `starship.db` with that copy, and start the version you had before (`TAG`). If an upgrade
+app, delete `starship.db-wal` and `starship.db-shm` if they are there, replace `starship.db` with that
+copy, and start the version you had before (`TAG`). If an upgrade
 step fails, the app undoes it and does not start; the log says which step failed.
 
 ## Backup
@@ -151,6 +153,10 @@ If using Nginx Proxy Manager or similar:
     - Forward Hostname: `localhost` (or server IP)
     - Forward Port: `7891`
 3. If you use HTTPS, set `SESSION_COOKIE_SECURE=true`
+4. If you use logins, set `TRUSTED_PROXY` to the address or network the proxy connects from, for
+   example `172.17.0.0/16`. Without it all visitors count as one, so a stranger's wrong passwords can
+   lock everyone out for five minutes. To see the address, open the HUD through the proxy, then run
+   `docker exec starship-hud tail -1 /var/log/nginx/access.log`: it is the first value.
 
 The proxy must pass the original host name on, in `Host` or `X-Forwarded-Host`. Otherwise the app
 refuses changes with "Changes from … are not allowed", because it cannot tell its own pages from

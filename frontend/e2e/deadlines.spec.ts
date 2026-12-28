@@ -112,3 +112,40 @@ test('a timer that waits for the GM can be triggered at zero', async ({ page, re
 
   await request.delete(`/api/scenarios/${scenario.id}`);
 });
+
+test('a stopwatch changed to a countdown gets the duration the form shows', async ({ page, request }) => {
+  const shipId = await demoShip(request);
+  const timer = await (
+    await request.post('/api/timers', { data: { ship_id: shipId, label: 'Air left', direction: 'countup' } })
+  ).json();
+  await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'gm'));
+  await page.goto(`/${shipId}/admin/timers`);
+  await page.locator('tr', { hasText: 'Air left' }).getByRole('button', { name: 'Edit' }).click();
+  const form = page.locator('.modal-content');
+  await form.getByText('Countdown', { exact: true }).click();
+  const saved = page.waitForResponse((r) => r.request().method() === 'PATCH');
+  await form.getByRole('button', { name: /save/i }).click();
+  await saved;
+
+  const after = await (await request.get(`/api/timers/${timer.id}`)).json();
+  expect([after.direction, after.duration_seconds]).toEqual(['countdown', 300]);
+  await request.delete(`/api/timers/${timer.id}`);
+});
+
+test('a cooldown that is cleared while it runs still ends', async ({ page, request }) => {
+  const shipId = await demoShip(request);
+  const assets = await (await request.get(`/api/assets?ship_id=${shipId}`)).json();
+  const weapon = assets.find((a: { id: string }) => a.id.endsWith('asset_torpedoes_fore'));
+  await request.patch(`/api/assets/${weapon.id}`, {
+    data: { cooldown: 3, is_armed: true, is_ready: true, status: 'operational', depends_on: [], ammo_current: 5 },
+  });
+  await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'player'));
+  await openPanelWith(page, request, shipId, 'asset_display');
+  const fire = page
+    .locator('.weapon-compact', { hasText: weapon.name })
+    .getByRole('button', { name: 'FIRE', exact: true });
+  await fire.click();
+  await expect(fire).toHaveCount(0);
+  await request.patch(`/api/assets/${weapon.id}`, { data: { cooldown: null } });
+  await expect(fire).toBeEnabled({ timeout: 6000 });
+});

@@ -78,7 +78,8 @@ export function TimerEditModal({ timer, shipId, onClose, onTimerCreated }: Timer
   });
   const [scenarioId, setScenarioId] = useState(timer?.scenario_id ?? '');
   const [autoTrigger, setAutoTrigger] = useState(timer?.auto_trigger ?? true);
-  const [initialDuration] = useState(minutes * 60 + seconds);
+  // A stopwatch has no duration of its own: the form shows a default that must still be saved
+  const [initialDuration] = useState(timer?.direction === 'countdown' ? minutes * 60 + seconds : null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

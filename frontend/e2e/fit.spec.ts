@@ -142,3 +142,24 @@ test('every posture can be reached from the smallest posture widget', async ({ p
   await dialog.getByRole('button', { name: /^green/i }).click();
   await expect(page.locator('.posture-level')).toHaveText('GREEN');
 });
+
+test('a touched log entry does not hold back the entries that follow it', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await asRole(page, 'player');
+  const shipId = await demoShip(request);
+  const report = (message: string) =>
+    request.post('/api/events', { data: { ship_id: shipId, type: 'note', message, transmitted: true } });
+  const panel = await (await request.post('/api/panels', {
+    data: { ship_id: shipId, name: 'Log', slug: 'log-only', station_group: 'operations', role_visibility: ['player'] },
+  })).json();
+  await request.post(`/api/panels/${panel.id}/widgets`, {
+    data: { panel_id: panel.id, widget_type: 'ship_log', x: 0, y: 0, width: 12, height: 8, config: {}, bindings: {} },
+  });
+  await report('Held entry');
+  await page.goto(`/${shipId}/panel/log-only`);
+  await page.getByText('Held entry').click();
+  for (let i = 1; i <= 12; i += 1) await report(`Later entry ${i}`);
+  await expect(page.getByText('Later entry 12')).toBeVisible();
+  await expect(page.locator('.paged-list__position')).toHaveText(/^1 \//);
+  await request.delete(`/api/panels/${panel.id}`);
+});

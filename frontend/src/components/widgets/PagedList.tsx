@@ -27,6 +27,7 @@ export function PagedList({ followEnd = false, className = '', children, ...rest
   const startsRef = useRef<number[]>([0]);
   // The row the player last touched: a row that grows when opened must not jump to another page
   const anchorRef = useRef<HTMLElement | null>(null);
+  const anchorIndexRef = useRef(-1);
   const rowCountRef = useRef(0);
   const [view, setView] = useState({ page: 0, pages: 1 });
 
@@ -48,7 +49,13 @@ export function PagedList({ followEnd = false, className = '', children, ...rest
     const fits = pageStarts(boxes, room).length === 1;
     const starts = fits ? [0] : pageStarts(boxes, room - PAGER_HEIGHT);
 
-    const anchorIndex = anchorRef.current ? rows.indexOf(anchorRef.current) : -1;
+    let anchorIndex = anchorRef.current ? rows.indexOf(anchorRef.current) : -1;
+    // On the first page, rows that arrive above the touched one come into view instead of being pushed out of sight
+    if (wanted === 0 && anchorIndex > anchorIndexRef.current) {
+      anchorRef.current = null;
+      anchorIndex = -1;
+    }
+    anchorIndexRef.current = anchorIndex;
     const added = rows.length > rowCountRef.current;
     rowCountRef.current = rows.length;
     let page = anchorIndex >= 0 ? pageOf(starts, anchorIndex) : wanted;
@@ -92,13 +99,17 @@ export function PagedList({ followEnd = false, className = '', children, ...rest
   const turn = (step: number) => {
     const page = (view.page + step + view.pages) % view.pages;
     // The first page has no anchor, so new rows at the top come into view
-    anchorRef.current = page > 0 && listRef.current ? rowsOf(listRef.current)[startsRef.current[page]] : null;
+    anchorIndexRef.current = page > 0 ? startsRef.current[page] : -1;
+    anchorRef.current = page > 0 && listRef.current ? rowsOf(listRef.current)[anchorIndexRef.current] : null;
     setView((old) => ({ ...old, page }));
   };
 
   const holdRow = (target: EventTarget) => {
     if (!listRef.current) return;
-    anchorRef.current = rowsOf(listRef.current).find((row) => row.contains(target as Node)) ?? anchorRef.current;
+    const index = rowsOf(listRef.current).findIndex((row) => row.contains(target as Node));
+    if (index < 0) return;
+    anchorRef.current = rowsOf(listRef.current)[index];
+    anchorIndexRef.current = index;
   };
 
   return (

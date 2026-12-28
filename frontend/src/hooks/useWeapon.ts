@@ -109,12 +109,13 @@ export function useWeapon(instance: WidgetInstance, canEditData: boolean) {
 
   // Cooldown animation effect - uses absolute end time for robustness against re-renders
   useEffect(() => {
-    if (!cooldownEndTime || !cooldown) {
+    if (!cooldownEndTime) {
       setCooldownProgress(0);
       return;
     }
 
-    const duration = cooldown * 1000;
+    // The GM can clear the weapon's cooldown while one is running; it still ends on time
+    const duration = (cooldown ?? 0) * 1000;
 
     const animate = () => {
       const now = Date.now();
@@ -129,8 +130,7 @@ export function useWeapon(instance: WidgetInstance, canEditData: boolean) {
 
       // Calculate progress based on how much time has elapsed
       const elapsed = duration - remaining;
-      const progress = elapsed / duration;
-      setCooldownProgress(progress);
+      setCooldownProgress(duration > 0 ? Math.max(0, elapsed / duration) : 0);
 
       cooldownTimerRef.current = requestAnimationFrame(animate);
     };

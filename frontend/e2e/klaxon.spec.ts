@@ -77,3 +77,25 @@ test('a klaxon the browser blocks says so', async ({ page, request }) => {
   await setCondition(request, shipId, 'red');
   await expect(page.locator('.toast-error')).toContainText('click anywhere on this page', { timeout: 8000 });
 });
+
+test('coming back to a ship stays silent about an alarm raised while away', async ({ page, request }) => {
+  const shipId = await open(page, request, 'gm');
+  await expect(page.locator('.react-grid-item').first()).toBeVisible();
+  const go = (path: string) =>
+    page.evaluate((to) => {
+      history.pushState({}, '', to);
+      dispatchEvent(new PopStateEvent('popstate'));
+    }, path);
+  await go('/users');
+  await expect(page.locator('.react-grid-item')).toHaveCount(0);
+  await setCondition(request, shipId, 'red');
+  await go(`/${shipId}/panel/command`);
+  await band(page, 'Condition Red');
+  await page.waitForTimeout(300); // the sound would start just after the band
+  expect(await sounds(page)).toEqual([]);
+
+  await setCondition(request, shipId, 'green');
+  await expect(page.locator('.condition-band')).toHaveCount(0);
+  await setCondition(request, shipId, 'red');
+  await expect.poll(() => sounds(page)).toEqual(['klaxon.mp3']);
+});

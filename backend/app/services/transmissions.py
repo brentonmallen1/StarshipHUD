@@ -78,5 +78,10 @@ async def record_decryption(db: aiosqlite.Connection, event_id: str, success: bo
         data["decryption_cooldown_until"] = (
             None if attempts >= max_attempts else (datetime.now(UTC) + timedelta(seconds=cooldown)).isoformat()
         )
-    await db.execute("UPDATE events SET data = ? WHERE id = ?", (json.dumps(data), event_id))
+    cursor = await db.execute(
+        "UPDATE events SET data = ? WHERE id = ? AND data = ?", (json.dumps(data), event_id, row["data"])
+    )
+    if cursor.rowcount == 0:
+        # Another player's attempt landed first; count this one on top of it
+        return await record_decryption(db, event_id, success)
     await db.commit()
