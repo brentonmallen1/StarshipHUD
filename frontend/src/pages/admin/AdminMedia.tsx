@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { widgetAssetsApi } from '../../services/api';
+import { RowActions } from '../../components/ui/RowActions';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useSectorSprites } from '../../hooks/useShipData';
 import {
@@ -424,33 +425,31 @@ export function AdminMedia() {
                               </button>
                             </div>
                           </div>
-                        ) : sprite ? (
-                          <div className="media-card__sprite-controls">
-                            <button className="btn btn-small" onClick={() => startEditSprite(sprite)}>
-                              Edit Sprite
-                            </button>
-                            <button className="btn btn-small btn-warning" onClick={() => handleRemoveSprite(sprite)}>
-                              Remove
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            className="btn btn-small btn-primary"
-                            onClick={() => startAddSprite(asset)}
-                            disabled={!shipId}
-                            title={!shipId ? 'Select a ship first' : 'Register as map sprite'}
-                          >
-                            + Add as Sprite
-                          </button>
-                        )}
+                        ) : null}
                       </>
                     )}
-                    <button
-                      className="btn btn-small btn-danger"
-                      onClick={() => handleDelete(asset.url, asset.filename)}
+                    <RowActions
+                      name={asset.filename}
+                      menu={[
+                        sprite !== undefined && { label: 'Remove Sprite', onSelect: () => handleRemoveSprite(sprite) },
+                        { label: 'Delete', danger: true, onSelect: () => handleDelete(asset.url, asset.filename) },
+                      ]}
                     >
-                      Delete
-                    </button>
+                      {isAudio || isAddingSprite || isEditingSprite ? null : sprite ? (
+                        <button className="btn btn-small" onClick={() => startEditSprite(sprite)}>
+                          Edit Sprite
+                        </button>
+                      ) : (
+                        <button
+                          className="btn btn-small btn-primary"
+                          onClick={() => startAddSprite(asset)}
+                          disabled={!shipId}
+                          title={!shipId ? 'Select a ship first' : 'Register as map sprite'}
+                        >
+                          + Add Sprite
+                        </button>
+                      )}
+                    </RowActions>
                   </div>
                 </div>
               );

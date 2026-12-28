@@ -7,6 +7,7 @@ import { PanelEditModal } from '../../components/PanelEditModal';
 import { panelsApi } from '../../services/api';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Panel, Role, StationGroup } from '../../types';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 export function AdminPanels() {
@@ -100,34 +101,21 @@ export function AdminPanels() {
                 ))}
               </td>
               <td>
-                <button
-                  className="btn btn-small"
-                  onClick={() => setEditingPanel(panel)}
-                  title="Edit panel details"
+                <RowActions
+                  name={panel.name}
+                  menu={[
+                    { label: 'Edit Details', onSelect: () => setEditingPanel(panel) },
+                    { label: 'View', onSelect: () => navigate(`/${shipId}/panel/${panel.slug}`) },
+                    { label: 'Delete', danger: true, onSelect: () => handleDeletePanel(panel) },
+                  ]}
                 >
-                  Edit Details
-                </button>
-                <button
-                  className="btn btn-small"
-                  onClick={() => navigate(`/${shipId}/admin/panel/${panel.slug}`, { state: { returnTo: 'panels' } })}
-                  title="Edit widgets"
-                >
-                  Edit Widgets
-                </button>
-                <button
-                  className="btn btn-small"
-                  onClick={() => navigate(`/${shipId}/panel/${panel.slug}`)}
-                  title="View panel"
-                >
-                  View
-                </button>
-                <button
-                  className="btn btn-small btn-danger"
-                  onClick={() => handleDeletePanel(panel)}
-                  title="Delete panel"
-                >
-                  Delete
-                </button>
+                  <button
+                    className="btn btn-small"
+                    onClick={() => navigate(`/${shipId}/admin/panel/${panel.slug}`, { state: { returnTo: 'panels' } })}
+                  >
+                    Edit Widgets
+                  </button>
+                </RowActions>
               </td>
             </tr>
           ))}

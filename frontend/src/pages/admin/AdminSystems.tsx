@@ -17,6 +17,7 @@ import { getEffectiveStatus, resolveStatusColor } from '../../utils/status';
 import { tokenColor } from '../../utils/color';
 import '../../components/admin/ShipEditModal.css';
 import { ModalFrame } from '../../components/ui/ModalFrame';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 function generateRandomColor(): string {
@@ -83,9 +84,6 @@ export function AdminSystems() {
   const [newSystemCategoryId, setNewSystemCategoryId] = useState('');
   const [newSystemMaxValue, setNewSystemMaxValue] = useState(100);
   const [newSystemUnit, setNewSystemUnit] = useState('%');
-
-  // Delete confirmation state
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
   // Category management state
   const [showCategoriesSection, setShowCategoriesSection] = useState(false);
@@ -234,12 +232,6 @@ export function AdminSystems() {
         },
       }
     );
-  };
-
-  const handleDeleteSystem = (id: string) => {
-    deleteSystem.mutate(id, {
-      onSuccess: () => setDeleteConfirmId(null),
-    });
   };
 
   const toggleExpanded = (id: string) => {
@@ -722,15 +714,19 @@ export function AdminSystems() {
                     <td style={{ padding: '4px 8px', textAlign: 'center' }}>{getSystemCountForCategory(cat.id)}</td>
                     <td style={{ padding: '4px 8px' }}>
                       {editingCategoryId === cat.id ? (
-                        <div style={{ display: 'flex', gap: '4px' }}>
+                        <RowActions name={cat.name}>
                           <button className="btn btn-small btn-primary" onClick={() => saveCategoryChanges(cat.id)}>Save</button>
                           <button className="btn btn-small" onClick={() => setEditingCategoryId(null)}>Cancel</button>
-                        </div>
+                        </RowActions>
                       ) : (
-                        <div style={{ display: 'flex', gap: '4px' }}>
+                        <RowActions
+                          name={cat.name}
+                          menu={[
+                            { label: 'Delete', danger: true, onSelect: () => handleDeleteCategory(cat.id, cat.name) },
+                          ]}
+                        >
                           <button className="btn btn-small" onClick={() => startEditingCategory(cat)}>Edit</button>
-                          <button className="btn btn-small btn-danger" onClick={() => handleDeleteCategory(cat.id, cat.name)}>Delete</button>
-                        </div>
+                        </RowActions>
                       )}
                     </td>
                   </tr>
@@ -873,7 +869,7 @@ export function AdminSystems() {
                   </td>
                   <td>
                     {editingId === system.id ? (
-                      <>
+                      <RowActions name={system.name}>
                         <button
                           className="btn btn-small btn-primary"
                           onClick={() => saveChanges(system.id)}
@@ -886,9 +882,15 @@ export function AdminSystems() {
                         >
                           Cancel
                         </button>
-                      </>
+                      </RowActions>
                     ) : (
-                      <div className="table-actions">
+                      <RowActions
+                        name={system.name}
+                        menu={[
+                          { label: 'Thresholds', onSelect: () => setThresholdEditorSystem(system) },
+                          { label: 'Delete', danger: true, confirm: true, onSelect: () => deleteSystem.mutateAsync(system.id) },
+                        ]}
+                      >
                         <button
                           className="btn btn-small"
                           onClick={() =>
@@ -897,39 +899,7 @@ export function AdminSystems() {
                         >
                           Edit
                         </button>
-                        <button
-                          className="btn btn-small"
-                          onClick={() => setThresholdEditorSystem(system)}
-                          title={system.status_thresholds ? 'Edit thresholds (discrete mode)' : 'Configure thresholds'}
-                          style={{ fontSize: "1.25rem" }}
-                        >
-                          ⚙
-                        </button>
-                        {deleteConfirmId === system.id ? (
-                          <>
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => handleDeleteSystem(system.id)}
-                            >
-                              Confirm
-                            </button>
-                            <button
-                              className="btn btn-small"
-                              onClick={() => setDeleteConfirmId(null)}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            className="btn btn-small btn-danger"
-                            onClick={() => setDeleteConfirmId(system.id)}
-                            title="Delete system"
-                          >
-                            ✕
-                          </button>
-                        )}
-                      </div>
+                      </RowActions>
                     )}
                   </td>
                 </tr>

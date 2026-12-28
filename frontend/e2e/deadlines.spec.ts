@@ -78,8 +78,9 @@ test('a weapon fires again after its cooldown', async ({ page, request }) => {
   await fire.click();
   await expect(fire).toHaveCount(0);
 
-  const after = await (await request.get(`/api/assets/${weapon.id}`)).json();
-  expect(after.ammo_current).toBe(3);
+  // The button already changes while the shot is on its way to the server
+  const ammo = async () => (await (await request.get(`/api/assets/${weapon.id}`)).json()).ammo_current;
+  await expect.poll(ammo).toBe(3);
 });
 
 test('a timer that waits for the GM can be triggered at zero', async ({ page, request }) => {
@@ -120,7 +121,8 @@ test('a stopwatch changed to a countdown gets the duration the form shows', asyn
   ).json();
   await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'gm'));
   await page.goto(`/${shipId}/admin/timers`);
-  await page.locator('tr', { hasText: 'Air left' }).getByRole('button', { name: 'Edit' }).click();
+  await page.getByRole('button', { name: 'More actions for Air left' }).click();
+  await page.getByRole('menuitem', { name: 'Edit' }).click();
   const form = page.locator('.modal-content');
   await form.getByText('Countdown', { exact: true }).click();
   const saved = page.waitForResponse((r) => r.request().method() === 'PATCH');

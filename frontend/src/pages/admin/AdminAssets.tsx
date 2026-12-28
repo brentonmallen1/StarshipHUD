@@ -5,6 +5,7 @@ import { useUpdateAsset, useCreateAsset, useDeleteAsset } from '../../hooks/useM
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Asset, AssetType, SystemStatus, FireMode, MountLocation, Patch } from '../../types';
 import { ModalFrame } from '../../components/ui/ModalFrame';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 const ASSET_TYPE_LABELS: Record<AssetType, string> = {
@@ -330,18 +331,14 @@ export function AdminAssets() {
               <td><span>{asset.is_armed ? '✓' : '—'}</span></td>
               <td><span>{asset.is_ready ? '✓' : '—'}</span></td>
               <td>
-                <button
-                  className="btn btn-small"
-                  onClick={() => startEditing(asset)}
+                <RowActions
+                  name={asset.name}
+                  menu={[{ label: 'Delete', danger: true, onSelect: () => handleDelete(asset.id, asset.name) }]}
                 >
-                  Edit
-                </button>
-                <button
-                  className="btn btn-small btn-danger"
-                  onClick={() => handleDelete(asset.id, asset.name)}
-                >
-                  Delete
-                </button>
+                  <button className="btn btn-small" onClick={() => startEditing(asset)}>
+                    Edit
+                  </button>
+                </RowActions>
               </td>
             </tr>
           ))}

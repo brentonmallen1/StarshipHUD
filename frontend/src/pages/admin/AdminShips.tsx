@@ -11,6 +11,7 @@ import { ShipEditModal } from '../../components/admin/ShipEditModal';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Ship, ShipUpdate, ShipAccessCreate, ShipAccessWithUser, Role } from '../../types';
 import { ModalFrame } from '../../components/ui/ModalFrame';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 interface ShipAccessModalProps {
@@ -291,35 +292,23 @@ export function AdminShips() {
                 <td>
                   <span className="status-badge operational">Active</span>
                 </td>
-                <td className="actions-cell">
-                  {ship.id !== currentShipId && (
-                    <button
-                      className="btn btn-small btn-primary"
-                      onClick={() => handleBoardShip(ship)}
-                    >
-                      Board
-                    </button>
-                  )}
-                  <button
-                    className="btn btn-small"
-                    onClick={() => setShipToEdit(ship)}
+                <td>
+                  <RowActions
+                    name={ship.name}
+                    menu={[
+                      manageableShipIds.has(ship.id) && { label: 'Access', onSelect: () => setShipToManageAccess(ship) },
+                      { label: 'Delete', danger: true, onSelect: () => setShipToDelete(ship) },
+                    ]}
                   >
-                    Edit
-                  </button>
-                  {manageableShipIds.has(ship.id) && (
-                    <button
-                      className="btn btn-small"
-                      onClick={() => setShipToManageAccess(ship)}
-                    >
-                      Access
+                    {ship.id !== currentShipId && (
+                      <button className="btn btn-small btn-primary" onClick={() => handleBoardShip(ship)}>
+                        Board
+                      </button>
+                    )}
+                    <button className="btn btn-small" onClick={() => setShipToEdit(ship)}>
+                      Edit
                     </button>
-                  )}
-                  <button
-                    className="btn btn-small btn-danger"
-                    onClick={() => setShipToDelete(ship)}
-                  >
-                    Delete
-                  </button>
+                  </RowActions>
                 </td>
               </tr>
             ))}

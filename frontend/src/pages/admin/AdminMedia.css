@@ -67,7 +67,8 @@
 /* Grid */
 .media-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  /* Wide enough for a sprite button and the menu next to it */
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: var(--space-md);
 }
 
@@ -154,17 +155,6 @@
   text-overflow: ellipsis;
   flex: 1;
   min-width: 0;
-}
-
-/* Actions */
-.media-card__actions {
-  padding: var(--space-xs) var(--space-sm);
-}
-
-.media-card__actions .btn {
-  width: 100%;
-  font-size: 11px;
-  padding: 3px 6px;
 }
 
 /* Lightbox */
@@ -302,15 +292,6 @@
 }
 
 .media-card__sprite-form-actions .btn {
-  flex: 1;
-}
-
-.media-card__sprite-controls {
-  display: flex;
-  gap: 4px;
-}
-
-.media-card__sprite-controls .btn {
   flex: 1;
 }
 

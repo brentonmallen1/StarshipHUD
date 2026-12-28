@@ -6,6 +6,7 @@ import { useUpdateCrew, useCreateCrew, useDeleteCrew } from '../../hooks/useMuta
 import { shipAccessApi } from '../../services/api';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Crew, CrewStatus, Patch } from '../../types';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 const CREW_STATUS_LABELS: Record<CrewStatus, string> = {
@@ -537,7 +538,7 @@ export function AdminCrew() {
                     </td>
                     <td>
                       {editingId === member.id ? (
-                        <>
+                        <RowActions name={member.name}>
                           <button
                             className="btn btn-small btn-primary"
                             onClick={() => saveChanges(member.id)}
@@ -550,22 +551,21 @@ export function AdminCrew() {
                           >
                             Cancel
                           </button>
-                        </>
+                        </RowActions>
                       ) : (
-                        <>
+                        <RowActions
+                          name={member.name}
+                          menu={[
+                            { label: 'Delete', danger: true, onSelect: () => handleDelete(member.id, member.name) },
+                          ]}
+                        >
                           <button
                             className="btn btn-small"
                             onClick={() => startEditing(member)}
                           >
                             Edit
                           </button>
-                          <button
-                            className="btn btn-small btn-danger"
-                            onClick={() => handleDelete(member.id, member.name)}
-                          >
-                            Delete
-                          </button>
-                        </>
+                        </RowActions>
                       )}
                     </td>
                   </tr>

@@ -32,6 +32,7 @@ import { RehearsalModal } from '../../components/admin/RehearsalModal';
 import { countActions } from '../../utils/scenarioSteps';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Scenario, ScenarioCreate, ScenarioUpdate, ScenarioRehearsalResult } from '../../types';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 export function AdminScenarios() {
@@ -45,7 +46,6 @@ export function AdminScenarios() {
   const [isRehearsalModalOpen, setIsRehearsalModalOpen] = useState(false);
   const [rehearsalResult, setRehearsalResult] = useState<ScenarioRehearsalResult | null>(null);
   const [rehearsalScenarioId, setRehearsalScenarioId] = useState<string | null>(null);
-  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Mutations
@@ -114,12 +114,6 @@ export function AdminScenarios() {
         },
       });
     }
-  };
-
-  const handleDelete = (scenarioId: string) => {
-    deleteScenario.mutate(scenarioId, {
-      onSuccess: () => setDeleteConfirmId(null),
-    });
   };
 
   const handleDuplicate = (scenarioId: string) => {
@@ -201,13 +195,10 @@ export function AdminScenarios() {
                   onRehearse={() => handleRehearse(scenario.id)}
                   onExecute={() => executeScenario.mutate(scenario.id)}
                   onDuplicate={() => handleDuplicate(scenario.id)}
-                  onDelete={() => handleDelete(scenario.id)}
+                  onDelete={() => deleteScenario.mutateAsync(scenario.id)}
                   isRehearsing={rehearseScenario.isPending && rehearsalScenarioId === scenario.id}
                   isExecuting={executeScenario.isPending}
                   isDuplicating={duplicateScenario.isPending}
-                  deleteConfirmId={deleteConfirmId}
-                  setDeleteConfirmId={setDeleteConfirmId}
-                  isDeleting={deleteScenario.isPending}
                 />
               ))}
             </div>
@@ -254,13 +245,10 @@ interface SortableScenarioCardProps {
   onRehearse: () => void;
   onExecute: () => void;
   onDuplicate: () => void;
-  onDelete: () => void;
+  onDelete: () => Promise<unknown>;
   isRehearsing: boolean;
   isExecuting: boolean;
   isDuplicating: boolean;
-  deleteConfirmId: string | null;
-  setDeleteConfirmId: (id: string | null) => void;
-  isDeleting: boolean;
 }
 
 function SortableScenarioCard({
@@ -273,9 +261,6 @@ function SortableScenarioCard({
   isRehearsing,
   isExecuting,
   isDuplicating,
-  deleteConfirmId,
-  setDeleteConfirmId,
-  isDeleting,
 }: SortableScenarioCardProps) {
   const {
     attributes,
@@ -310,57 +295,21 @@ function SortableScenarioCard({
       <div className="scenario-actions-count">
         {countActions(scenario.actions)} action{countActions(scenario.actions) !== 1 ? 's' : ''}
       </div>
-      <div className="scenario-buttons">
-        <button className="btn btn-small" onClick={onEdit}>
-          Edit
-        </button>
-        <button
-          className="btn btn-small"
-          onClick={onDuplicate}
-          disabled={isDuplicating}
-          title="Duplicate scenario"
-        >
-          Copy
-        </button>
-        <button
-          className="btn btn-small"
-          onClick={onRehearse}
-          disabled={isRehearsing}
-        >
+      <RowActions
+        name={scenario.name}
+        menu={[
+          { label: 'Edit', onSelect: onEdit },
+          { label: 'Copy', onSelect: onDuplicate, disabled: isDuplicating },
+          { label: 'Delete', danger: true, confirm: true, onSelect: onDelete },
+        ]}
+      >
+        <button className="btn btn-small" onClick={onRehearse} disabled={isRehearsing}>
           {isRehearsing ? '...' : 'Rehearse'}
         </button>
-        <button
-          className="btn btn-small btn-primary"
-          onClick={onExecute}
-          disabled={isExecuting}
-        >
+        <button className="btn btn-small btn-primary" onClick={onExecute} disabled={isExecuting}>
           Execute
         </button>
-        {deleteConfirmId === scenario.id ? (
-          <>
-            <button
-              className="btn btn-small btn-danger"
-              onClick={onDelete}
-              disabled={isDeleting}
-            >
-              Confirm
-            </button>
-            <button
-              className="btn btn-small"
-              onClick={() => setDeleteConfirmId(null)}
-            >
-              Cancel
-            </button>
-          </>
-        ) : (
-          <button
-            className="btn btn-small btn-danger"
-            onClick={() => setDeleteConfirmId(scenario.id)}
-          >
-            Delete
-          </button>
-        )}
-      </div>
+      </RowActions>
     </div>
   );
 }

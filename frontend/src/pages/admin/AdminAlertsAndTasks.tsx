@@ -13,6 +13,7 @@ import { AlertFormModal } from '../../components/admin/AlertFormModal';
 import { TaskFormModal } from '../../components/admin/TaskFormModal';
 import { LogEntryFormModal } from '../../components/admin/LogEntryFormModal';
 import type { EventSeverity, StationGroup } from '../../types';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 interface AlertData {
@@ -57,7 +58,6 @@ export function AdminAlertsAndTasks() {
   const { data: events, isLoading: alertsLoading } = useEvents(shipId ?? undefined, 200);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [alertFilter, setAlertFilter] = useState<AlertFilter>('all');
-  const [alertDeleteConfirmId, setAlertDeleteConfirmId] = useState<string | null>(null);
 
   const createAlert = useCreateAlert();
   const acknowledgeAlert = useAcknowledgeAlert();
@@ -69,7 +69,6 @@ export function AdminAlertsAndTasks() {
   const { data: tasks, isLoading: tasksLoading } = useTasks(shipId ?? undefined);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [taskFilter, setTaskFilter] = useState<TaskFilter>('all');
-  const [taskDeleteConfirmId, setTaskDeleteConfirmId] = useState<string | null>(null);
 
   const createTask = useCreateTask();
   const deleteTask = useDeleteTask();
@@ -79,7 +78,6 @@ export function AdminAlertsAndTasks() {
   // Log entry state
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [logFilter, setLogFilter] = useState<LogFilter>('all');
-  const [logDeleteConfirmId, setLogDeleteConfirmId] = useState<string | null>(null);
 
   const createLogEntry = useCreateLogEntry();
   const transmitLogEntry = useTransmitLogEntry();
@@ -161,12 +159,6 @@ export function AdminAlertsAndTasks() {
     acknowledgeAlert.mutate(id);
   };
 
-  const handleAlertDelete = (id: string) => {
-    clearAlert.mutate(id, {
-      onSuccess: () => setAlertDeleteConfirmId(null),
-    });
-  };
-
   // Task handlers
   const handleCreateTask = (formData: {
     ship_id: string;
@@ -178,12 +170,6 @@ export function AdminAlertsAndTasks() {
   }) => {
     createTask.mutate(formData, {
       onSuccess: () => setIsTaskModalOpen(false),
-    });
-  };
-
-  const handleTaskDelete = (id: string) => {
-    deleteTask.mutate(id, {
-      onSuccess: () => setTaskDeleteConfirmId(null),
     });
   };
 
@@ -200,12 +186,6 @@ export function AdminAlertsAndTasks() {
   }) => {
     createLogEntry.mutate(formData, {
       onSuccess: () => setIsLogModalOpen(false),
-    });
-  };
-
-  const handleLogDelete = (id: string) => {
-    deleteLogEntry.mutate(id, {
-      onSuccess: () => setLogDeleteConfirmId(null),
     });
   };
 
@@ -328,7 +308,12 @@ export function AdminAlertsAndTasks() {
                       </td>
                       <td className="time-cell">{formatTime(alert.created_at)}</td>
                       <td>
-                        <div className="action-buttons">
+                        <RowActions
+                          name={alert.message}
+                          menu={[
+                            { label: 'Delete', danger: true, confirm: true, onSelect: () => clearAlert.mutateAsync(alert.id) },
+                          ]}
+                        >
                           {isDraft ? (
                             <button
                               className="btn btn-small btn-success"
@@ -359,31 +344,7 @@ export function AdminAlertsAndTasks() {
                               </button>
                             </>
                           )}
-                          {alertDeleteConfirmId === alert.id ? (
-                            <>
-                              <button
-                                className="btn btn-small btn-danger"
-                                onClick={() => handleAlertDelete(alert.id)}
-                                disabled={clearAlert.isPending}
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                className="btn btn-small"
-                                onClick={() => setAlertDeleteConfirmId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => setAlertDeleteConfirmId(alert.id)}
-                            >
-                              Del
-                            </button>
-                          )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );
@@ -485,7 +446,12 @@ export function AdminAlertsAndTasks() {
                       <td>{formatTimeLimit(task.time_limit)}</td>
                       <td className="time-cell">{formatTime(task.created_at)}</td>
                       <td>
-                        <div className="action-buttons">
+                        <RowActions
+                          name={task.title}
+                          menu={[
+                            { label: 'Delete', danger: true, confirm: true, onSelect: () => deleteTask.mutateAsync(task.id) },
+                          ]}
+                        >
                           {isDraft ? (
                             <button
                               className="btn btn-small btn-success"
@@ -527,31 +493,7 @@ export function AdminAlertsAndTasks() {
                               </button>
                             </>
                           )}
-                          {taskDeleteConfirmId === task.id ? (
-                            <>
-                              <button
-                                className="btn btn-small btn-danger"
-                                onClick={() => handleTaskDelete(task.id)}
-                                disabled={deleteTask.isPending}
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                className="btn btn-small"
-                                onClick={() => setTaskDeleteConfirmId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => setTaskDeleteConfirmId(task.id)}
-                            >
-                              Del
-                            </button>
-                          )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );
@@ -633,7 +575,12 @@ export function AdminAlertsAndTasks() {
                       <td className="message-cell">{log.message}</td>
                       <td className="time-cell">{formatTime(log.created_at)}</td>
                       <td>
-                        <div className="action-buttons">
+                        <RowActions
+                          name={log.message}
+                          menu={[
+                            { label: 'Delete', danger: true, confirm: true, onSelect: () => deleteLogEntry.mutateAsync(log.id) },
+                          ]}
+                        >
                           {isDraft ? (
                             <button
                               className="btn btn-small btn-success"
@@ -653,31 +600,7 @@ export function AdminAlertsAndTasks() {
                               Hide
                             </button>
                           )}
-                          {logDeleteConfirmId === log.id ? (
-                            <>
-                              <button
-                                className="btn btn-small btn-danger"
-                                onClick={() => handleLogDelete(log.id)}
-                                disabled={deleteLogEntry.isPending}
-                              >
-                                Confirm
-                              </button>
-                              <button
-                                className="btn btn-small"
-                                onClick={() => setLogDeleteConfirmId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => setLogDeleteConfirmId(log.id)}
-                            >
-                              Del
-                            </button>
-                          )}
-                        </div>
+                        </RowActions>
                       </td>
                     </tr>
                   );

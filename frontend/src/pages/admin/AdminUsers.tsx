@@ -4,6 +4,7 @@ import { usersApi } from '../../services/api';
 import { useAuth } from '../../contexts/AuthContext';
 import type { User, UserCreate, UserCreateResponse, UserUpdate, Role } from '../../types';
 import { ModalFrame } from '../../components/ui/ModalFrame';
+import { RowActions } from '../../components/ui/RowActions';
 import './AdminUsers.css';
 
 interface ShipAccessModalProps {
@@ -382,16 +383,18 @@ export function AdminUsers() {
                     </td>
                     <td>{user.last_login_at ? new Date(user.last_login_at).toLocaleDateString() : 'Never'}</td>
                     <td>
-                      <button className="btn btn-sm" onClick={() => setEditingId(null)}>
-                        Cancel
-                      </button>
-                      <button
-                        className="btn btn-sm btn-primary"
-                        onClick={() => handleUpdate(user.id)}
-                        disabled={updateMutation.isPending}
-                      >
-                        Save
-                      </button>
+                      <RowActions name={user.username}>
+                        <button
+                          className="btn btn-small btn-primary"
+                          onClick={() => handleUpdate(user.id)}
+                          disabled={updateMutation.isPending}
+                        >
+                          Save
+                        </button>
+                        <button className="btn btn-small" onClick={() => setEditingId(null)}>
+                          Cancel
+                        </button>
+                      </RowActions>
                     </td>
                   </>
                 ) : (
@@ -410,38 +413,30 @@ export function AdminUsers() {
                       )}
                     </td>
                     <td>{user.last_login_at ? new Date(user.last_login_at).toLocaleDateString() : 'Never'}</td>
-                    <td className="actions-cell">
-                      <button className="btn btn-sm" onClick={() => startEdit(user)}>
-                        Edit
-                      </button>
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => setShipAccessUser(user)}
+                    <td>
+                      <RowActions
+                        name={user.username}
+                        menu={[
+                          { label: 'Ships', onSelect: () => setShipAccessUser(user) },
+                          currentUser?.role === 'admin' &&
+                            user.role !== 'admin' && { label: 'Impersonate', onSelect: () => handleImpersonate(user) },
+                          {
+                            label: 'Reset Password',
+                            onSelect: () => handleResetPassword(user),
+                            disabled: resetPasswordMutation.isPending,
+                          },
+                          {
+                            label: 'Delete',
+                            danger: true,
+                            onSelect: () => handleDelete(user),
+                            disabled: user.id === currentUser?.id || deleteMutation.isPending,
+                          },
+                        ]}
                       >
-                        Ships
-                      </button>
-                      {currentUser?.role === 'admin' && user.role !== 'admin' && (
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => handleImpersonate(user)}
-                        >
-                          Impersonate
+                        <button className="btn btn-small" onClick={() => startEdit(user)}>
+                          Edit
                         </button>
-                      )}
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => handleResetPassword(user)}
-                        disabled={resetPasswordMutation.isPending}
-                      >
-                        Reset PW
-                      </button>
-                      <button
-                        className="btn btn-sm btn-danger"
-                        onClick={() => handleDelete(user)}
-                        disabled={user.id === currentUser?.id || deleteMutation.isPending}
-                      >
-                        Delete
-                      </button>
+                      </RowActions>
                     </td>
                   </>
                 )}

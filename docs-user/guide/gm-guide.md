@@ -69,7 +69,7 @@ You can create panels for any role your game needs.
 
 ### The Panel Editor
 
-1. Click **Edit** on a panel to open the editor
+1. Click **Edit Widgets** on a panel to open the editor (its name and stations are under **⋯** → **Edit Details**)
 2. Drag widgets from the palette onto the grid
 3. Resize widgets by dragging their edges
 4. Click a widget to configure its bindings (which data it displays)

@@ -17,6 +17,7 @@ import { cargoPlacementsApi } from '../../services/api';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Cargo, CargoSizeClass, CargoBay, CargoBaySize, CargoPlacement, CargoCategory, Patch } from '../../types';
 import { CARGO_SHAPES, CARGO_SIZE_LABELS } from '../../utils/cargoShapes';
+import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
 const SIZE_CLASS_OPTIONS: CargoSizeClass[] = ['tiny', 'x_small', 'small', 'medium', 'large', 'x_large', 'huge'];
@@ -508,7 +509,7 @@ export function AdminCargo() {
                       <td>{itemCount}</td>
                       <td>
                         {editingCategoryId === cat.id ? (
-                          <>
+                          <RowActions name={cat.name}>
                             <button
                               className="btn btn-small btn-primary"
                               onClick={() => saveCategoryChanges(cat.id)}
@@ -521,22 +522,21 @@ export function AdminCargo() {
                             >
                               Cancel
                             </button>
-                          </>
+                          </RowActions>
                         ) : (
-                          <>
+                          <RowActions
+                            name={cat.name}
+                            menu={[
+                              { label: 'Delete', danger: true, onSelect: () => handleDeleteCategory(cat.id, cat.name) },
+                            ]}
+                          >
                             <button
                               className="btn btn-small"
                               onClick={() => startEditingCategory(cat)}
                             >
                               Edit
                             </button>
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => handleDeleteCategory(cat.id, cat.name)}
-                            >
-                              Delete
-                            </button>
-                          </>
+                          </RowActions>
                         )}
                       </td>
                     </tr>
@@ -800,7 +800,7 @@ export function AdminCargo() {
                     <td>{itemCount}</td>
                     <td>
                       {editingBayId === bay.id ? (
-                        <>
+                        <RowActions name={bay.name}>
                           <button
                             className="btn btn-small btn-primary"
                             onClick={() => saveBayChanges(bay.id)}
@@ -813,22 +813,21 @@ export function AdminCargo() {
                           >
                             Cancel
                           </button>
-                        </>
+                        </RowActions>
                       ) : (
-                        <>
+                        <RowActions
+                          name={bay.name}
+                          menu={[
+                            { label: 'Delete', danger: true, onSelect: () => handleDeleteBay(bay.id, bay.name) },
+                          ]}
+                        >
                           <button
                             className="btn btn-small"
                             onClick={() => startEditingBay(bay)}
                           >
                             Edit
                           </button>
-                          <button
-                            className="btn btn-small btn-danger"
-                            onClick={() => handleDeleteBay(bay.id, bay.name)}
-                          >
-                            Delete
-                          </button>
-                        </>
+                        </RowActions>
                       )}
                     </td>
                   </tr>
@@ -987,7 +986,7 @@ export function AdminCargo() {
                       </td>
                       <td>
                         {editingCargoId === item.id ? (
-                          <>
+                          <RowActions name={item.name}>
                             <button
                               className="btn btn-small btn-primary"
                               onClick={() => saveCargoChanges(item.id)}
@@ -1000,22 +999,21 @@ export function AdminCargo() {
                             >
                               Cancel
                             </button>
-                          </>
+                          </RowActions>
                         ) : (
-                          <>
+                          <RowActions
+                            name={item.name}
+                            menu={[
+                              { label: 'Delete', danger: true, onSelect: () => handleDeleteCargo(item.id, item.name) },
+                            ]}
+                          >
                             <button
                               className="btn btn-small"
                               onClick={() => startEditingCargo(item)}
                             >
                               Edit
                             </button>
-                            <button
-                              className="btn btn-small btn-danger"
-                              onClick={() => handleDeleteCargo(item.id, item.name)}
-                            >
-                              Delete
-                            </button>
-                          </>
+                          </RowActions>
                         )}
                       </td>
                     </tr>
