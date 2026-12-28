@@ -55,6 +55,8 @@ interface ActionRowProps {
   id: string;
   action: ScenarioAction;
   index: number;
+  /** Position among the actions, not counting waits */
+  number: number;
   systems: SystemState[];
   transmissions?: ShipEvent[];
   holomapMarkers?: HolomapMarker[];
@@ -65,7 +67,7 @@ interface ActionRowProps {
   onRemove: (index: number) => void;
 }
 
-export function ActionRow({ id, action, index, systems, transmissions, holomapMarkers, sensorContacts, audioAssets, soundboardWidgets, onChange, onRemove }: ActionRowProps) {
+export function ActionRow({ id, action, index, number, systems, transmissions, holomapMarkers, sensorContacts, audioAssets, soundboardWidgets, onChange, onRemove }: ActionRowProps) {
   const [showAudioPicker, setShowAudioPicker] = useState(false);
 
   const {
@@ -105,7 +107,7 @@ export function ActionRow({ id, action, index, systems, transmissions, holomapMa
       >
         ⋮⋮
       </button>
-      <span className="action-number">{index + 1}</span>
+      <span className="action-number">{number}</span>
 
       <div className="action-fields">
         {/* Action Type */}

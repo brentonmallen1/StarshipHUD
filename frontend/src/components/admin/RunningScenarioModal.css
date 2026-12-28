@@ -1,0 +1,25 @@
+.running-step--done {
+  color: var(--color-operational);
+}
+
+.running-step--next {
+  color: var(--color-accent-cyan);
+}
+
+.running-step--failed {
+  color: var(--color-critical);
+}
+
+.running-step__row--next td {
+  background: color-mix(in srgb, var(--color-accent-cyan) 8%, transparent);
+}
+
+.running-step__others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.running-step__stop {
+  margin-right: auto;
+}

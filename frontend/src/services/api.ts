@@ -316,6 +316,10 @@ export const scenariosApi = {
   runs: (shipId: string) => request<ScenarioRunRecord[]>(`/scenarios/runs?ship_id=${shipId}`),
   undoRun: (runId: string) =>
     request<{ undone: boolean }>(`/scenarios/runs/${runId}/undo`, { method: 'POST' }),
+  /** Timed scenarios with steps to come, soonest first */
+  running: (shipId: string) => request<RunningScenario[]>(`/scenarios/running?ship_id=${shipId}`),
+  stop: (shipId: string, runningId: string) =>
+    request<{ stopped: boolean }>(`/scenarios/running/${runningId}/stop?ship_id=${shipId}`, { method: 'POST' }),
   reorder: (shipId: string, scenarioIds: string[]) =>
     request<Scenario[]>(`/scenarios/reorder?ship_id=${shipId}`, {
       method: 'POST',
@@ -779,6 +783,7 @@ import type {
   ScenarioUpdate,
   ScenarioExecuteResult,
   ScenarioRehearsalResult,
+  RunningScenario,
   ScenarioRunRecord,
   PostureState,
   Asset,

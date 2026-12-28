@@ -1,7 +1,8 @@
 """
 Scenario API endpoints.
 
-Execution and rehearsal are implemented by app/services/scenario_engine.py, undo by
+Execution and rehearsal are implemented by app/services/scenario_engine.py, the runs
+with timed steps to come by app/services/scenario_timeline.py, undo by
 app/services/scenario_undo.py.
 """
 
@@ -14,6 +15,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query
 
 from app.database import get_db
 from app.models.scenario import (
+    RunningScenario,
     Scenario,
     ScenarioCreate,
     ScenarioExecuteResult,
@@ -21,7 +23,9 @@ from app.models.scenario import (
     ScenarioRunRecord,
     ScenarioUpdate,
 )
-from app.services import scenario_engine, scenario_undo
+from app.services import scenario_engine, scenario_timeline, scenario_undo
+from app.services.errors import ConflictError
+from app.services.events import emit_event
 from app.services.scenario_engine import dump_actions, parse_scenario
 
 router = APIRouter()
@@ -55,10 +59,41 @@ async def list_scenario_runs(ship_id: str = Query(...), db: aiosqlite.Connection
 
 @router.post("/runs/{run_id}/undo")
 async def undo_scenario_run(run_id: str, db: aiosqlite.Connection = Depends(get_db)):
-    """Put back what a scenario run changed and remove its log entries. 404 once it is undone."""
+    """
+    Put back what a scenario run changed and remove its log entries. 404 once it is undone,
+    409 while any scenario of the ship runs: its next step would build on the undone values.
+    """
+    cursor = await db.execute("SELECT ship_id FROM scenario_runs WHERE id = ?", (run_id,))
+    run = await cursor.fetchone()
     await scenario_undo.undo_run(db, run_id)
+    # Checked last: the undo may have waited for the database while a scenario started
+    if run and scenario_timeline.is_running(run["ship_id"]):
+        await db.rollback()
+        raise ConflictError("A scenario is still running; stop it before you undo one")
     await db.commit()
     return {"undone": True}
+
+
+@router.get("/running", response_model=list[RunningScenario])
+async def list_running_scenarios(ship_id: str = Query(...)):
+    """Timed scenarios with steps to come, soonest first, then any that failed at a later step."""
+    return scenario_timeline.list_running(ship_id)
+
+
+@router.post("/running/{running_id}/stop")
+async def stop_scenario(running_id: str, ship_id: str = Query(...), db: aiosqlite.Connection = Depends(get_db)):
+    """Cancel the steps still to come, or dismiss a failed run. Steps that ran stay, and can be undone."""
+    run = scenario_timeline.stop(running_id, ship_id)
+    if run.error is None:
+        await emit_event(
+            db,
+            ship_id,
+            "scenario_stopped",
+            f"Scenario stopped: {run.scenario['name']} ({run.done} of {len(run.steps)} steps ran)",
+            transmitted=False,
+        )
+        await db.commit()
+    return {"stopped": True}
 
 
 @router.get("/{scenario_id}", response_model=Scenario)
@@ -224,7 +259,8 @@ async def execute_scenario(scenario_id: str, db: aiosqlite.Connection = Depends(
     """
     Execute a scenario, applying all its actions atomically.
 
-    If any action can't be applied nothing is changed and the response is 422
+    Waits split it into steps: the first runs now, the server runs the others on time.
+    If any action of any step can't be applied nothing is changed and the response is 422
     (500 for an unexpected error) with the reasons in ``detail``.
     """
     run = await scenario_engine.execute_scenario(db, scenario_id)

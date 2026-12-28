@@ -193,6 +193,17 @@ export function useUndoableRuns() {
   });
 }
 
+/** Timed scenarios with steps to come, soonest first, then those that failed. GMs only. */
+export function useRunningScenarios() {
+  const shipId = useEffectiveShipId();
+  return useQuery({
+    queryKey: ['running-scenarios', shipId],
+    queryFn: () => scenariosApi.running(shipId!),
+    refetchInterval: livePoll(2000),
+    enabled: !!shipId,
+  });
+}
+
 export function useAssets(
   shipIdOverride?: string,
   assetType?: string,

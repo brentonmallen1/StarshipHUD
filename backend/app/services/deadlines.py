@@ -1,5 +1,6 @@
 """
-Fires countdown timers and expires tasks when their time runs out.
+Fires countdown timers, expires tasks when their time runs out, and runs the timed steps
+of scenarios.
 
 One loop in the server does this, so a deadline takes effect whether or not a GM
 screen is open, and once however many screens are.
@@ -14,6 +15,8 @@ import aiosqlite
 from app import database
 from app.services.errors import ConflictError, NotFoundError
 from app.services.live import broker
+from app.services.scenario_engine import run_due_steps
+from app.services.scenario_timeline import seconds_to_next
 from app.services.tasks import finish_task
 from app.services.timers import fire_due_timer
 
@@ -64,16 +67,20 @@ async def run_due(db: aiosqlite.Connection, since: datetime) -> int:
 
 
 async def deadline_loop(interval: float = CHECK_INTERVAL_SECONDS) -> None:
-    """Run ``run_due`` until cancelled."""
+    """Run whatever comes due until cancelled."""
     since = datetime.now(UTC)
     async with aiosqlite.connect(database.DB_PATH) as db:
         await database.configure_connection(db)
         while True:
             try:
-                if await run_due(db, since):
+                # Steps first: they are timed to the moment, the rest to the second
+                if await run_due_steps(db) + await run_due(db, since):
                     broker.notify()
             except Exception:
                 # A failed pass must not end the loop: every later deadline depends on it
-                logger.exception("Checking timers and tasks failed; retrying")
+                logger.exception("Checking timers, tasks and scenario steps failed; retrying")
                 await db.rollback()
-            await asyncio.sleep(interval)
+            # A wait lasts at least a second, so a scenario that starts during this sleep
+            # is always seen before its next step is due
+            next_step = seconds_to_next()
+            await asyncio.sleep(interval if next_step is None else min(interval, next_step))

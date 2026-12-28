@@ -15,7 +15,9 @@ import {
 } from '@dnd-kit/sortable';
 import type { ScenarioAction, SystemState, ShipEvent, HolomapMarker, SensorContact } from '../../types';
 import type { SoundboardWidgetConfig } from '../../types';
+import { countActions, isWait, waitEndsAt } from '../../utils/scenarioSteps';
 import { ActionRow } from './ActionRow';
+import { WaitRow } from './WaitRow';
 import './ScenarioForm.css';
 
 interface SoundboardWidgetInfo {
@@ -91,12 +93,23 @@ export function ActionBuilder({ actions, systems, transmissions, holomapMarkers,
             {actions.length === 0 ? (
               <p className="no-actions">No actions defined. Add an action to get started.</p>
             ) : (
-              actions.map((action, index) => (
+              actions.map((action, index) => isWait(action) ? (
+                <WaitRow
+                  key={`action-${index}`}
+                  id={`action-${index}`}
+                  action={action}
+                  index={index}
+                  endsAt={waitEndsAt(actions, index)}
+                  onChange={handleActionChange}
+                  onRemove={handleRemoveAction}
+                />
+              ) : (
                 <ActionRow
                   key={`action-${index}`}
                   id={`action-${index}`}
                   action={action}
                   index={index}
+                  number={countActions(actions.slice(0, index + 1))}
                   systems={systems}
                   transmissions={transmissions}
                   holomapMarkers={holomapMarkers}
@@ -112,13 +125,18 @@ export function ActionBuilder({ actions, systems, transmissions, holomapMarkers,
         </SortableContext>
       </DndContext>
 
-      <button
-        type="button"
-        className="btn add-action-btn"
-        onClick={handleAddAction}
-      >
-        + Add Action
-      </button>
+      <div className="action-builder__add">
+        <button type="button" className="btn add-action-btn" onClick={handleAddAction}>
+          + Add Action
+        </button>
+        <button
+          type="button"
+          className="btn add-action-btn"
+          onClick={() => onChange([...actions, { type: 'wait', value: 5 }])}
+        >
+          + Add Wait
+        </button>
+      </div>
     </div>
   );
 }

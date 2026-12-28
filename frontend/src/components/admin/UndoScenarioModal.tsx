@@ -123,7 +123,7 @@ export function UndoScenarioModal({ runs, onClose }: UndoScenarioModalProps) {
       </div>
       <div className="modal-body">
         <div className="rehearsal-content">
-          <dl className="undo-scenario__facts">
+          <dl className="scenario-facts">
             <div><dt>Ran</dt><dd>{formatTimeAgo(run.created_at)}</dd></div>
             <div><dt>Changes</dt><dd>{run.changes.length}</dd></div>
             <div><dt>Changed since</dt><dd className={since > 0 ? 'undo-scenario__warn' : undefined}>{since}</dd></div>

@@ -6,14 +6,14 @@ Scenarios are pre-scripted narrative sequences that automate ship state changes 
 
 ### What Scenarios Do
 
-A scenario is a sequence of **actions** that happen over time:
+A scenario is a list of **actions** that run together, or in steps with waits between them:
 
 - Change system status (reactor goes critical)
-- Adjust system values (shields drop to 50%)
-- Spawn incidents (hull breach in cargo bay)
-- Create tasks (repair the conduit)
-- Send transmissions (incoming distress call)
-- Emit events (for the ship log)
+- Set or adjust system values (shields drop to 50%)
+- Change the ship's condition (red alert)
+- Show or hide transmissions, sensor contacts and map markers
+- Write to the ship's log or raise an alert
+- Play and stop sounds
 
 ### When to Use Scenarios
 
@@ -42,54 +42,65 @@ A scenario consists of:
 
 | Action | What It Does |
 |--------|--------------|
-| `set_status` | Change a system's status (operational → critical) |
-| `adjust_value` | Change a system's numeric value |
-| `spawn_incident` | Create a new incident |
-| `spawn_task` | Create a task for a station |
-| `send_transmission` | Queue a message to players |
-| `emit_event` | Add an entry to the ship log |
-| `delay` | Wait before the next action |
+| **Set Status** | Change a system's status (operational → critical) |
+| **Set Value** | Set a system's value |
+| **Adjust Value** | Add to or take from a system's value |
+| **Set Posture** | Change the ship's condition |
+| **Emit Event** | Add an entry to the ship's log, or an alert |
+| **Initiate Hail** | Switch the incoming hail on or off |
+| **Toggle Transmission** | Show or hide a transmission you prepared |
+| **Toggle Holomap Marker** | Show or hide a marker on a deck map |
+| **Toggle Sensor Contact** | Show or hide a contact |
+| **Play Audio** | Play an uploaded sound |
+| **Play Soundboard Button** | Press a button of a soundboard widget |
+| **Stop Audio** | Stop the sound that plays |
+
+### Timed Steps
+
+**+ Add Wait** puts a pause between actions, from 1 second to 1 hour. Drag it to where it belongs.
+
+- Actions without a wait between them are one **step** and happen together
+- **next steps at 0:35** counts from the start of the scenario
 
 ### Example: Reactor Overload
 
-A scenario for a reactor emergency might include:
+1. Emit Event: "Power fluctuation detected in main reactor"
+2. Set Status: Reactor → degraded
+3. *Wait 30 seconds*
+4. Adjust Value: Reactor -20
+5. Set Posture: Red
+6. *Wait 10 seconds*
+7. Set Status: Reactor → critical
+8. Play Audio: alarm
 
-1. **emit_event** - "Power fluctuation detected in main reactor"
-2. **delay** - 5 seconds
-3. **set_status** - Reactor → degraded
-4. **spawn_task** - "Stabilize reactor core" (Engineering, 60s timer)
-5. **delay** - 30 seconds
-6. **adjust_value** - Reactor power output -20%
-7. **set_status** - Reactor → compromised
-8. **spawn_incident** - "Reactor instability" (major severity)
+This scenario has three steps, at 0:00, 0:30 and 0:40.
 
 ## Running Scenarios
 
 ### Direct Execution
 
-From the Scenarios list:
+On the **Scenarios** page, or in the dashboard's quick scenarios, click **Execute**. The first step runs at once, and players see it right away.
 
-1. Find the scenario you want to run
-2. Click **Run**
-3. Actions execute in sequence
+If any action can't be applied, in any step, nothing changes and you see why.
 
-The scenario runs in real-time. Players see status changes, tasks appear, transmissions arrive.
+### While a Timed Scenario Runs
 
-### Rehearsal Mode
+The header of every admin page counts down to the next step. In Player View, only you see it, above the console.
 
-Test scenarios before running them live:
+- **Stop** cancels the steps still to come. What already happened stays, and you can undo it. While several run, it asks which one
+- Click the scenario's name to see each step, when it runs and what it does
+- Several scenarios can run at once. The header shows the one that is due first and how many others run
+- The server runs the steps, so you can change pages or close the browser
+- If a later step fails, none of it is applied and the rest doesn't run. The header says so until you dismiss it
+- If the server restarts, the remaining steps don't run
 
-1. Click **Rehearse** instead of Run
-2. Scenario executes against a snapshot of current state
-3. See what would happen without affecting the real ship
-4. Exit rehearsal to discard changes
+### Rehearsal
 
-!!! tip "Always Rehearse First"
-    Run new scenarios in rehearsal mode during prep to catch timing issues or unintended effects.
+Click **Rehearse** to see what a scenario would change. Nothing is changed. The preview covers all steps together. It doesn't show waits or sounds, and of several ship conditions it shows only the last.
 
 ### Undoing a Scenario
 
-After a scenario runs, the header of every admin page shows **Undo** and the scenario's name.
+After a scenario runs, the header of every admin page shows **Undo** and the scenario's name. After a timed one, it shows once the last step ran or you stopped it, and one undo reverts every step.
 
 1. Click it to see what goes back, what leaves the ship's log, and what can't be undone
 2. Click **Undo scenario**
@@ -98,11 +109,13 @@ After a scenario runs, the header of every admin page shows **Undo** and the sce
 - **Changed since** marks an item that someone changed after the scenario. The undo still puts it back to its value from before the scenario
 - **Earlier runs** lists the last 10 runs, and each can be undone on its own. To undo several, start with the newest
 - Runs started by a timer can be undone too
+- Nothing can be undone while a scenario still runs. Stop it or let it finish first
+- If you edit a system between two steps and a later step changes it too, the undo goes back to before the scenario, not to your edit
 - Sounds that already played can't be undone
 
 ## Incidents and Tasks
 
-Scenarios often spawn incidents and tasks. Understanding these systems helps design better scenarios.
+Incidents and tasks are separate from scenarios: create them from the admin pages while a scenario plays.
 
 ### Incidents
 
@@ -148,15 +161,15 @@ Each task finishes once: a second click, or a click after time ran out, changes 
 Example: A "Seal hull breach" task might:
 
 - On success: Set hull integrity to operational
-- On failure: Spawn follow-up task, reduce atmosphere
-- On expire: Set hull to critical, spawn evacuation incident
+- On failure: Reduce atmosphere
+- On expire: Set hull to critical
 
 ## Sounds and Secrets
 
 - Audio actions play on every open GM screen, however the scenario was started
 - While a sound plays, its name and a red **Stop** button show in the GM header, and in the top strip in Player View
 - Players hear nothing from their own devices, and they never see a scenario's name
-- To tell players something, add an **emit_event** action with a message
+- To tell players something, add an **Emit Event** action with a message
 - If the browser blocks a sound, click anywhere on the page once, then play it again
 - The red alert klaxon sounds by itself on GM screens when the ship goes to condition red or general quarters, over any music
 - If your scenario already plays its own alarm, or you have several GM screens open, switch the klaxon off for a device under **Config → Settings**
@@ -175,7 +188,7 @@ A countdown timer can run a scenario when it reaches zero. Choose one under **Tr
 ### Pacing
 
 - **Build tension gradually** - Start with warnings, escalate to crisis
-- **Use delays** - Give players time to react between beats
+- **Use waits** - Give players time to react between beats
 - **Leave room for player agency** - Tasks let players affect outcomes
 
 ### Branching
@@ -183,7 +196,7 @@ A countdown timer can run a scenario when it reaches zero. Choose one under **Tr
 Scenarios are linear, but you can create branching through task consequences:
 
 - Task success prevents escalation
-- Task failure triggers additional scenario or incident
+- After a failed task, you run another scenario or open an incident
 - Multiple tasks with different stations create coordination challenges
 
 ### Reusability
@@ -199,46 +212,37 @@ Design scenarios for reuse:
 Always test scenarios:
 
 1. **Read through** - Do the actions make sense in order?
-2. **Rehearse** - Run in rehearsal mode to see timing
-3. **Adjust** - Tweak delays and values based on testing
+2. **Rehearse** - Check what changes
+3. **Adjust** - Run it on a test ship and tweak waits and values
 4. **Document** - Note what state the ship should be in before running
 
 ## Example Scenarios
 
-### Combat Encounter
+### Hostile Contact
 
-**"Hostile Contact Engagement"**
+1. Emit Event: alert "Hostile contact on intercept course"
+2. Toggle Sensor Contact: show the raider
+3. *Wait 10 seconds*
+4. Toggle Transmission: show the raider's warning
+5. *Wait 20 seconds*
+6. Set Posture: Red
+7. Set Status: Shields → degraded
+8. Adjust Value: Hull -15
 
-1. emit_event: "Hostile contact on intercept course"
-2. send_transmission: Warning from hostile vessel
-3. delay: 10s
-4. set_status: Shields → degraded
-5. spawn_task: "Reinforce forward shields" (Ops, 30s)
-6. delay: 20s
-7. spawn_incident: "Taking fire" (moderate)
-8. adjust_value: Hull integrity -15%
+### Life Support Cascade
 
-### System Failure
+1. Emit Event: "Anomaly in atmospheric processors"
+2. *Wait 5 seconds*
+3. Set Status: Life support → degraded
+4. *Wait 30 seconds*
+5. Adjust Value: Atmosphere -10
+6. Set Status: Life support → compromised
 
-**"Life Support Cascade"**
+### Distress Signal
 
-1. emit_event: "Anomaly in atmospheric processors"
-2. delay: 5s
-3. set_status: Life support → degraded
-4. spawn_task: "Diagnose life support fault" (Engineering, 45s)
-5. delay: 30s
-6. adjust_value: Atmosphere quality -10%
-7. set_status: Life support → compromised
-8. spawn_incident: "Atmospheric contamination" (major)
-
-### Dramatic Arrival
-
-**"Distress Signal"**
-
-1. emit_event: "Receiving transmission on emergency frequency"
-2. delay: 3s
-3. send_transmission: Garbled distress call
-4. spawn_task: "Clean up signal" (Operations, 20s)
-5. delay: 15s
-6. send_transmission: Clear distress message with coordinates
-7. spawn_incident: "Rescue operation" (moderate)
+1. Initiate Hail: on
+2. *Wait 3 seconds*
+3. Toggle Transmission: show the garbled call
+4. *Wait 15 seconds*
+5. Toggle Transmission: show the clear message with coordinates
+6. Initiate Hail: off

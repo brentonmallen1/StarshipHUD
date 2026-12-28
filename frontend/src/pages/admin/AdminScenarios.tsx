@@ -29,6 +29,7 @@ import {
 } from '../../hooks/useMutations';
 import { ScenarioFormModal } from '../../components/admin/ScenarioFormModal';
 import { RehearsalModal } from '../../components/admin/RehearsalModal';
+import { countActions } from '../../utils/scenarioSteps';
 import { D20Loader } from '../../components/ui/D20Loader';
 import type { Scenario, ScenarioCreate, ScenarioUpdate, ScenarioRehearsalResult } from '../../types';
 import './Admin.css';
@@ -307,7 +308,7 @@ function SortableScenarioCard({
       </div>
       <p className="scenario-description">{scenario.description}</p>
       <div className="scenario-actions-count">
-        {scenario.actions.length} action{scenario.actions.length !== 1 ? 's' : ''}
+        {countActions(scenario.actions)} action{countActions(scenario.actions) !== 1 ? 's' : ''}
       </div>
       <div className="scenario-buttons">
         <button className="btn btn-small" onClick={onEdit}>
