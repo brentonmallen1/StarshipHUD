@@ -45,6 +45,8 @@ cd frontend && npm run test:e2e                  # Playwright smoke tests (own p
 
 CI runs `just ci`, which is all of the above, and starts the Docker image (`.github/workflows/ci.yml`; Gitea has its own copy in `.gitea/`). pytest enforces 80% coverage. `just release <version> <notes file>` tags GitHub's `main`, and `release.yml` publishes the image to `ghcr.io/brentonmallen1/starshiphud`.
 
+`website/` is the public site: plain HTML, CSS and JS with no build step, so open `index.html` to see it. `.github/workflows/website.yml` publishes it to GitHub Pages when `main` changes it, and `e2e/website.spec.ts` tests it. Its widget list, pictures and theme colours are copies, so update them when a widget is added or changes its look.
+
 ---
 
 ## 3) Architecture

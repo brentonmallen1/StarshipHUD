@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Starship HUD</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="Live ship consoles for sci-fi tabletop games. Each player runs a station on their own screen while the GM controls the ship. Free, open source and self-hosted."
+    />
+    <link rel="canonical" href="https://brentonmallen1.github.io/StarshipHUD/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Starship HUD" />
+    <meta
+      property="og:description"
+      content="Live ship consoles for sci-fi tabletop games. Each player runs a station on their own screen while the GM controls the ship. Free, open source and self-hosted."
+    />
+    <meta property="og:url" content="https://brentonmallen1.github.io/StarshipHUD/" />
+    <meta property="og:image" content="https://brentonmallen1.github.io/StarshipHUD/img/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="site.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="#top"
+          ><svg width="30" height="30" viewBox="0 0 128 128" aria-hidden="true">
+            <polygon
+              points="64,6 114,35 114,93 64,122 14,93 14,35"
+              fill="none"
+              stroke="var(--accent)"
+              stroke-width="7"
+            />
+            <path d="M64 38 L84 82 L64 72 L44 82 Z" fill="var(--accent)" /></svg
+          >Starship HUD</a
+        >
+        <nav aria-label="Main">
+          <a href="#how-it-plays">How it plays</a><a href="#consoles">Consoles</a><a href="#gm-tools">GM tools</a
+          ><a href="#widgets">Widgets</a
+          ><a href="https://github.com/brentonmallen1/StarshipHUD/tree/main/docs-user">Docs</a
+          ><a href="#launch">Install</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="home">
+      <section id="top">
+        <div class="wrap">
+          <div class="top">
+            <h1>Live ship consoles for sci-fi tabletop games.</h1>
+            <p>
+              Each player gets a screen for their station. The GM controls the ship behind it. When something happens,
+              the crew sees it on their consoles and decides what to do.
+            </p>
+          </div>
+          <div class="play hero">
+            <div>
+              <span class="cap">What the players see</span>
+              <div class="board" id="hb"></div>
+            </div>
+            <div class="side">
+              <h3>What the GM controls</h3>
+              <span>Power grid</span>
+              <div class="pw" id="hp" role="group" aria-label="Power grid"></div>
+              <p id="hr" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="bridge" style="border-top: 1px solid var(--line)">
+        <div class="wrap">
+          <div class="head">
+            <div>
+              <h2>The GM runs the ship. Each player runs a station.</h2>
+              <p class="sub">
+                You are the host. Players scan a code to join from a laptop or tablet, then pick a station. What you do
+                shows up on their screens right away.
+              </p>
+            </div>
+          </div>
+          <div class="host">
+            <div class="gmx" id="ga" role="group" aria-label="GM action">
+              <div>
+                <small>Host</small>
+                <h3>GM</h3>
+              </div>
+            </div>
+            <svg id="bl2" preserveAspectRatio="none" viewBox="0 0 100 100" aria-hidden="true"></svg>
+            <ol class="sta" id="sl" aria-live="polite"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="explore" style="border-top: 1px solid var(--line)">
+        <div class="wrap">
+          <div class="head"><h2>See each part in detail.</h2></div>
+          <div class="cards">
+            <a href="#how-it-plays"
+              ><img src="img/p-medium.webp" alt="" />
+              <h3>How it plays</h3>
+              <p>What the GM starts, what the crew sees, and what they can do about it.</p></a
+            ><a href="#consoles"
+              ><img src="img/theme-amber.webp" alt="" />
+              <h3>Consoles</h3>
+              <p>Build a screen for each station and pick a theme.</p></a
+            ><a href="#gm-tools"
+              ><img src="img/g-battle-quick_scenarios.webp" alt="" />
+              <h3>GM tools</h3>
+              <p>Connected systems, scenarios and your own control panels.</p></a
+            ><a href="#widgets"
+              ><img src="img/c-guns-radar.webp" alt="" />
+              <h3>Widgets</h3>
+              <p>All 35, for the crew, the ship and the GM.</p></a
+            >
+          </div>
+        </div>
+      </section>
+
+      <section id="launch">
+        <div class="wrap two">
+          <div>
+            <h2>Host it yourself.</h2>
+            <p style="margin-top: 14px">Free and open source. You need Docker, and it comes with a demo ship to try.</p>
+            <div class="row">
+              <a class="btn go" href="https://github.com/brentonmallen1/StarshipHUD">Get it on GitHub</a
+              ><a
+                class="btn"
+                href="https://github.com/brentonmallen1/StarshipHUD/blob/main/docs-user/getting-started/first-run.md"
+                >First run guide</a
+              >
+            </div>
+          </div>
+          <div class="term">
+            <pre id="cmd">
+git clone https://github.com/brentonmallen1/StarshipHUD.git
+cd StarshipHUD
+docker compose up -d</pre>
+            <button id="cp">Copy</button>
+          </div>
+        </div>
+        <div class="wrap"><dl class="also" id="ls2" style="margin-top: 44px"></dl></div>
+      </section>
+    </main>
+
+    <main id="how-it-plays" class="page" hidden>
+      <div class="wrap doc">
+        <aside class="otp" aria-label="On this page">
+          <b>On this page</b>
+          <div class="toc">
+            <a href="#play">Telling the story</a><a href="#crew-work">Hands-on work</a
+            ><a href="#also-0">More for players</a>
+          </div>
+        </aside>
+        <div>
+          <div class="ph">
+            <h1>How it plays</h1>
+            <p>The GM changes the ship. The crew sees it on their consoles and responds from the same screen.</p>
+          </div>
+          <section id="play">
+            <div class="wrap">
+              <div class="head">
+                <div>
+                  <h2>Tell the story through the ship.</h2>
+                  <p class="sub">
+                    Players don't need to be told that something is wrong. They find out the way their characters do,
+                    act from the same screen, and stay in the story.
+                  </p>
+                </div>
+                <div class="row" id="pt" role="group" aria-label="Example"></div>
+              </div>
+              <div class="turn" id="pv"></div>
+            </div>
+          </section>
+
+          <section id="crew-work">
+            <div class="wrap">
+              <div class="head">
+                <div>
+                  <h2>Give the crew hands-on work.</h2>
+                  <p class="sub">
+                    Encrypted messages stay unreadable until someone decrypts them. Cargo has to fit into limited hold
+                    space.
+                  </p>
+                </div>
+                <div class="row" id="mt" role="group" aria-label="Crew job"></div>
+              </div>
+              <div class="play">
+                <div class="mini"><img id="mv" alt="" /></div>
+                <div class="side" id="mi" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="also-0">
+            <div class="head"><h2>More for players.</h2></div>
+            <dl class="also" id="ls0"></dl>
+          </section>
+          <a class="btn next" href="#consoles">Next: Consoles</a>
+        </div>
+      </div>
+    </main>
+
+    <main id="consoles" class="page" hidden>
+      <div class="wrap doc">
+        <aside class="otp" aria-label="On this page">
+          <b>On this page</b>
+          <div class="toc">
+            <a href="#build">Build a console</a><a href="#kinds">Widgets</a><a href="#looks">Themes</a>
+          </div>
+        </aside>
+        <div>
+          <div class="ph">
+            <h1>Consoles</h1>
+            <p>Each station gets its own screen, built from widgets and styled to match your ship.</p>
+          </div>
+          <section id="build">
+            <div class="wrap">
+              <div class="head">
+                <div>
+                  <h2>Build a console for each station.</h2>
+                  <p class="sub">
+                    Choose the widgets and where they go. Players open their console on a laptop or tablet, and it
+                    always fits the screen.
+                  </p>
+                </div>
+                <div class="row" id="bt" role="group" aria-label="Example layout"></div>
+              </div>
+              <div class="play">
+                <div class="board" id="bb"></div>
+                <div class="side">
+                  <div class="count" id="bc" aria-live="polite"></div>
+                  <ol class="parts" id="bl"></ol>
+                  <div class="row"><button id="ba">Place all</button><button id="bx">Clear</button></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="kinds">
+            <div class="wrap">
+              <div class="head"><h2>35 widgets to build with.</h2></div>
+              <div class="sets">
+                <div>
+                  <h3>Player and ship widgets</h3>
+                  <p>What the crew reads and operates: systems, weapons, contacts, cargo and messages.</p>
+                  <div class="strip" id="st"></div>
+                  <a class="btn go" href="#widgets">See all 31</a>
+                </div>
+                <div>
+                  <h3>GM widgets</h3>
+                  <p>What you use to run the session: scenarios, clocks, timers and sound.</p>
+                  <div class="strip g" id="sg"></div>
+                  <a class="btn" href="#gm-widgets">See all 4</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="looks">
+            <div class="wrap">
+              <div class="head">
+                <h2>Five themes.</h2>
+                <div class="row" id="lk" role="group" aria-label="Ship theme"></div>
+              </div>
+              <div class="crt">
+                <img id="lv" loading="lazy" src="img/theme-baseline.webp" alt="Command console in the Baseline theme" />
+              </div>
+            </div>
+          </section>
+
+          <a class="btn next" href="#gm-tools">Next: GM tools</a>
+        </div>
+      </div>
+    </main>
+
+    <main id="gm-tools" class="page" hidden>
+      <div class="wrap doc">
+        <aside class="otp" aria-label="On this page">
+          <b>On this page</b>
+          <div class="toc">
+            <a href="#wire">Connected systems</a><a href="#script">Scenarios</a><a href="#run">GM panels</a
+            ><a href="#also-1">More for the GM</a>
+          </div>
+        </aside>
+        <div>
+          <div class="ph">
+            <h1>GM tools</h1>
+            <p>
+              Prepare events before the session and start them during play. The consoles deliver them, so you don't have
+              to stop the scene to explain.
+            </p>
+          </div>
+          <div class="job" id="wire">
+            <div class="head">
+              <div>
+                <h2>Connect the ship's systems</h2>
+                <p>
+                  Set what depends on what. When one system fails, everything it feeds fails with it. Click a system to
+                  try it.
+                </p>
+              </div>
+              <button id="wx">Repair all</button>
+            </div>
+            <div class="wires" id="wd"></div>
+          </div>
+
+          <div class="job" id="script">
+            <div class="head">
+              <div>
+                <h2>Prepare scenarios</h2>
+                <p>
+                  Put a chain of events together, with delays between them. Start it with a button or a timer. You can
+                  rehearse it first and undo it afterwards.
+                </p>
+              </div>
+              <div class="row"><button class="go" id="sr">Play example</button><button id="su">Reset</button></div>
+            </div>
+            <ol class="flow" id="sf"></ol>
+          </div>
+
+          <div class="job" id="run">
+            <div class="head">
+              <div>
+                <h2>Arrange your own GM panels</h2>
+                <p>
+                  Keep what you need for a session on one screen that players never see. Make as many panels as you
+                  want.
+                </p>
+              </div>
+              <div class="row" id="gt" role="group" aria-label="GM panel"></div>
+            </div>
+            <div class="pan"><div class="board" id="gb"></div></div>
+          </div>
+          <section id="also-1">
+            <div class="head"><h2>More for the GM.</h2></div>
+            <dl class="also" id="ls1"></dl>
+          </section>
+          <a class="btn next" href="#widgets">Next: Widgets</a>
+        </div>
+      </div>
+    </main>
+
+    <main id="library" hidden>
+      <div class="wrap lib">
+        <aside>
+          <input id="q" type="search" placeholder="Find a widget" aria-label="Find a widget" />
+          <div class="tabs" id="tb"><a href="#widgets">Player</a><a href="#gm-widgets">GM</a></div>
+          <div class="toc" id="toc"></div>
+        </aside>
+        <div>
+          <h1 id="lh"></h1>
+          <p id="lp"></p>
+          <div id="cat"></div>
+          <p id="none" hidden>No widget matches that.</p>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Free and open source, GPL-3.0</span><a href="https://github.com/brentonmallen1/StarshipHUD">GitHub</a
+        ><a href="https://github.com/brentonmallen1/StarshipHUD/issues">Report a problem</a>
+      </div>
+    </footer>
+  </body>
+</html>
