@@ -154,7 +154,10 @@ button:hover,
 .btn:hover {
   border-color: var(--accent);
 }
-:focus-visible {
+[tabindex='-1']:focus {
+  outline: none;
+}
+:focus-visible:not([tabindex='-1']) {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

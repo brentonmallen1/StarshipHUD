@@ -32,6 +32,35 @@ test.describe('website', () => {
     }
   });
 
+  test('the marker follows the reader to the bottom of a page', async ({ page }) => {
+    await openSite(page);
+    for (const id of PAGES) {
+      await page.locator(`header nav a[href="#${id}"]`).click();
+      await page.locator(`#${id} .toc a`).first().click();
+      // The jump from the click may still be under way and undo the first scroll
+      await expect(async () => {
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await expect(page.locator(`#${id} .toc a`).last()).toHaveAttribute('aria-current', 'true', { timeout: 300 });
+      }).toPass({ timeout: 5_000 });
+    }
+  });
+
+  test('a link to another page moves focus there, and Back returns to the same place', async ({ page }) => {
+    await openSite(page);
+    await page.locator('header nav a[href="#how-it-plays"]').click();
+    await expect(page.locator('#how-it-plays h1')).toBeFocused();
+    await expect(page.locator('header nav [aria-current="page"]')).toHaveText('How it plays');
+    const link = page.getByRole('link', { name: 'See the widget' });
+    await link.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => scrollY);
+    expect(left).toBeGreaterThan(100);
+    await link.click();
+    await expect(page.locator('#w-transmission-console h3')).toBeFocused();
+    await page.goBack();
+    await expect(page.locator('#how-it-plays')).toBeVisible();
+    expect(await page.evaluate(() => scrollY)).toBe(left);
+  });
+
   test('every button works, and every picture is there', async ({ page }) => {
     test.setTimeout(60_000);
     const problems = await openSite(page);

@@ -564,7 +564,7 @@
     [
       'For players',
       [
-        ['Status at a glance', 'Every status has its own color, shape and motion'],
+        ['Status at a glance', 'Color, shape and motion show how each system is doing'],
         ['Contacts and sensors', 'Threat levels, dossiers, a radar and a hex sector map'],
         ['Transmissions', 'The crew has to decrypt them to read them'],
         ['Tasks', 'Jobs that players claim and complete'],
@@ -588,8 +588,8 @@
       [
         ['One container', 'Docker or Unraid, one SQLite file'],
         ['Live', 'Changes reach every console within a second'],
-        ['Login is optional', 'Turn it on before you go online'],
-        ['Server-side rules', 'Players see only what you transmit'],
+        ['Trusted table', 'Without login, anyone with the link can open the GM side'],
+        ['Optional login', 'The server then sends players only what you transmit'],
       ],
     ],
   ];
@@ -910,7 +910,7 @@
   let set = 0; // 0 = player and ship widgets, 1 = GM widgets
   const HEAD = [
     ['Player and ship widgets', 'What the crew reads and operates. You can put these on GM panels too.'],
-    ['GM widgets', 'What you use to run the session. Put them on a GM panel, which players cannot see.'],
+    ['GM widgets', 'What you use to run the session. Put them on a GM panel, apart from the player consoles.'],
   ];
   function show() {
     const q = $('q').value.trim().toLowerCase();
@@ -940,15 +940,20 @@
   // Pages in one file: the hash names a page, or a section and so the page that holds it
   const nav = [...document.querySelectorAll('nav a[href^="#"]')],
     mains = [...document.querySelectorAll('main')];
-  let here = null;
+  let here = null,
+    back = null;
   function spy() {
     if (!here) return;
     const as = [...here.querySelectorAll('.toc a')].filter((a) => a.offsetParent && !a.hidden),
       end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
     if (!as.length) return;
-    // The bottom of a page can leave its last sections below the line, so a section picked by its link wins there
+    // The bottom of a page can leave its last sections below the line, so a section picked by its link wins there while it is in view
     let cur = as.filter((a) => $(a.hash.slice(1)).getBoundingClientRect().top <= innerHeight * 0.35).pop() || as[0];
-    if (end && scrollY) cur = as.find((a) => a.hash === location.hash) || as.at(-1);
+    if (end && scrollY)
+      cur =
+        as.find(
+          (a) => a.hash === location.hash && $(a.hash.slice(1)).getBoundingClientRect().bottom > innerHeight * 0.2,
+        ) || as.at(-1);
     if (cur.classList.contains('on')) return;
     here.querySelectorAll('.toc a').forEach((a) => {
       a.classList.toggle('on', a === cur);
@@ -973,16 +978,35 @@
     mains.forEach((m) => (m.hidden = m !== here));
     document.title =
       (here.id === 'home' ? '' : (lib ? 'Widgets' : here.querySelector('h1').textContent) + ' | ') + 'Starship HUD';
-    nav.forEach((a) => a.classList.toggle('on', a.hash === (lib ? '#widgets' : '#' + here.id)));
+    nav.forEach((a) => {
+      const on = a.hash === (lib ? '#widgets' : '#' + here.id);
+      a.classList.toggle('on', on);
+      on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    });
     if (lib) {
       set = +(h === 'gm-widgets' || C[GM][1].some((w) => id(w[0]) === h));
       $('q').value = '';
       show();
     }
-    if (el && el !== here) el.scrollIntoView({ behavior: lib || was !== here ? 'instant' : 'smooth' });
+    if (was && was !== here) {
+      // The link that was followed is hidden now, so keyboard and screen reader users continue from the new heading
+      const heading = (el && el !== here && el.querySelector('h2,h3')) || here.querySelector('h1');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+    if (back !== null) scrollTo({ top: back, behavior: 'instant' });
+    else if (el && el !== here)
+      el.scrollIntoView({ behavior: lib || was !== here || calm.matches ? 'instant' : 'smooth' });
     else if (h || was) scrollTo({ top: 0, behavior: 'instant' });
+    back = null;
     spy();
   }
+  // Back returns to the place the reader left, which is kept with the history entry when a link is followed
+  history.scrollRestoration = 'manual';
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('a[href^="#"]')) history.replaceState({ y: scrollY }, '');
+  });
+  addEventListener('popstate', (e) => (back = e.state?.y ?? null));
   addEventListener('hashchange', route);
   route();
   addEventListener('scroll', () => requestAnimationFrame(spy), { passive: true });
