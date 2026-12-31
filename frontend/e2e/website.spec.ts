@@ -105,6 +105,32 @@ test.describe('website', () => {
     expect(problems).toEqual([]);
   });
 
+  test("a click on the GM's screen changes the player's screen at once", async ({ page }) => {
+    await openSite(page);
+    // Motion on, because a fade would only play then
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const player = page.locator('#dp img:not(.off)');
+    const examples = page.locator('#dt button');
+    await expect(examples).toHaveCount(3);
+    for (const example of await examples.all()) {
+      await example.click();
+      await expect(player).toHaveAttribute('src', /-pl-0\.webp$/);
+      const before = await page.locator('#dpt').textContent();
+      await expect(page.locator('#dp img.off')).toHaveJSProperty('complete', true);
+      // Read in the same moment as the click: the new picture is loaded and nothing is fading
+      const after = await page.evaluate(() => {
+        document.querySelector<HTMLElement>('#dg .tap')!.click();
+        const shown = document.querySelector<HTMLImageElement>('#dp img:not(.off)')!;
+        const moving = document.querySelector('#dp')!.getAnimations({ subtree: true }).length;
+        return { src: shown.src, ready: shown.complete && shown.naturalWidth > 0, moving };
+      });
+      expect(after).toEqual({ src: expect.stringMatching(/-pl-1\.webp$/), ready: true, moving: 0 });
+      await expect(page.locator('#dpt')).not.toHaveText(before!);
+      await page.getByRole('button', { name: 'Start over' }).click();
+      await expect(player).toHaveAttribute('src', /-pl-0\.webp$/);
+    }
+  });
+
   test('the whole menu fits on one line from tablets up', async ({ page }) => {
     await openSite(page);
     await page.evaluate(() => document.fonts.ready);

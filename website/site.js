@@ -404,59 +404,91 @@
   phone.addEventListener('change', wire);
   wire();
 
-  // Bridge: one GM action, and what each station's screen shows. No entry means nothing new for that station
-  const B = {
-    'Fail the power grid': [
-      ['Power grid: Critical', 'out'],
-      ['Shields: Critical', 'out'],
-      ['Sensors: Critical', 'out'],
-      ['Comms: Critical', 'out'],
+  // Both sides of one GM action. Each picture is a real screen, taken before and after the click.
+  // Boxes are percent of the picture: the control the GM clicks, and what changes for the player
+  const D = [
+    [
+      'radar',
+      'Reveal a ship',
+      'Sensors',
+      'Reveal the raider',
+      ['You placed a raider before the session. It is still hidden.', 'You reveal the raider with one click.'],
+      ['The radar shows only an ore hauler.', 'A raider appears on the radar, and it is closing in.'],
+      [25.8, 12.74, 4.0, 6.01],
+      [44.1, 43.1, 8.6, 10],
     ],
-    'Send in a raider': [
-      ['Condition red', 'out'],
-      ['Condition red', 'out'],
-      ['New contact, closing', 'low'],
-      ['Raider is hailing', 'low'],
+    [
+      'call',
+      'Send a message',
+      'Communications',
+      'Transmit the distress call',
+      ['You wrote a distress call before the session.', 'You transmit it when the scene needs it.'],
+      ['No messages yet.', 'Outpost Sigma is calling for help. The crew decides whether to answer.'],
+      [84.53, 42.9, 7.93, 4.96],
+      [6.11, 42.92, 87.33, 21.27],
     ],
-    'Send a distress call': [, , , ['Message from Outpost Sigma', 'low']],
+    [
+      'alert',
+      'Sound red alert',
+      'Gunnery',
+      'Run the Red Alert scenario',
+      ['Your own panel has a button for each scenario you prepared.', 'You run Red Alert.'],
+      ['Condition green. The weapon safeties are on.', 'Every console turns red, and the weapon safeties go off.'],
+      [6.22, 45.68, 41.11, 8.38],
+    ],
+  ];
+  let dx = 0,
+    done = false;
+  const box = (p, c) =>
+    p ? `<i class="${c}" style="left:${p[0]}%;top:${p[1]}%;width:${p[2]}%;height:${p[3]}%"></i>` : '';
+  $('dt').innerHTML = D.map((d, i) => `<button data-i="${i}" aria-pressed="${!i}">${d[1]}</button>`).join('');
+  $('dv').innerHTML =
+    '<figure><figcaption><small>GM</small><b>Your screen</b></figcaption><div class="scr" id="dg"></div><p id="dgt"></p><button class="go" id="db"></button></figure>' +
+    '<figure><figcaption><small>Player</small><b id="dn"></b></figcaption><div class="scr" id="dp"></div><p id="dpt" aria-live="polite"></p></figure>';
+  // The before and after pictures stay on the page, so the change is instant instead of a blink while one loads
+  const screen = (el, name, alt, mark) => {
+    if (el.dataset.k !== name) {
+      el.dataset.k = name;
+      el.innerHTML = [0, 1].map((i) => `<img src="img/d-${name}-${i}.webp" alt="">`).join('');
+    }
+    el.querySelector('i')?.remove();
+    el.insertAdjacentHTML('beforeend', mark);
+    el.querySelectorAll('img').forEach((im, i) => {
+      im.classList.toggle('off', i !== +done);
+      im.alt = i === +done ? alt : '';
+    });
   };
-  const Q = [
-      ['Engineering', 'All systems operational'],
-      ['Tactical', 'Weapons ready'],
-      ['Sensors', 'No contacts'],
-      ['Comms', 'No new messages'],
-    ],
-    VC = { ok: '--ok', low: '--warn', out: '--crit' };
-  $('ga').insertAdjacentHTML(
-    'beforeend',
-    Object.keys(B)
-      .map((k) => `<button data-k="${k}">${k}</button>`)
-      .join(''),
-  );
-  let act = 'Send in a raider';
-  const bridge = (go) => {
-    const e = B[act] || [];
-    $('ga')
-      .querySelectorAll('button')
-      .forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === act));
-    const line = (i) => `<path d="${phone.matches ? `M40 0V${12.5 + 25 * i}H100` : `M0 50H50V${12.5 + 25 * i}H100`}"/>`;
-    $('bl2').innerHTML =
-      [0, 1, 2, 3].map(line).join('') +
-      `<g class="${go ? 'go' : ''}">${[0, 1, 2, 3]
-        .filter((i) => e[i])
-        .map(line)
-        .join('')}</g>`;
-    $('sl').innerHTML = Q.map(([n, q], i) => {
-      const [t, s] = e[i] || [q, 'ok'];
-      return `<li class="${e[i] ? 'lit' : ''}"><div><span><small>Player ${i + 1}</small><b>${n}</b></span><p style="--c:var(${VC[s]})"><i class="sh ${s}"></i>${t}</p></div></li>`;
-    }).join('');
+  const duo = () => {
+    const [k, , station, act, g, p, at, to] = D[dx],
+      n = +done;
+    screen($('dg'), k + '-gm', `The GM's screen. ${g[n]}`, done ? '' : box(at, 'tap'));
+    screen($('dp'), k + '-pl', `The ${station} console. ${p[n]}`, done ? box(to, 'new') : '');
+    $('dp').classList.toggle('lit', done);
+    $('dn').textContent = `${station} console`;
+    $('dgt').textContent = g[n];
+    $('dpt').textContent = p[n];
+    $('dpt').classList.toggle('on', done);
+    $('db').textContent = done ? 'Start over' : act;
+    $('db').classList.toggle('go', !done);
   };
-  on('ga', (b) => {
-    act = act === b.dataset.k ? '' : b.dataset.k;
-    bridge(1);
+  on('dt', (b) => {
+    press($('dt'), b);
+    dx = +b.dataset.i;
+    done = false;
+    duo();
   });
-  phone.addEventListener('change', () => bridge());
-  bridge();
+  const flip = () => {
+    done = !done;
+    duo();
+  };
+  $('db').addEventListener('click', flip);
+  $('dg').addEventListener('click', (e) => e.target.matches('.tap') && flip());
+  addEventListener('load', () =>
+    D.slice(1).forEach(([k]) =>
+      ['gm-0', 'gm-1', 'pl-0', 'pl-1'].forEach((s) => (new Image().src = `img/d-${k}-${s}.webp`)),
+    ),
+  );
+  duo();
 
   // Script it: only effects that scenarios really have
   const F = [
