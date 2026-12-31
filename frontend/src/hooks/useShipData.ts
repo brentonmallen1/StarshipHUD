@@ -129,11 +129,12 @@ export function useSystemStatesMap(shipIdOverride?: string) {
   return { data: statesMap, states, ...rest };
 }
 
-export function useEvents(shipIdOverride?: string, limit = 50) {
+/** The GM's list of one type, with drafts. In a list of all types, newer events would push an old draft out of reach. */
+export function useEventsOfType(type: string, shipIdOverride?: string) {
   const shipId = useEffectiveShipId(shipIdOverride);
   return useQuery({
-    queryKey: ['events', shipId, limit],
-    queryFn: () => eventsApi.list(shipId!, { limit }),
+    queryKey: ['events', shipId, 'gm', type],
+    queryFn: () => eventsApi.list(shipId!, { types: type, limit: 500 }),
     refetchInterval: livePoll(2000),
     enabled: !!shipId,
   });
@@ -546,11 +547,11 @@ export function useTransmissions(shipIdOverride?: string, limit = 20) {
 }
 
 // All transmissions for GM view (includes drafts)
-export function useAllTransmissions(shipIdOverride?: string, limit = 50) {
+export function useAllTransmissions(shipIdOverride?: string) {
   const shipId = useEffectiveShipId(shipIdOverride);
   return useQuery({
-    queryKey: ['transmissions-all', shipId, limit],
-    queryFn: () => eventsApi.list(shipId!, { limit, types: 'transmission_received' }),
+    queryKey: ['transmissions-all', shipId],
+    queryFn: () => eventsApi.list(shipId!, { limit: 500, types: 'transmission_received' }),
     refetchInterval: livePoll(3000),
     enabled: !!shipId,
   });

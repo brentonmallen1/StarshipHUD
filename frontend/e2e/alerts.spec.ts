@@ -164,3 +164,27 @@ test('an alert and a log entry prepared earlier come first when the GM shows the
   await expect(page.locator('.log-entry__message').first()).toBeVisible();
   await request.delete(`/api/ships/${ship}`);
 });
+
+test('the GM still finds what they prepared long ago', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const event = (type: string, message: string, more = {}) =>
+    request.post('/api/events', { data: { ship_id: ship, type, severity: 'info', message, ...more } });
+  await event('alert', 'Prepared alert', { transmitted: false });
+  await event('log_entry', 'Prepared entry', { transmitted: false, source: 'gm' });
+  await event('transmission_received', 'Prepared message', { transmitted: false, data: { sender_name: 'Old friend' } });
+  // More of each than the pages used to read
+  for (let batch = 0; batch < 4; batch++) {
+    await Promise.all(Array.from({ length: 52 }, (_, i) => event('status_change', `Routine ${batch}-${i}`)));
+  }
+  await Promise.all(Array.from({ length: 52 }, (_, i) => event('transmission_received', `Routine message ${i}`)));
+
+  await page.addInitScript(() => localStorage.setItem('starship-hud-role', 'gm'));
+  await page.goto(`/${ship}/admin/alerts`);
+  for (const [section, message] of [['Alerts', 'Prepared alert'], ['Log', 'Prepared entry']]) {
+    await page.locator('.section-collapse-toggle', { hasText: section }).click();
+    await expect(page.getByRole('cell', { name: message, exact: true })).toBeVisible();
+  }
+  await page.goto(`/${ship}/admin/transmissions`);
+  await expect(page.getByText('Old friend')).toBeVisible();
+  await request.delete(`/api/ships/${ship}`);
+});
