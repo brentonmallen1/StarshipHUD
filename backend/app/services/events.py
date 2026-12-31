@@ -23,7 +23,7 @@ import aiosqlite
 from app.services.errors import NotFoundError, ValidationError
 
 # Maximum number of system-generated events to keep per ship.
-# GM-injected events (source='gm') are exempt from this limit.
+# What the GM wrote is exempt: log entries (source='gm'), transmissions, and alerts players haven't got yet.
 SYSTEM_EVENT_CAP = 250
 # While a session's recap isn't shared, its events are kept beyond that cap, because the GM
 # writes the recap from them. This still bounds a session that nobody ends.
@@ -38,14 +38,20 @@ def now_iso() -> str:
 
 
 async def prune_system_events(db: aiosqlite.Connection, ship_id: str) -> None:
-    """Drop cleared alerts, and the oldest system events beyond the caps above (GM events are exempt)."""
+    """Drop cleared alerts, and the oldest system events beyond the caps above.
+
+    Age counts from when players got an entry, or an alert prepared long ago would go right after it is shown.
+    """
     await db.execute(
         """
+        WITH logged AS (
+            SELECT id, COALESCE(transmitted_at, created_at) AS logged_at, cleared,
+                source = 'system' AND type != 'transmission_received' AND (type != 'alert' OR transmitted) AS capped
+            FROM events WHERE ship_id = :ship
+        )
         DELETE FROM events WHERE id IN (
             SELECT id FROM (
-                SELECT id, COALESCE(transmitted_at, created_at) AS logged_at, cleared, source = 'system' AS capped,
-                    ROW_NUMBER() OVER (PARTITION BY source = 'system', cleared ORDER BY created_at DESC) AS age
-                FROM events WHERE ship_id = :ship
+                SELECT *, ROW_NUMBER() OVER (PARTITION BY capped, cleared ORDER BY logged_at DESC) AS age FROM logged
             )
             WHERE (capped AND age > :session_cap) OR ((cleared OR (capped AND age > :cap)) AND NOT EXISTS (
                 SELECT 1 FROM game_sessions WHERE ship_id = :ship AND shared_at IS NULL

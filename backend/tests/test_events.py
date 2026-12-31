@@ -242,6 +242,35 @@ class TestEventPruning:
         events = resp.json()
         assert len(events) <= 250
 
+    async def test_what_the_gm_prepared_is_not_pruned(self, client, ship):
+        # Given an alert and two transmissions that the GM wrote, one of them already sent
+        prepared = await create_event(client, ship["id"], message="Prepared", transmitted=False)
+        kept = [
+            prepared,
+            await create_event(client, ship["id"], type="transmission_received", transmitted=False),
+            await create_event(client, ship["id"], type="transmission_received"),
+        ]
+        routine = await create_event(client, ship["id"], type="status_change")
+
+        async def status_of(event):
+            return (await client.get(f"/api/events/{event['id']}")).status_code
+
+        # When more system events follow than the ship keeps
+        for i in range(255):
+            await create_event(client, ship["id"], type="status_change", message=f"System {i}")
+        # Then only the routine one is gone
+        assert await status_of(routine) == 404
+        assert [await status_of(e) for e in kept] == [200, 200, 200]
+
+        # And the alert counts as new when players get it, not as the oldest event
+        await client.patch(f"/api/events/{prepared['id']}", json={"transmitted": True})
+        await create_event(client, ship["id"], type="status_change")
+        assert await status_of(prepared) == 200
+        # Until it is as old as any other event that goes
+        for i in range(255):
+            await create_event(client, ship["id"], type="status_change", message=f"Later {i}")
+        assert await status_of(prepared) == 404
+
     async def test_gm_events_not_pruned(self, client, ship):
         """GM events should never be pruned regardless of count."""
         # Create some GM events
