@@ -664,7 +664,7 @@
 }
 
 /* ============================================
-   Mobile Accordion View (< 850px)
+   Mobile Accordion View (narrow or low windows)
    ============================================ */
 
 /* Hide mobile view by default, show radial view */
@@ -672,7 +672,8 @@
   display: none;
 }
 
-@media (max-width: 850px) {
+/* 540px: under a condition band, a lower window has no room for the circles around the ship */
+@media (max-width: 850px), (max-height: 540px) {
   /* Hide radial view on mobile */
   .radial-container,
   .panel-index-name {
