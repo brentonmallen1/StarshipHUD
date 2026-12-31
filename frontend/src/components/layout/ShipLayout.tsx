@@ -8,6 +8,8 @@ import { AudioPlayerProvider } from '../../contexts/AudioPlayerContext';
 import { SignalLostContext } from '../../contexts/SignalLostContext';
 import { ScenarioAudio } from '../ScenarioAudio';
 import { Klaxon } from '../Klaxon';
+import { ConsoleOffline } from '../ui/ConsoleOffline';
+import { isViewscreen } from '../../utils/viewscreen';
 import './Layout.css';
 import { D20Loader } from '../ui/D20Loader';
 
@@ -51,7 +53,8 @@ export function ShipLayout() {
   // refetch keeps the cached ship and shows the signal-lost notice instead,
   // so a backend restart mid-scene doesn't eject every player.
   if (!shipId || isApiError(error, 404) || (error && !ship)) {
-    return <Navigate to="/ships" replace />;
+    // The ship list would show the GM's other ships on the TV
+    return isViewscreen() ? <ConsoleOffline title="No signal" description="This ship can't be reached." /> : <Navigate to="/ships" replace />;
   }
 
   // Loading state

@@ -33,6 +33,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   // Per-ship role override (ship_access.role_override), e.g. GM of one ship
   // but a player on another. Same query key as useMyShips, so it's shared.
   const shipId = useMatch('/:shipId/*')?.params.shipId;
+  const onViewscreen = !!useMatch('/:shipId/viewscreen/*');
   const { data: myShips } = useQuery({
     queryKey: ['my-ships'],
     queryFn: () => authApi.myShips(),
@@ -62,7 +63,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
   // Calculate effective role
   const effectiveRole = useMemo((): Role => {
-    if (isLoading) return 'player';
+    // Everyone at the table reads the viewscreen, whoever opened it
+    if (isLoading || onViewscreen) return 'player';
 
     // If auth is enabled, use the user's role from the server (admins are
     // never overridden; matches get_effective_role on the backend)
@@ -73,7 +75,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
     // If auth is disabled, use the local role (for backward compatibility / dev mode)
     return localRole;
-  }, [authEnabled, user, localRole, isLoading, shipRoleOverride]);
+  }, [authEnabled, user, localRole, isLoading, onViewscreen, shipRoleOverride]);
 
   // Role setter - only works when auth is disabled
   const setRole = (newRole: Role) => {

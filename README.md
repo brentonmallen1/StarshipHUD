@@ -119,6 +119,8 @@ colour alone.
   between installs.
 - **Scan to join**: the GM's Join button shows a QR code that opens the ship on a phone or tablet,
   and lists who is at which console.
+- **Viewscreen**: put any player console in a window of its own for the TV, and switch what it shows
+  from your screen. It shows only what players may see.
 - **Player view**: switch to any player console from the admin header to see what the crew sees.
 
 ### Under the hood
