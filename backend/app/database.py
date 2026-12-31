@@ -155,6 +155,8 @@ CREATE TABLE IF NOT EXISTS game_sessions (
     ended_at TEXT,
     recap TEXT NOT NULL DEFAULT '',
     shared_at TEXT,
+    posture_at_start TEXT, -- the log may not reach back to when it was set
+    highlights TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

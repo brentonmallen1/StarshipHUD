@@ -83,7 +83,7 @@ async def finish_task(
         "task_completed",
         message,
         severity="info" if status == "succeeded" else "warning",
-        data={"task_id": task_id, "status": status},
+        data={"task_id": task_id, "status": status, "station": task["station"]},
         transmitted=apply_outcomes,
     )
     await db.commit()

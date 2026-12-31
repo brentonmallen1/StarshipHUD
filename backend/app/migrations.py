@@ -1290,6 +1290,14 @@ async def _m54_cleared_alerts(db: aiosqlite.Connection):
         await db.execute("ALTER TABLE events ADD COLUMN cleared INTEGER NOT NULL DEFAULT 0")
 
 
+async def _m55_session_highlights(db: aiosqlite.Connection):
+    cursor = await db.execute("PRAGMA table_info(game_sessions)")
+    columns = {row[1] for row in await cursor.fetchall()}
+    for column in ("posture_at_start", "highlights"):
+        if column not in columns:
+            await db.execute(f"ALTER TABLE game_sessions ADD COLUMN {column} TEXT")
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1367,4 +1375,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (52, "Create game_sessions table", _m52_create_game_sessions),
     (53, "Create recap_settings and recap_requests, add in_recap to crew", _m53_recap_drafts),
     (54, "Add cleared to events", _m54_cleared_alerts),
+    (55, "Add highlights to game_sessions", _m55_session_highlights),
 ]
