@@ -21,8 +21,9 @@ export function ShipSelector() {
 
   // Auto-redirect players with exactly one ship. GMs stay so they can still
   // reach Create/Import Ship.
+  const entersOnlyShip = !isGM && myShips?.length === 1;
   useEffect(() => {
-    if (!isGM && myShips && myShips.length === 1) {
+    if (entersOnlyShip) {
       const ship = myShips[0];
       // If default panel exists, go there; otherwise go to panels index
       const target = ship.default_panel_slug
@@ -30,7 +31,7 @@ export function ShipSelector() {
         : `/${ship.ship_id}/panels`;
       navigate(target, { replace: true });
     }
-  }, [myShips, navigate, isGM]);
+  }, [myShips, navigate, entersOnlyShip]);
 
   const handleSelectShip = (ship: MyShipAccess) => {
     // Navigate to default panel if set, otherwise to panels index
@@ -44,7 +45,8 @@ export function ShipSelector() {
     navigate(`/${ship.id}/panels`);
   };
 
-  if (isLoading) {
+  // The list would flash up for a moment before the ship opens
+  if (isLoading || entersOnlyShip) {
     return (
       <div className="ship-selector">
         <div className="loading-screen">
