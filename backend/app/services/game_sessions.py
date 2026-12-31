@@ -104,7 +104,7 @@ async def delete(db: aiosqlite.Connection, session_id: str) -> None:
 async def events_during(db: aiosqlite.Connection, session: dict) -> list[dict]:
     """The ship log of a session, oldest first, as rows of the events table.
 
-    An entry that the GM wrote earlier belongs to the session in which players first read it,
+    An entry that the GM wrote earlier belongs to the session in which the GM last revealed it,
     and counts as transmitted although they cleared it.
     """
     cursor = await db.execute(
