@@ -31,7 +31,7 @@ async def get_db():
 
 async def init_db():
     """Initialize database schema and apply pending migrations."""
-    from app.migrations import apply_migrations, backup_before_upgrade, get_current_version
+    from app.migrations import apply_migrations, backup_before_upgrade
 
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
 
@@ -46,23 +46,8 @@ async def init_db():
         await db.executescript(SCHEMA)
         await db.commit()
 
-        # Track whether this is a brand-new database (no version table yet)
-        was_fresh = (await get_current_version(db)) == -1
-
         # Apply versioned migrations
         await apply_migrations(db)
-
-        # Seed if this is a brand-new database, it's empty, and seeding is enabled.
-        # In Docker, the entrypoint handles this by copying the template DB.
-        # This fallback covers dev workflow (no Docker, no template).
-        if was_fresh and settings.seed_demo_ship:
-            cursor = await db.execute("SELECT COUNT(*) FROM ships")
-            count = (await cursor.fetchone())[0]
-            if count == 0:
-                from app.seed import seed_database
-
-                await seed_database(db)
-                print("[init_db] Seeded fresh database with demo data.")
 
 
 SCHEMA = """

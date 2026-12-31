@@ -5,7 +5,7 @@ As the GM, you control the ship behind the scenes while players see the immersiv
 ## Accessing the Admin Panel
 
 1. Open Starship HUD in your browser
-2. Click the role switcher (top right) and select **GM**
+2. Open a console, then its menu, and choose **Admin Panel**. If it isn't there, this browser is a player: open `/ships?role=gm` once, or with login on, sign in as a GM
 3. You'll see the admin navigation with access to all ship management tools
 
 The admin panel is separate from the player view. You can have both open in different tabs—one to manage, one to see what players see.

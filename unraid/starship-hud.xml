@@ -33,5 +33,4 @@
   <Config Name="Admin Username" Target="ADMIN_USERNAME" Default="admin" Mode="" Description="Username for the initial admin account" Type="Variable" Display="always" Required="false" Mask="false">admin</Config>
   <Config Name="Admin Password" Target="ADMIN_PASSWORD" Default="" Mode="" Description="Password for the initial admin account. If empty, a random password will be generated and logged on first startup." Type="Variable" Display="always" Required="false" Mask="true"></Config>
   <Config Name="Session Lifetime (Days)" Target="SESSION_LIFETIME_DAYS" Default="30" Mode="" Description="How many days before login sessions expire" Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
-  <Config Name="Seed Demo Ship" Target="SEED_DEMO_SHIP" Default="true" Mode="" Description="Create demo 'ISV Constellation' ship on first boot. Set to 'false' for a blank database." Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
 </Container>

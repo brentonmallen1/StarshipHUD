@@ -31,7 +31,7 @@ class HolomapLayerBase(BaseModel):
     """Base holomap layer fields."""
 
     name: str = Field(min_length=1)
-    image_url: str = "placeholder"  # URL to deck image or "placeholder" for generated SVG
+    image_url: str = "placeholder"  # URL to deck image or "placeholder" for none
     deck_level: str | None = None
     sort_order: int = 0
     visible: bool = True

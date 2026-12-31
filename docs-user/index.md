@@ -36,7 +36,7 @@ Starship HUD provides a web-based "bridge console" experience for your tabletop 
 ## Getting Started
 
 1. **[Install Starship HUD](getting-started/installation.md)** using Docker
-2. **[Complete first-run setup](getting-started/first-run.md)** with the demo ship
+2. **[Complete first-run setup](getting-started/first-run.md)** and choose a ship
 3. **[Learn about panels](guide/panels.md)** and how to customize them
 4. **[Explore widgets](reference/widgets.md)** to understand what's available
 
@@ -45,7 +45,7 @@ Starship HUD provides a web-based "bridge console" experience for your tabletop 
 Starship HUD is designed to be flexible:
 
 - Start with **one panel** for a single station, or build out the **entire bridge**
-- Use the **demo ship** as-is, or **create your own** from scratch
+- Use a **ready-made ship** as it is, change it, or **create your own** from scratch
 - Run **pre-scripted scenarios**, or improvise with **direct control**
 - Show **detailed system dependencies**, or just **high-level status**
 

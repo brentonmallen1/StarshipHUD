@@ -58,22 +58,9 @@ setup-frontend:
 
 # === Database ===
 
-# Rebuild database with seed data
-db-rebuild:
-    @echo "Rebuilding database with demo data..."
-    rm -f backend/data/starship.db
-    cd backend && uv run python -m app.create_template_db ./data/starship.db
-    @echo "Done. Database ready at backend/data/starship.db"
-
-# Rebuild database without seed data (blank schema + migrations only)
-db-blank:
-    @echo "Rebuilding blank database..."
-    rm -f backend/data/starship.db
-    cd backend && SEED_DEMO_SHIP=false uv run python -c "import asyncio; from app.database import init_db; asyncio.run(init_db())"
-    @echo "Done. Blank database ready at backend/data/starship.db"
-
-# Reset database with seed data (alias for db-rebuild)
-db-reset: db-rebuild
+# Delete the development database; the next start creates an empty one
+db-reset:
+    rm -f backend/data/starship.db backend/data/starship.db-wal backend/data/starship.db-shm
 
 # Open database with sqlite3 CLI
 db-shell:

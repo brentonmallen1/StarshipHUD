@@ -564,6 +564,31 @@ async def test_my_ships_admin_sees_all(auth_client, auth_db, admin_user):
     assert ships[0]["ship_name"] == "Test Ship"
 
 
+async def test_my_ships_lists_every_ship_a_gm_may_open(auth_client, auth_db, player_user):
+    # Given a GM without any access row, who creates a ship
+    await auth_db.execute("UPDATE users SET role = 'gm' WHERE id = ?", (player_user["id"],))
+    await auth_db.commit()
+    login = await auth_client.post(
+        "/api/auth/login",
+        json={"username": player_user["username"], "password": player_user["password"]},
+    )
+    created = await auth_client.post("/api/ships", json={"name": "Second"}, cookies=login.cookies)
+    assert created.status_code == 200
+    # And a ship where an override makes them a player
+    await auth_db.execute("INSERT INTO ships (id, name) VALUES ('ship1', 'First')")
+    await auth_db.execute(
+        "INSERT INTO ship_access (id, user_id, ship_id, role_override, can_edit) VALUES ('a1', ?, 'ship1', 'player', 0)",
+        (player_user["id"],),
+    )
+    await auth_db.commit()
+    # Then the list has both, each with the rights that they have there
+    ships = (await auth_client.get("/api/auth/my-ships", cookies=login.cookies)).json()
+    assert [(s["ship_name"], s["role_override"], bool(s["can_edit"])) for s in ships] == [
+        ("First", "player", False),
+        ("Second", None, True),
+    ]
+
+
 async def test_my_ships_player_sees_only_accessible(auth_client, auth_db, player_user):
     """Test player only sees ships they have access to."""
     # Create two ships

@@ -263,7 +263,7 @@ export function AdminShips() {
       <div className="admin-page-header">
         <h2 className="admin-page-title">Ships</h2>
         <button className="btn btn-primary" onClick={() => setShowCreateModal(true)}>
-          + Commission New Ship
+          + New ship
         </button>
       </div>
 
@@ -318,7 +318,7 @@ export function AdminShips() {
 
       {ships?.length === 0 && (
         <div className="empty-state">
-          <p>No ships found. Commission your first vessel to get started.</p>
+          <p>No ships yet. Create one to get started.</p>
         </div>
       )}
 

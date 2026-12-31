@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from './console';
 
 async function blankShip(request: APIRequestContext): Promise<string> {
-  const res = await request.post('/api/ships', { data: { name: 'Alert Test', seed_type: 'blank' } });
+  const res = await request.post('/api/ships', { data: { name: 'Alert Test' } });
   return (await res.json()).id;
 }
 

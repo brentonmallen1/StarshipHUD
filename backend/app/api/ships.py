@@ -7,25 +7,16 @@ from datetime import UTC, datetime
 
 import aiosqlite
 from fastapi import APIRouter, Depends, HTTPException
-from nanoid import generate
 
 from app.database import get_db
 from app.models.base import Posture
-from app.models.ship import Ship, ShipCreate, ShipUpdate
-from app.seed import create_ship_with_seed
+from app.models.ship import Ship, ShipCreate, ShipUpdate, StarterInfo
+from app.services import starters
 from app.services.authz import AuthzDep, accessible_ship_ids
 from app.services.posture import apply_posture
 from app.utils import safe_json_loads
 
 router = APIRouter()
-
-# 5-char alphanumeric nanoid (URL-safe, no ambiguous chars like 0/O, 1/l/I)
-NANOID_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz"
-
-
-def generate_ship_id() -> str:
-    """Generate a 5-character nanoid for ship IDs."""
-    return generate(NANOID_ALPHABET, 5)
 
 
 def parse_ship_row(row: aiosqlite.Row) -> dict:
@@ -44,6 +35,12 @@ async def list_ships(authz: AuthzDep, db: aiosqlite.Connection = Depends(get_db)
     return [parse_ship_row(row) for row in rows if allowed is None or row["id"] in allowed]
 
 
+@router.get("/starters", response_model=list[StarterInfo])
+async def get_starters():
+    """The ready-made ships that a new ship can start from."""
+    return starters.list_starters()
+
+
 @router.get("/{ship_id}", response_model=Ship)
 async def get_ship(ship_id: str, db: aiosqlite.Connection = Depends(get_db)):
     """Get a ship by ID."""
@@ -56,16 +53,8 @@ async def get_ship(ship_id: str, db: aiosqlite.Connection = Depends(get_db)):
 
 @router.post("", response_model=Ship)
 async def create_ship(ship: ShipCreate, db: aiosqlite.Connection = Depends(get_db)):
-    """Create a new ship with optional seed data."""
-    ship_id = await create_ship_with_seed(
-        db=db,
-        ship_name=ship.name,
-        seed_type=ship.seed_type,
-        ship_class=ship.ship_class,
-        registry=ship.registry,
-        description=ship.description,
-        attributes=ship.attributes,
-    )
+    """Create a ship, blank or from a starter."""
+    ship_id = await starters.create_ship(db, ship)
 
     cursor = await db.execute("SELECT * FROM ships WHERE id = ?", (ship_id,))
     return parse_ship_row(await cursor.fetchone())

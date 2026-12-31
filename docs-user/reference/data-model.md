@@ -26,6 +26,8 @@ You can run multiple ships in one Starship HUD instance, though most campaigns u
 - `description` - Flavor text
 - `attributes` - Custom key/value data
 
+A new ship is blank or a copy of a ready-made one (`starter`: `explorer`, `freighter` or `corvette`).
+
 ---
 
 ### System States

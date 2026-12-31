@@ -203,7 +203,7 @@ async def test_rehearsal_and_failed_runs_leave_nothing_to_undo(client, db, targe
 async def test_a_double_click_undoes_once(concurrent_client):
     """Given two undo requests at the same moment, exactly one is applied."""
     client = concurrent_client
-    ship = (await client.post("/api/ships", json={"name": "Racer", "seed_type": "blank"})).json()
+    ship = (await client.post("/api/ships", json={"name": "Racer"})).json()
     await run(client, ship["id"], {"type": "set_posture", "value": "red"})
     url = f"/api/scenarios/runs/{(await runs(client, ship['id']))[0]['id']}/undo"
 

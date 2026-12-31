@@ -62,7 +62,7 @@ test('a task counts down on screen and leaves the queue when its time is up', as
 test('a weapon fires again after its cooldown', async ({ page, request }) => {
   const shipId = await demoShip(request);
   const assets = await (await request.get(`/api/assets?ship_id=${shipId}`)).json();
-  const weapon = assets.find((a: { id: string }) => a.id.endsWith('asset_torpedoes_fore'));
+  const weapon = assets.find((a: { name: string }) => a.name === 'Fore Torpedo Bay');
   await request.patch(`/api/assets/${weapon.id}`, {
     data: { cooldown: 1, is_armed: true, is_ready: true, status: 'operational', depends_on: [], ammo_current: 5 },
   });
@@ -137,7 +137,7 @@ test('a stopwatch changed to a countdown gets the duration the form shows', asyn
 test('a cooldown that is cleared while it runs still ends', async ({ page, request }) => {
   const shipId = await demoShip(request);
   const assets = await (await request.get(`/api/assets?ship_id=${shipId}`)).json();
-  const weapon = assets.find((a: { id: string }) => a.id.endsWith('asset_torpedoes_fore'));
+  const weapon = assets.find((a: { name: string }) => a.name === 'Fore Torpedo Bay');
   await request.patch(`/api/assets/${weapon.id}`, {
     data: { cooldown: 3, is_armed: true, is_ready: true, status: 'operational', depends_on: [], ammo_current: 5 },
   });

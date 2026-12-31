@@ -32,7 +32,7 @@ The recommended way to run Starship HUD is using Docker Compose.
 
 3. **Access the HUD** at `http://localhost:7891`
 
-That's it! The application comes pre-loaded with a demo ship.
+The app starts without a ship and asks which one you want to start from. See [First Run](first-run.md).
 
 ## Unraid Deployment
 

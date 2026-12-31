@@ -48,7 +48,7 @@ just backend
 # Start frontend only
 just frontend
 
-# Rebuild database with seed data
+# Delete the development database
 just db-reset
 
 # Run tests
@@ -118,7 +118,7 @@ just docs
 | `backend/app/models/base.py` | Core enums and base schemas |
 | `backend/app/database.py` | SQLite schema and migrations |
 | `backend/app/api/system_states.py` | Status calculation reference |
-| `backend/app/seed.py` | Demo data generation |
+| `backend/app/starters/` | The ready-made ships, each an unpacked ship export |
 | `backend/app/main.py` | FastAPI setup and router registration |
 
 ## Adding a New Widget
@@ -182,7 +182,7 @@ docker compose up -d
 
 ### Database issues
 - Reset the database: `just db-reset`
-- This will delete the existing database and recreate it with seed data
+- This deletes the existing database. The next start creates an empty one
 
 ### Docker issues
 - Check container logs: `docker compose logs`

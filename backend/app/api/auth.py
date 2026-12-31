@@ -293,42 +293,25 @@ async def get_my_ships(
 ):
     """Get ships accessible to the current user with default panel info.
 
-    - Admins see all ships
-    - Other users see only ships they have access to via ship_access table
+    - Admins and GMs see all ships, because they may open all of them
+    - Players see only ships they have access to via ship_access table
     - Includes default panel info from crew assignment if any
     """
-    if user["role"] == "admin":
-        # Admins see all ships, with their own crew default panel if assigned
-        cursor = await db.execute(
-            """
-            SELECT s.id as ship_id, s.name as ship_name, s.ship_class,
-                   s.registry as ship_registry,
-                   NULL as role_override, 1 as can_edit,
-                   c.default_panel_id, p.slug as default_panel_slug
-            FROM ships s
-            LEFT JOIN crew c ON c.user_id = ? AND c.ship_id = s.id
-            LEFT JOIN panels p ON c.default_panel_id = p.id
-            ORDER BY s.name
-            """,
-            (user["user_id"],),
-        )
-    else:
-        # Non-admins see ships from ship_access table
-        cursor = await db.execute(
-            """
-            SELECT sa.ship_id, s.name as ship_name, s.ship_class,
-                   s.registry as ship_registry,
-                   sa.role_override, sa.can_edit,
-                   c.default_panel_id, p.slug as default_panel_slug
-            FROM ship_access sa
-            JOIN ships s ON sa.ship_id = s.id
-            LEFT JOIN crew c ON c.user_id = sa.user_id AND c.ship_id = sa.ship_id
-            LEFT JOIN panels p ON c.default_panel_id = p.id
-            WHERE sa.user_id = ?
-            ORDER BY s.name
-            """,
-            (user["user_id"],),
-        )
-
+    # An override can make a GM a player on one ship, but never lowers an admin
+    cursor = await db.execute(
+        """
+        SELECT s.id as ship_id, s.name as ship_name, s.ship_class,
+               s.registry as ship_registry,
+               sa.role_override, COALESCE(sa.can_edit, 1) as can_edit,
+               c.default_panel_id, p.slug as default_panel_slug
+        FROM ships s
+        LEFT JOIN ship_access sa ON sa.ship_id = s.id AND sa.user_id = :user AND :role != 'admin'
+        LEFT JOIN crew c ON c.user_id = :user AND c.ship_id = s.id
+        LEFT JOIN panels p ON c.default_panel_id = p.id
+        WHERE :role IN ('admin', 'gm') OR sa.user_id IS NOT NULL
+        ORDER BY s.name
+        """,
+        {"user": user["user_id"], "role": user["role"]},
+    )
     rows = await cursor.fetchall()
     return [dict(row) for row in rows]

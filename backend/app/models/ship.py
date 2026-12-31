@@ -3,11 +3,33 @@ Ship models.
 """
 
 from datetime import datetime
-from typing import Any, Literal
+from enum import StrEnum
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 from .base import BaseSchema, ThemePreset, UpdateSchema
+
+
+class Starter(StrEnum):
+    """A ready-made ship to start from; each is a folder in ``app/starters/``."""
+
+    EXPLORER = "explorer"
+    FREIGHTER = "freighter"
+    CORVETTE = "corvette"
+
+
+class StarterInfo(BaseModel):
+    """What a GM sees of a starter before creating the ship."""
+
+    id: Starter
+    name: str
+    ship_class: str
+    registry: str
+    description: str
+    consoles: list[str]
+    decks: list[str]  # data URLs, bow at the top
+    hidden_decks: list[str]
 
 
 class ShipBase(BaseModel):
@@ -24,7 +46,7 @@ class ShipBase(BaseModel):
 class ShipCreate(ShipBase):
     """Schema for creating a ship."""
 
-    seed_type: Literal["blank", "full"] = "blank"
+    starter: Starter | None = None  # None creates a blank ship
 
 
 class ShipUpdate(UpdateSchema, table="ships"):

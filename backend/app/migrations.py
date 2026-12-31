@@ -24,6 +24,7 @@ from pathlib import Path
 import aiosqlite
 
 from app.services.system_states import drop_dead_dependencies
+from app.services.uploads import uploads_root
 
 # All inline migrations from database.py before versioning was introduced
 # are considered "legacy". Existing databases get stamped at this version.
@@ -1190,6 +1191,7 @@ async def repair_imported_ship(db: aiosqlite.Connection, ship_id: str, schema_ve
         (47, _m47_free_stuck_assets),
         (48, _m48_replace_environment_summary),
         (49, _m49_hide_scenario_names),
+        (57, _m57_draw_demo_decks),
     )
     for version, repair in repairs:
         if exported_at < version:
@@ -1304,6 +1306,42 @@ async def _m56_transmitted_at(db: aiosqlite.Connection):
         await db.execute("ALTER TABLE events ADD COLUMN transmitted_at TEXT")
 
 
+async def _m57_draw_demo_decks(db: aiosqlite.Connection, ship_id: str | None = None):
+    """
+    Give the demo ship its drawn deck plans in place of the shapes the app used to generate.
+
+    Only the four decks it came with, and only while they have no picture of the GM's own.
+    A marker moves to its room on the new plan if it is still where the demo put it.
+    """
+    decks = ("Deck 1 - Command", "Deck 2 - Operations", "Deck 3 - Engineering", "Deck 4 - Cargo")
+    moves = (
+        ("Bridge", 0.5, 0.15, 0.5, 0.12),
+        ("Sensor Array", 0.25, 0.35, 0.63, 0.24),
+        ("Crew Quarters", 0.5, 0.6, 0.37, 0.52),
+        ("Main Reactor", 0.5, 0.3, 0.5, 0.45),
+        ("Unstable Cargo", 0.3, 0.5, 0.36, 0.42),
+    )
+    art = Path(__file__).parent / "starters" / "explorer" / "assets" / "holomap"
+    for number, name in enumerate(decks, start=1):
+        cursor = await db.execute(
+            "SELECT id FROM holomap_layers WHERE name = ? AND image_url = 'placeholder' AND ship_id = COALESCE(?, ship_id)",
+            (name, ship_id),
+        )
+        for (layer_id,) in await cursor.fetchall():
+            filename = f"{uuid.uuid4().hex}.svg"
+            folder = uploads_root() / "holomap"
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / filename).write_bytes((art / f"explorer-{number}.svg").read_bytes())
+            await db.execute(
+                "UPDATE holomap_layers SET image_url = ? WHERE id = ?", (f"/uploads/holomap/{filename}", layer_id)
+            )
+            for label, old_x, old_y, x, y in moves:
+                await db.execute(
+                    "UPDATE holomap_markers SET x = ?, y = ? WHERE layer_id = ? AND label = ? AND x = ? AND y = ?",
+                    (x, y, layer_id, label, old_x, old_y),
+                )
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1383,4 +1421,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (54, "Add cleared to events", _m54_cleared_alerts),
     (55, "Add highlights to game_sessions", _m55_session_highlights),
     (56, "Add transmitted_at to events", _m56_transmitted_at),
+    (57, "Draw the demo ship's deck plans", _m57_draw_demo_decks),
 ]

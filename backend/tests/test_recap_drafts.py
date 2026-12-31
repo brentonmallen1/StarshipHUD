@@ -184,7 +184,7 @@ async def test_a_slow_server_does_not_block_the_app(concurrent_client):
 
     server = await asyncio.start_server(handle, "127.0.0.1", 0)
     address = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
-    ship = await ok(concurrent_client.post("/api/ships", json={"name": "Slow", "seed_type": "blank"}))
+    ship = await ok(concurrent_client.post("/api/ships", json={"name": "Slow"}))
     await ok(concurrent_client.patch(SETTINGS, json={"base_url": address}))
     listing = asyncio.create_task(concurrent_client.get(f"{SETTINGS}/models"))
     try:

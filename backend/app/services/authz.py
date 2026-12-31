@@ -452,6 +452,7 @@ GM_ONLY_READS: set[str] = {
     "/api/incidents",
     "/api/incidents/{incident_id}",
     "/api/ships/{ship_id}/export",
+    "/api/ships/starters",
     "/api/sector-maps/gm-presets",
     "/api/live/{ship_id}/screens",
     "/api/game-sessions/{session_id}/events",

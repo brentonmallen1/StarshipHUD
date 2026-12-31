@@ -409,7 +409,7 @@ class TestTaskVisibility:
 class TestTaskFinishesOnce:
     async def test_double_click_applies_consequences_once(self, concurrent_client):
         client = concurrent_client
-        ship = (await client.post("/api/ships", json={"name": "Race", "seed_type": "blank"})).json()
+        ship = (await client.post("/api/ships", json={"name": "Race"})).json()
         task = await create_task(
             client, ship["id"], on_success=[{"type": "emit_event", "data": {"type": "reward", "message": "Bonus"}}]
         )

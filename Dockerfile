@@ -44,9 +44,6 @@ COPY backend/app/ ./app/
 # Create data directory
 RUN mkdir -p /app/data
 
-# Build pre-seeded template database
-RUN uv run python -m app.create_template_db /app/template.db
-
 # Copy frontend build from builder stage
 COPY --from=frontend-builder /app/dist /usr/share/nginx/html
 

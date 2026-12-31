@@ -13,18 +13,22 @@ The HUD has two modes:
 | Mode | How to Access | Purpose |
 |------|---------------|---------|
 | **Player** | Default view | Station panels and the immersive HUD |
-| **GM** | Click role switcher (top right) | Admin controls and configuration |
+| **GM** | Create the first ship, or open `/ships?role=gm` once. With login on, sign in as a GM or admin | Admin controls and configuration |
 
-## The Demo Ship
+## Choose a Ship
 
-On first run, Starship HUD creates a demo ship called **ISV Constellation** with:
+A new install has no ship and opens the **New ship** window. Choose what to start from:
 
-- Pre-configured system states (reactor, life support, shields, weapons, etc.)
-- Sample panels for different stations (Command, Engineering, Operations, Tactical, Comms)
-- Example contacts and transmissions
-- Demonstration scenarios you can run
+| Ship | What it has |
+|------|-------------|
+| **Explorer** | ISV Constellation: a long-range science ship with a full crew, four decks and eight consoles |
+| **Light freighter** | A small crew, an old hull, cargo and debts. Two decks, three consoles, and hidden compartments that players see only after you show that deck |
+| **Corvette** | Fast and heavily armed, built around one long gun. Two decks, four consoles |
+| **Blank ship** | Nothing. You build every console |
 
-This gives you a working example to explore before building your own ship.
+Change the name, class and registry if you want to, then choose **Create ship**. **Import a ship** loads a file that you exported.
+
+The ready-made ships come with systems, crew, contacts, cargo, deck plans and scenarios. All of it is yours to change. Their timers wait until you start them. You can add more ships later: go to **Ships** and choose **Add Ship**.
 
 ## Player View Walkthrough
 
@@ -56,7 +60,7 @@ Some widgets are interactive:
 
 ## GM Mode Walkthrough
 
-Click the role switcher in the top right and select **GM** to access admin controls.
+As the GM, open the console menu and choose **Admin Panel**.
 
 ### Dashboard
 
@@ -109,7 +113,7 @@ Access these from the admin navigation:
 Here's a quick way to see the system in action:
 
 1. **Open the Command panel** in player mode
-2. **Switch to GM mode** in another browser tab
+2. **Open the Admin Panel** in another browser tab
 3. **Go to Scenarios** in the admin panel
 4. **Run the "Reactor Warning" scenario** (or similar)
 5. **Watch the Command panel** update with alerts and status changes
@@ -121,7 +125,7 @@ After setup, verify everything works:
 - [ ] Homepage loads and shows panels
 - [ ] You can switch between panels
 - [ ] Widgets display data (not empty or errored)
-- [ ] GM mode is accessible via role switcher
+- [ ] The console menu shows **Admin Panel** for the GM
 - [ ] System states update when modified in admin
 - [ ] Data persists after stopping and starting containers
 

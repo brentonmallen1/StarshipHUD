@@ -213,8 +213,8 @@ class TestGmAuthoring:
         ]
         assert not any(e["transmitted"] for e in events)
 
-    async def test_ship_import_logged_for_gm(self, client, seeded_ship):
-        export = await client.get(f"/api/ships/{seeded_ship['id']}/export")
+    async def test_ship_import_logged_for_gm(self, client, ship):
+        export = await client.get(f"/api/ships/{ship['id']}/export")
         assert export.status_code == 200
         resp = await client.post(
             "/api/ships/import",
@@ -226,4 +226,4 @@ class TestGmAuthoring:
 
         [imported] = await events_of(client, new_ship["id"], "ship_imported")
         assert imported["transmitted"] is False
-        assert imported["data"]["source_ship_id"] == seeded_ship["id"]
+        assert imported["data"]["source_ship_id"] == ship["id"]

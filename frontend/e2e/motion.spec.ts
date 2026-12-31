@@ -15,7 +15,7 @@ async function framesShown(page: Page): Promise<number[]> {
 }
 
 test('canvas effects hold still for players who ask for reduced motion', async ({ page, request }) => {
-  const ship = (await (await request.post('/api/ships', { data: { name: 'Motion Test', seed_type: 'blank' } })).json()).id;
+  const ship = (await (await request.post('/api/ships', { data: { name: 'Motion Test' } })).json()).id;
   const panel = await (
     await request.post('/api/panels', { data: { ship_id: ship, name: 'Fx', slug: 'fx', station_group: 'command' } })
   ).json();

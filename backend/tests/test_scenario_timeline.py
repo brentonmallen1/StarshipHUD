@@ -209,7 +209,7 @@ async def test_stop_needs_the_right_ship(client, sid):
 async def test_stop_reaches_a_step_that_waits_for_the_database(concurrent_client):
     # Given a step that is due while someone else is saving
     client = concurrent_client
-    sid = (await client.post("/api/ships", json={"name": "S", "seed_type": "blank"})).json()["id"]
+    sid = (await client.post("/api/ships", json={"name": "S"})).json()["id"]
     await create_system(client, sid, "hull", "Hull", value=90, status="operational")
     await start(client, sid, set_value(50), wait(5), set_value(20))
     [run] = await running(client, sid)
@@ -348,7 +348,7 @@ async def test_no_undo_of_another_run_while_one_runs(client, sid):
 async def test_no_undo_when_a_scenario_starts_while_it_waits_for_the_database(concurrent_client):
     # Given an undo that waits because someone else is saving
     client = concurrent_client
-    sid = (await client.post("/api/ships", json={"name": "S", "seed_type": "blank"})).json()["id"]
+    sid = (await client.post("/api/ships", json={"name": "S"})).json()["id"]
     await create_system(client, sid, "hull", "Hull", value=90, status="operational")
     await start(client, sid, set_value(50), name="Old")
     [old] = await runs(client, sid)
@@ -526,7 +526,7 @@ async def test_rehearsal_covers_every_step_and_starts_nothing(client, sid):
 async def test_the_server_runs_steps_within_a_third_of_a_second(concurrent_client):
     # Given the server's own loop, already asleep when the scenario starts
     client = concurrent_client
-    sid = (await client.post("/api/ships", json={"name": "S", "seed_type": "blank"})).json()["id"]
+    sid = (await client.post("/api/ships", json={"name": "S"})).json()["id"]
     loop = asyncio.create_task(deadline_loop())
     try:
         await asyncio.sleep(0.3)
