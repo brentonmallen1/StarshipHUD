@@ -33,10 +33,10 @@ const STATION_NAMES: Record<StationGroup, string> = {
   admin: 'Admin',
 };
 
-function getPanelRingRadius() {
-  if (window.innerWidth <= 900) return 150;
-  if (window.innerWidth <= 1200) return 180;
-  return 220;
+/** Places a circle on its ring. The stylesheet sets the radius, because it depends on the window's size */
+function onRing(index: number, count: number): string {
+  const angle = ((index * 360) / count - 90) * (Math.PI / 180);
+  return `translate(calc(${Math.cos(angle).toFixed(4)} * var(--ring-radius)), calc(${Math.sin(angle).toFixed(4)} * var(--ring-radius)))`;
 }
 
 export function PanelIndex() {
@@ -252,10 +252,6 @@ export function PanelIndex() {
             {/* Radial station selector */}
             <div className="station-ring">
               {stations.map((station, index) => {
-                const angle = (index * 360) / stations.length - 90;
-                const radius = 280;
-                const x = Math.cos((angle * Math.PI) / 180) * radius;
-                const y = Math.sin((angle * Math.PI) / 180) * radius;
                 const panels = panelsByStation[station] || [];
                 const panelCount = panels.length;
 
@@ -264,7 +260,7 @@ export function PanelIndex() {
                     <button
                       className="station-node"
                       style={{
-                        transform: `translate(${x}px, ${y}px)`,
+                        transform: onRing(index, stations.length),
                       }}
                       onClick={() => {
                         if (panels.length === 1) {
@@ -312,17 +308,12 @@ export function PanelIndex() {
             <div className="panel-ring">
               {(panelsByStation[activeStation] || []).map(
                 (panel: Panel, index: number, arr: Panel[]) => {
-                  const angle = (index * 360) / arr.length - 90;
-                  const radius = getPanelRingRadius();
-                  const x = Math.cos((angle * Math.PI) / 180) * radius;
-                  const y = Math.sin((angle * Math.PI) / 180) * radius;
-
                   return (
                     <button
                       key={panel.id}
                       className="panel-ring-node"
                       style={{
-                        transform: `translate(${x}px, ${y}px)`,
+                        transform: onRing(index, arr.length),
                         animationDelay: `${index * 0.04}s`,
                       }}
                       onClick={() => navigateToPanel(panel.slug)}

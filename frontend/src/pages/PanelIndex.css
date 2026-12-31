@@ -2,8 +2,10 @@
 
 .panel-index {
   position: relative;
+  /* The rings take their size from this, which is what the top strip and a condition band leave */
+  container-type: size;
   width: 100vw;
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
   background: var(--color-bg-primary);
   display: flex;
@@ -185,6 +187,7 @@
    ============================================ */
 
 .ship-core {
+  pointer-events: none; /* its square corners reach over the stations of a small ring */
   position: absolute;
   left: 50%;
   top: 50%;
@@ -279,7 +282,10 @@
    Station Ring — Overview Level
    ============================================ */
 
+/* On a short window the ring shrinks and the circles keep their size, so their text stays readable.
+   The part that is taken off is half a circle, its growth on hover and a small margin */
 .station-ring {
+  --ring-radius: min(280px, 50cqh - 72px);
   position: absolute;
   left: 0;
   top: 0;
@@ -454,6 +460,7 @@
    ============================================ */
 
 .panel-ring {
+  --ring-radius: min(220px, 50cqh - 62px);
   position: absolute;
   left: 0;
   top: 0;
@@ -564,6 +571,10 @@
     height: 120px;
   }
 
+  .panel-ring {
+    --ring-radius: min(180px, 50cqh - 54px);
+  }
+
   .panel-ring-node {
     width: 85px;
     height: 85px;
@@ -617,6 +628,10 @@
     font-size: var(--font-size-xs);
   }
 
+  .panel-ring {
+    --ring-radius: min(150px, 50cqh - 48px);
+  }
+
   .panel-ring-node {
     width: 75px;
     height: 75px;
@@ -650,7 +665,7 @@
 }
 
 /* ============================================
-   Mobile Accordion View (< 850px)
+   Mobile Accordion View (narrow or low windows)
    ============================================ */
 
 /* Hide mobile view by default, show radial view */
@@ -658,7 +673,8 @@
   display: none;
 }
 
-@media (max-width: 850px) {
+/* 540px: under a condition band, a lower window has no room for the circles around the ship */
+@media (max-width: 850px), (max-height: 540px) {
   /* Hide radial view on mobile */
   .radial-container,
   .panel-index-name {
@@ -673,7 +689,7 @@
     max-width: 400px;
     padding: 24px 16px;
     gap: 20px;
-    max-height: 100vh;
+    max-height: 100%;
     overflow-y: auto;
   }
 
