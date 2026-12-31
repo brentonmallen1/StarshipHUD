@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useModalA11y } from '../../hooks/useModalA11y';
-import { useEvents, useAllSensorContacts, useAllHolomapMarkers } from '../../hooks/useShipData';
+import { useAllTransmissions, useAllSensorContacts, useAllHolomapMarkers } from '../../hooks/useShipData';
 import { widgetAssetsApi, panelsApi } from '../../services/api';
 import type { Scenario, ScenarioAction, ScenarioCreate, ScenarioUpdate, SystemState, PanelWithWidgets } from '../../types';
 import type { SoundboardWidgetConfig } from '../../types';
@@ -34,7 +34,7 @@ export function ScenarioFormModal({
   const modalRef = useModalA11y(onClose);
 
   // Fetch data for action selectors
-  const { data: events } = useEvents(shipId, 500);
+  const { data: transmissions = [] } = useAllTransmissions(shipId);
   const { data: sensorContacts } = useAllSensorContacts(shipId);
   const { data: holomapMarkers } = useAllHolomapMarkers(shipId);
 
@@ -94,12 +94,6 @@ export function ScenarioFormModal({
     }
     return widgets;
   }, [panelsWithWidgets]);
-
-  // Filter to transmission events only
-  const transmissions = useMemo(
-    () => events?.filter((e) => e.type === 'transmission_received') ?? [],
-    [events]
-  );
 
   const [name, setName] = useState(scenario?.name ?? '');
   const [description, setDescription] = useState(scenario?.description ?? '');

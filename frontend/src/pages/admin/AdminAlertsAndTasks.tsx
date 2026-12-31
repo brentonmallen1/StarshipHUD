@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useEvents, useTasks } from '../../hooks/useShipData';
+import { useEventsOfType, useTasks } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import {
   useCreateAlert, useAcknowledgeAlert, useDeleteAlert,
@@ -12,7 +12,7 @@ import {
 import { AlertFormModal } from '../../components/admin/AlertFormModal';
 import { TaskFormModal } from '../../components/admin/TaskFormModal';
 import { LogEntryFormModal } from '../../components/admin/LogEntryFormModal';
-import type { EventSeverity, StationGroup } from '../../types';
+import type { EventSeverity, ShipEvent, StationGroup } from '../../types';
 import { RowActions } from '../../components/ui/RowActions';
 import './Admin.css';
 
@@ -46,6 +46,8 @@ const STATION_DISPLAY: Record<string, string> = {
   operations: 'Operations',
 };
 
+const NO_EVENTS: ShipEvent[] = [];
+
 export function AdminAlertsAndTasks() {
   const shipId = useCurrentShipId();
 
@@ -55,7 +57,7 @@ export function AdminAlertsAndTasks() {
   const [logsCollapsed, setLogsCollapsed] = useState(true);
 
   // Alert state
-  const { data: events, isLoading: alertsLoading } = useEvents(shipId ?? undefined, 200);
+  const { data: alerts = NO_EVENTS, isLoading: alertsLoading } = useEventsOfType('alert', shipId ?? undefined);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [alertFilter, setAlertFilter] = useState<AlertFilter>('all');
 
@@ -76,6 +78,7 @@ export function AdminAlertsAndTasks() {
   const toggleTaskVisibility = useToggleTaskVisibility();
 
   // Log entry state
+  const { data: allLogEntries = NO_EVENTS, isLoading: logsLoading } = useEventsOfType('log_entry', shipId ?? undefined);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [logFilter, setLogFilter] = useState<LogFilter>('all');
 
@@ -85,11 +88,6 @@ export function AdminAlertsAndTasks() {
   const deleteLogEntry = useDeleteLogEntry();
 
   // Alert memos
-  const alerts = useMemo(() => {
-    if (!events) return [];
-    return events.filter(e => e.type === 'alert');
-  }, [events]);
-
   const filteredAlerts = useMemo(() => {
     return alerts.filter(alert => {
       const data = alert.data as AlertData;
@@ -118,10 +116,7 @@ export function AdminAlertsAndTasks() {
   const taskDraftCount = tasks?.filter(t => !t.visible).length ?? 0;
 
   // Log entry memos
-  const logEntries = useMemo(() => {
-    if (!events) return [];
-    return events.filter(e => e.type === 'log_entry' && e.source === 'gm');
-  }, [events]);
+  const logEntries = useMemo(() => allLogEntries.filter(e => e.source === 'gm'), [allLogEntries]);
 
   const filteredLogs = useMemo(() => {
     return logEntries.filter(log => {
@@ -538,7 +533,7 @@ export function AdminAlertsAndTasks() {
           </button>
         </div>}
 
-        {!logsCollapsed && (alertsLoading ? (
+        {!logsCollapsed && (logsLoading ? (
           <div className="admin-loading">Loading log entries...</div>
         ) : filteredLogs.length === 0 ? (
           <div className="admin-empty-compact">
