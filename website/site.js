@@ -939,10 +939,13 @@
     press(b.parentNode, b);
     const p = a.querySelector('.pw');
     if (p) p.innerHTML = states(null, o.s, !x[2]);
-    const im = a.querySelector('img');
+    // The old picture stays until the new one can be drawn, so nothing flickers. The last click wins
+    const im = (o.next = new Image());
     im.src = `img/${x[1]}${x[2] ? '-' + o.s : ''}.webp`;
     im.alt = `${NAME[a.dataset.t]}, ${x[0]}${x[2] ? ' ' + ST[o.s][0] : ''}`;
-    hit(im);
+    im.decode()
+      .catch(() => {})
+      .then(() => o.next === im && a.querySelector('.stage img').replaceWith(im));
     if (b.dataset.s) p.querySelector(`[data-s=${o.s}]`).focus({ preventScroll: true });
   });
   let set = 0; // 0 = player and ship widgets, 1 = GM widgets
