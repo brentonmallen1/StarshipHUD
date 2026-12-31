@@ -33,6 +33,9 @@ async function throwApiError(response: Response): Promise<never> {
   throw new ApiError(response.status, message || `HTTP ${response.status}`);
 }
 
+// The server leaves out what players may not see, although the caller is a GM
+const viewAs = (): HeadersInit => (isViewscreen() ? { 'X-View-As': 'player' } : {});
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -40,8 +43,7 @@ async function request<T>(
   const response = await fetch(`${API_BASE}${endpoint}`, {
     headers: {
       'Content-Type': 'application/json',
-      // The server leaves out what players may not see, although the caller is a GM
-      ...(isViewscreen() && { 'X-View-As': 'player' }),
+      ...viewAs(),
       ...options.headers,
     },
     ...options,
@@ -571,6 +573,7 @@ export const holomapApi = {
     formData.append('file', file);
     const response = await fetch(`${API_BASE}/holomap/layers/${layerId}/upload`, {
       method: 'POST',
+      headers: viewAs(),
       body: formData,
     });
     if (!response.ok) {
@@ -624,6 +627,7 @@ export const widgetAssetsApi = {
     formData.append('file', file);
     const response = await fetch(`${API_BASE}/uploads/widget-assets`, {
       method: 'POST',
+      headers: viewAs(),
       body: formData,
     });
     if (!response.ok) {
@@ -636,6 +640,7 @@ export const widgetAssetsApi = {
     files.forEach(file => formData.append('files', file));
     const response = await fetch(`${API_BASE}/uploads/widget-assets/batch`, {
       method: 'POST',
+      headers: viewAs(),
       body: formData,
     });
     if (!response.ok) {
@@ -767,6 +772,7 @@ export const shipTransferApi = {
     }
     const response = await fetch(`${API_BASE}/ships/import`, {
       method: 'POST',
+      headers: viewAs(),
       body: formData,
     });
     if (!response.ok) {
