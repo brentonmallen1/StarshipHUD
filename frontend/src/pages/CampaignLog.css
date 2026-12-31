@@ -148,3 +148,28 @@
     padding-block: 8px;
   }
 }
+
+/* A phone held sideways. The navigator is under the list, so the text may go down to the edge */
+@media (max-height: 480px) and (min-width: 601px) {
+  .campaign-log {
+    padding-block: 12px;
+  }
+
+  .campaign-log__sessions {
+    padding-bottom: 60px;
+  }
+
+  .campaign-log__recap > .campaign-log__label {
+    display: none;
+  }
+
+  .campaign-log__title {
+    margin-bottom: 8px;
+    font-size: 1.3rem;
+  }
+
+  .campaign-log__facts {
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+}

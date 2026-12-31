@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SessionTitleModal } from '../../components/admin/SessionTitleModal';
 import { ModalFrame } from '../../components/ui/ModalFrame';
@@ -6,6 +6,7 @@ import { RowActions } from '../../components/ui/RowActions';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useDeleteSession, useEndSession, useStartSession } from '../../hooks/useMutations';
 import { useGameSessions, useSessionEvents } from '../../hooks/useShipData';
+import { useNow } from '../../hooks/useNow';
 import type { GameSession } from '../../types';
 import { sessionName } from '../../utils/recap';
 import { formatClock, formatDay, formatLength } from '../../utils/time';
@@ -47,11 +48,7 @@ function RunningSession({ session, menu, onEnd }: {
   onEnd: () => void;
 }) {
   const { data: events } = useSessionEvents(session.id);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 10_000);
-    return () => clearInterval(interval);
-  }, []);
+  const now = useNow(true, 10_000);
   return (
     <div className="session-strip session-strip--running">
       <dl className="session-strip__facts">

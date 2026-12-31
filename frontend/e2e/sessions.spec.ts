@@ -75,7 +75,7 @@ test('a long campaign log is paged and never scrolls', async ({ page, request })
     await request.patch(`/api/game-sessions/${id}`, { data: { recap: [...text, long].join('\n\n') } });
     await request.post(`/api/game-sessions/${id}/share`);
   }
-  for (const [width, height] of [[1366, 768], [1024, 600], [390, 844]]) {
+  for (const [width, height] of [[1366, 768], [1024, 600], [390, 844], [667, 375]]) {
     await page.setViewportSize({ width, height });
     await page.goto(`/${ship}/campaign-log`);
     await expect(page.getByRole('heading', { name: 'Chapter 12' })).toBeVisible();
@@ -202,7 +202,17 @@ test('leaving the editor loses neither a draft nor a save on its way', async ({ 
     await leave();
     await page.getByRole('button', { name: 'Write recap' }).click();
     await expect(page.getByRole('button', { name: 'Drafting...' })).toBeDisabled();
+    // The GM can write meanwhile, and that text gives way to the draft only when they say so
+    await recap.fill('My own words.');
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     answer();
+    await expect(page.getByRole('button', { name: 'Draft it for me' })).toBeEnabled();
+    await expect(recap).toHaveValue('My own words.');
+    await page.getByRole('button', { name: /more|actions/i }).click();
+    await page.getByRole('menuitem', { name: 'Use last draft' }).click();
+    await page.getByRole('button', { name: 'Replace' }).click();
+    await expect(recap).toHaveValue(RECAP);
+    await recap.fill('');
     await page.getByRole('button', { name: 'Use this draft' }).click();
     await expect(recap).toHaveValue(RECAP);
 

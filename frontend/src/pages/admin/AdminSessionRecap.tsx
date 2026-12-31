@@ -15,6 +15,7 @@ import {
   useUpdateSession,
 } from '../../hooks/useMutations';
 import { useDraftPreview, useGameSessions, useRecapRequests, useSessionEvents } from '../../hooks/useShipData';
+import { useNow } from '../../hooks/useNow';
 import { isApiError } from '../../services/api';
 import type { GameSession } from '../../types';
 import { requestState, sessionName } from '../../utils/recap';
@@ -61,8 +62,8 @@ function RecapEditor({ session }: { session: GameSession }) {
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
   const [unsaved, setUnsaved, forgetUnsaved] = useUnsavedText(session.id);
-  const [open, setOpen] = useState<'rename' | 'replace' | 'sent' | 'preview' | null>(null);
-  const [openedAt] = useState(Date.now);
+  const [open, setOpen] = useState<'rename' | 'replace' | 'replace-with-last' | 'sent' | 'preview' | null>(null);
+  const now = useNow(true, 10_000);
   const { data: events } = useSessionEvents(session.id);
   const { data: preview, error: previewError } = useDraftPreview(session.id);
   const { data: requests } = useRecapRequests({ shipId: session.ship_id, sessionId: session.id });
@@ -77,9 +78,10 @@ function RecapEditor({ session }: { session: GameSession }) {
   const sessionsPage = `/${session.ship_id}/admin/sessions`;
   const lastRequest = requests?.[0];
   const drafted = requests?.find((request) => request.received);
-  // The second half: a draft that was asked for before the GM left this page and came back
-  const drafting = draft.isPending || (!!lastRequest && requestState(lastRequest, openedAt) === 'waiting');
-  const busy = update.isPending || share.isPending || drafting;
+  // Also one that was asked for on another screen, or before the GM left this page. Its answer won't
+  // go into the box by itself, so only a draft from here locks the text
+  const drafting = draft.isPending || (!!lastRequest && requestState(lastRequest, now) === 'waiting');
+  const busy = update.isPending || share.isPending || draft.isPending;
 
   const save = async () => {
     await update.mutateAsync({ id: session.id, data: { recap: text } });
@@ -99,6 +101,10 @@ function RecapEditor({ session }: { session: GameSession }) {
     setOpen(null);
     draft.mutate(session.id, { onSuccess: (request) => setUnsaved(request.received) });
   };
+  const takeLastDraft = () => {
+    setOpen(null);
+    if (drafted) setUnsaved(drafted.received);
+  };
   const handleDelete = async () => {
     await remove.mutateAsync(session.id);
     forgetUnsaved(unsaved);
@@ -116,6 +122,11 @@ function RecapEditor({ session }: { session: GameSession }) {
             name={sessionName(session)}
             menu={[
               changed && { label: 'Discard changes', onSelect: () => setUnsaved(null), disabled: busy },
+              !!text.trim() && !!drafted && text !== drafted.received && {
+                label: 'Use last draft',
+                onSelect: () => setOpen('replace-with-last'),
+                disabled: busy,
+              },
               { label: 'Rename', onSelect: () => setOpen('rename') },
               !!preview && { label: 'Preview AI request', onSelect: () => setOpen('preview') },
               !!session.shared_at && { label: 'Hide from players', onSelect: () => unshare.mutate(session.id) },
@@ -168,7 +179,7 @@ function RecapEditor({ session }: { session: GameSession }) {
                 type="button"
                 className="btn btn-small"
                 onClick={() => (text.trim() ? setOpen('replace') : handleDraft())}
-                disabled={busy}
+                disabled={busy || drafting}
               >
                 {drafting ? 'Drafting...' : 'Draft it for me'}
               </button>
@@ -183,7 +194,7 @@ function RecapEditor({ session }: { session: GameSession }) {
             id="recap-text"
             value={text}
             onChange={(e) => setUnsaved(e.target.value)}
-            readOnly={drafting}
+            readOnly={draft.isPending}
             placeholder="Last time on..."
           />
           {lastRequest && (
@@ -191,8 +202,8 @@ function RecapEditor({ session }: { session: GameSession }) {
               <span>
                 {drafted && `Last draft: ${formatDay(drafted.created_at)}, ${formatClock(drafted.created_at)}`}
               </span>
-              {drafted && !text.trim() && !drafting && (
-                <button type="button" className="btn btn-small" onClick={() => setUnsaved(drafted.received)}>
+              {drafted && !text.trim() && !draft.isPending && (
+                <button type="button" className="btn btn-small" onClick={takeLastDraft}>
                   Use this draft
                 </button>
               )}
@@ -216,7 +227,7 @@ function RecapEditor({ session }: { session: GameSession }) {
           onClose={() => setOpen(null)}
         />
       )}
-      {open === 'replace' && (
+      {(open === 'replace' || open === 'replace-with-last') && (
         <ModalFrame label="Replace the recap?" className="modal-content modal-small" onClose={() => setOpen(null)}>
           <div className="modal-header">
             <h2>Replace the recap?</h2>
@@ -224,7 +235,13 @@ function RecapEditor({ session }: { session: GameSession }) {
           <div className="modal-body">The draft takes the place of the text that is there now. Nothing is saved until you press Save.</div>
           <div className="modal-footer">
             <button type="button" className="btn" onClick={() => setOpen(null)}>Cancel</button>
-            <button type="button" className="btn btn-primary" onClick={handleDraft}>Draft it</button>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={open === 'replace' ? handleDraft : takeLastDraft}
+            >
+              Replace
+            </button>
           </div>
         </ModalFrame>
       )}

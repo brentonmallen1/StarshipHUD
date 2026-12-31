@@ -12,6 +12,7 @@ import {
   useUpdateRecapSettings,
 } from '../../hooks/useMutations';
 import { useCrew, useRecapRequests, useRecapSettings, useShip } from '../../hooks/useShipData';
+import { useNow } from '../../hooks/useNow';
 import type { Crew, RecapRequest, RecapSettings, RecapSettingsUpdate } from '../../types';
 import { requestState } from '../../utils/recap';
 import { formatClock, formatDay } from '../../utils/time';
@@ -310,7 +311,7 @@ function Connection({ settings, edits, edit, save }: ConnectionProps) {
 function Exchanges() {
   const { data: requests } = useRecapRequests(null);
   const [viewing, setViewing] = useState<RecapRequest | null>(null);
-  const [now] = useState(Date.now);
+  const now = useNow(true, 10_000);
   const about = (request: RecapRequest) => {
     if (!request.ship_id) return 'Test';
     return `${request.ship_name}, ${request.session_number ? `session ${request.session_number}` : 'deleted session'}`;
