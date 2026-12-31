@@ -12,6 +12,7 @@
 </p>
 
 <p align="center">
+  <a href="https://brentonmallen1.github.io/StarshipHUD/"><strong>See it on the website</strong></a> •
   <a href="#features">Features</a> •
   <a href="#screenshots">Screenshots</a> •
   <a href="#getting-started">Getting started</a> •
