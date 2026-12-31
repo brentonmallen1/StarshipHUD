@@ -90,3 +90,35 @@ test('a solved minigame shows the message', async ({ page, request }) => {
   expect(after.data.decrypted).toBe(true);
   await request.delete(`/api/ships/${ship}`);
 });
+
+test('the transmission console opens on the message sent last, and shows a new one at once', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const message = async (text: string, transmitted = true) =>
+    (await request.post('/api/events', {
+      data: {
+        ship_id: ship, type: 'transmission_received', message: text, transmitted,
+        data: { sender_name: 'Port Control', channel: 'hail', signal_strength: 90, text },
+      },
+    })).json();
+  const prepared = await message('Prepared before play', false);
+  for (let i = 1; i <= 8; i++) await message(`Message ${i}`);
+  const panel = await (
+    await request.post('/api/panels', { data: { ship_id: ship, name: 'Comms', slug: 'comms', station_group: 'communications' } })
+  ).json();
+  await request.post(`/api/panels/${panel.id}/widgets`, {
+    data: { panel_id: panel.id, widget_type: 'transmission_console', x: 0, y: 0, width: 24, height: 12, config: {} },
+  });
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panel/comms`);
+  const text = page.locator('.message-content');
+  await expect(page.locator('.paged-list__position')).toHaveText(/^1 \/ [2-9]/);
+  await expect(text.first()).toHaveText('Message 8');
+  await expect(text.first()).toBeVisible();
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect(text.first()).toBeHidden();
+  await request.patch(`/api/events/${prepared.id}`, { data: { transmitted: true } });
+  await expect(text.first()).toHaveText('Prepared before play');
+  await expect(text.first()).toBeVisible();
+  await request.delete(`/api/ships/${ship}`);
+});

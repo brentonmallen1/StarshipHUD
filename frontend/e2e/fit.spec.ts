@@ -118,16 +118,6 @@ test('a long table turns pages, and shows every row once', async ({ page, reques
   await expect.poll(visibleRows).toEqual(first);
 });
 
-test('a transmission list opens on the newest message', async ({ page, request }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
-  await asRole(page, 'player');
-  await page.goto(`/${await demoShip(request)}/panel/comms`);
-  const list = page.locator('.transmission-console-widget');
-  await expect(list.locator('.paged-list__position')).toHaveText('2 / 2');
-  await expect(list.locator('.transmission-list > *').last()).toBeVisible();
-  await expect(list.locator('.transmission-list > *').first()).toBeHidden();
-});
-
 test('every posture can be reached from the smallest posture widget', async ({ page, request }) => {
   await asRole(page, 'gm');
   const shipId = await demoShip(request);

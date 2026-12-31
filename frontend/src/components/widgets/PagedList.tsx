@@ -5,11 +5,6 @@ import './PagedList.css';
 /** Height of `.paged-list__pager`, set here so the page size never depends on whether it is showing */
 const PAGER_HEIGHT = 30;
 
-interface PagedListProps extends HTMLAttributes<HTMLDivElement> {
-  /** Open on the last page, and go there when a row is added: for lists that put the newest row last */
-  followEnd?: boolean;
-}
-
 /** The rows to page: table rows when the list is a table, otherwise the direct children */
 function rowsOf(list: HTMLElement): HTMLElement[] {
   const body = list.querySelector<HTMLElement>(':scope > table > tbody');
@@ -21,14 +16,13 @@ function rowsOf(list: HTMLElement): HTMLElement[] {
  * Rows may have any height; they are measured after each render. Give it a `key` that
  * changes with the filter or sort order, so a new order starts on the first page.
  */
-export function PagedList({ followEnd = false, className = '', children, ...rest }: PagedListProps) {
+export function PagedList({ className = '', children, ...rest }: HTMLAttributes<HTMLDivElement>) {
   const frameRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const startsRef = useRef<number[]>([0]);
   // The row the player last touched: a row that grows when opened must not jump to another page
   const anchorRef = useRef<HTMLElement | null>(null);
   const anchorIndexRef = useRef(-1);
-  const rowCountRef = useRef(0);
   const [view, setView] = useState({ page: 0, pages: 1 });
 
   const layOut = useCallback((wanted: number) => {
@@ -56,14 +50,7 @@ export function PagedList({ followEnd = false, className = '', children, ...rest
       anchorIndex = -1;
     }
     anchorIndexRef.current = anchorIndex;
-    const added = rows.length > rowCountRef.current;
-    rowCountRef.current = rows.length;
-    let page = anchorIndex >= 0 ? pageOf(starts, anchorIndex) : wanted;
-    if (followEnd && added) {
-      anchorRef.current = null;
-      page = starts.length - 1;
-    }
-    page = Math.min(page, starts.length - 1);
+    const page = Math.min(anchorIndex >= 0 ? pageOf(starts, anchorIndex) : wanted, starts.length - 1);
 
     if (!fits) {
       // Column widths come from every row, so they stay put from page to page
@@ -74,7 +61,7 @@ export function PagedList({ followEnd = false, className = '', children, ...rest
     rows.forEach((row, i) => { if (i < starts[page] || i >= end) row.style.display = 'none'; });
     startsRef.current = starts;
     setView((old) => (old.page === page && old.pages === starts.length ? old : { page, pages: starts.length }));
-  }, [followEnd]);
+  }, []);
 
   // After every render, because any render can add rows or change their height
   useLayoutEffect(() => layOut(view.page));
