@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test, expect, type Page } from './console';
 
 // The project's website (website/) is plain files, so it is opened from disk
@@ -18,6 +19,14 @@ async function openSite(page: Page): Promise<string[]> {
 }
 
 test.describe('website', () => {
+  // The browser never loads this picture, and .gitignore skips *.png, so nothing else notices when it is missing
+  test('the picture shown when the link is shared is part of the site', async ({ page }) => {
+    await openSite(page);
+    const url = await page.locator('meta[property="og:image"]').getAttribute('content');
+    const file = url!.replace('https://brentonmallen1.github.io/StarshipHUD/', '');
+    expect(existsSync(new URL(file, SITE))).toBe(true);
+  });
+
   test('each "On this page" link goes to its section and marks it', async ({ page }) => {
     await openSite(page);
     for (const id of PAGES) {
