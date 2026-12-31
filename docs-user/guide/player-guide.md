@@ -104,6 +104,10 @@ A polar display showing contacts around the ship. Position, heading, and threat 
 
 Timeline of everything that's happened. Useful for catching up or remembering what triggered an alert.
 
+## The Campaign Log
+
+After a session, your GM can share a recap of it. Open the station navigator at the bottom left and choose **Campaign log**. It lists every shared session, newest first, with its recap, the shots fired, the longest red alert and the closest call.
+
 ## Interacting with the Ship
 
 ### Reading Status

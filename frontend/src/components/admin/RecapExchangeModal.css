@@ -1,0 +1,47 @@
+.recap-exchange {
+  max-width: 760px;
+}
+
+.recap-exchange__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin: 0;
+}
+
+.recap-exchange dt,
+.recap-exchange h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.recap-exchange dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.recap-exchange section {
+  margin-top: 20px;
+}
+
+.recap-exchange pre {
+  margin: 0;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+.recap-exchange__error {
+  color: var(--color-critical);
+}

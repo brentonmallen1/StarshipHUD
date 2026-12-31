@@ -9,7 +9,6 @@ import uuid
 
 import aiosqlite
 
-from app.models.game_session import Highlights
 from app.services import highlights
 from app.services.errors import ConflictError, NotFoundError, ValidationError
 from app.services.events import emit_event, now_iso, prune_system_events
@@ -35,12 +34,6 @@ async def list_for_ship(db: aiosqlite.Connection, ship_id: str, *, shared_only: 
         query += " AND shared_at IS NOT NULL"
     cursor = await db.execute(query + " ORDER BY number DESC", (ship_id,))
     return [_parse(row) for row in await cursor.fetchall()]
-
-
-async def campaign_highlights(db: aiosqlite.Connection, ship_id: str, *, shared_only: bool) -> Highlights:
-    """The highlights of all ended sessions together. Players' cards leave out sessions they can't see yet."""
-    sessions = await list_for_ship(db, ship_id, shared_only=shared_only)
-    return highlights.combine(Highlights(**s["highlights"]) for s in reversed(sessions) if s["highlights"])
 
 
 async def start(db: aiosqlite.Connection, ship_id: str, title: str | None) -> dict:

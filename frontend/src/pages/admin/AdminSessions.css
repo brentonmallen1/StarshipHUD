@@ -1,0 +1,156 @@
+.session-strip {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+}
+
+.session-strip--running {
+  align-items: center;
+  justify-content: space-between;
+  border-left: 4px solid var(--color-operational);
+}
+
+.session-strip__title {
+  flex: 1;
+  max-width: 420px;
+}
+
+.session-strip__title input {
+  height: var(--btn-min-height);
+  padding-block: 0;
+}
+
+.session-strip__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.session-strip__facts dt {
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.session-strip__facts dd {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+/* Recap editor: the ship log beside the text, both as tall as the window allows */
+.recap-editor {
+  display: grid;
+  grid-template-columns: 5fr 6fr;
+  gap: 20px;
+  height: calc(100vh - 170px);
+  min-height: 420px;
+}
+
+.recap-editor__box {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+.recap-editor__head,
+.recap-editor__foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--btn-min-height);
+}
+
+.recap-editor__head {
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.recap-editor__head h3,
+.recap-editor__head label {
+  margin: 0;
+  font: inherit;
+}
+
+.recap-editor .btn {
+  margin: 0;
+}
+
+.recap-editor__foot {
+  margin-top: 10px;
+  color: var(--color-text-secondary);
+}
+
+.recap-editor__entry {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+}
+
+.recap-editor__entry > span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.recap-editor__time {
+  color: var(--color-text-secondary);
+}
+
+.recap-editor textarea {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  resize: none;
+}
+
+.recap-editor textarea:focus {
+  outline: none;
+  border-color: var(--color-accent-cyan);
+}
+
+.recap-editor textarea:read-only {
+  color: var(--color-text-secondary);
+}
+
+.recap-editor__title-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .recap-editor {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 420px 420px;
+    height: auto;
+  }
+}

@@ -304,6 +304,8 @@
 .status-badge.status-critical { background: color-mix(in srgb, var(--color-critical) 20%, transparent); color: var(--color-critical); }
 .status-badge.status-destroyed { background: color-mix(in srgb, var(--color-destroyed) 25%, transparent); color: var(--color-destroyed); }
 .status-badge.status-offline { background: color-mix(in srgb, var(--color-text-muted) 20%, transparent); color: var(--color-offline); }
+/* A fact that isn't a status, such as "Optional" */
+.status-badge--note { background: color-mix(in srgb, var(--color-text-muted) 20%, transparent); color: var(--color-text-secondary); }
 
 /* Threat level badges */
 .status-badge.threat-friendly { background: color-mix(in srgb, var(--color-accent-green) 20%, transparent); color: var(--color-operational); border: 1px solid var(--color-operational); }

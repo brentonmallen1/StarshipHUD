@@ -98,6 +98,7 @@ colour alone.
   sector map with waypoints the crew can drop.
 - **Things to do**: a task queue of repairs and responses, weapons with targets and cooldowns,
   and a ship log of what has happened so far.
+- **Campaign log**: the recap of every session, to read back what happened last time.
 
 ### For the GM
 
@@ -110,6 +111,10 @@ colour alone.
   undoes it.
 - **Draft, then reveal.** Alerts, transmissions and log entries can be prepared in advance and
   only reach the players when you send them.
+- **Session recaps**: start and end a session, write its "Last time on..." recap beside the ship log,
+  and share it with the players. An AI model of your choice (Ollama, or any other server with an
+  OpenAI-compatible API) can write a first draft. That is off until an admin sets it up, and the app
+  records everything it sends and receives.
 - **GM tools**: a dashboard for running the session, quick scenarios, scene clocks, timers, a
   soundboard and a media library.
 - **Ship themes**: pick the look per ship (Baseline, Amber Command, Tactical, Amber Phosphor or

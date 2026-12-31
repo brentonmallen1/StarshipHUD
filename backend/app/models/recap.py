@@ -83,6 +83,8 @@ class RecapRequest(BaseSchema):
     id: str
     ship_id: str | None
     session_id: str | None
+    ship_name: str | None
+    session_number: int | None
     requested_by: str | None
     address: str
     model: str

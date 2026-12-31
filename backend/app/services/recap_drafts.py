@@ -5,7 +5,7 @@ Off until an admin names a server and a model. The GM reads and edits every draf
 here writes a recap or shows one to players.
 
 What the model may read is decided here, by leaving text out of the request, and never by
-asking the model to keep a secret. Every request is recorded before it is sent.
+asking the model to keep a secret. Every message to a model is recorded before it is sent.
 """
 
 import json
@@ -35,6 +35,11 @@ MAX_LOG_LINES = 400
 # A local model on a slow computer can think for minutes
 TIMEOUT = httpx.Timeout(300, connect=10)
 MAX_ERROR_LENGTH = 500
+LIST_TIMEOUT = 10
+SELECT_REQUESTS = """
+    SELECT r.*, ships.name AS ship_name, s.number AS session_number FROM recap_requests r
+    LEFT JOIN ships ON ships.id = r.ship_id LEFT JOIN game_sessions s ON s.id = r.session_id
+"""
 
 
 async def settings_row(db: aiosqlite.Connection) -> dict:
@@ -154,6 +159,22 @@ async def test_connection(db: aiosqlite.Connection, requested_by: str) -> dict:
     return await _ask(db, await _connection(db), messages, requested_by)
 
 
+async def list_models(db: aiosqlite.Connection) -> list[str]:
+    """The names of the models that the server offers. Sends it nothing but the key."""
+    row = await settings_row(db)
+    if not row["base_url"]:
+        raise ConflictError("Save a server address first.")
+    try:
+        async with httpx.AsyncClient(timeout=LIST_TIMEOUT) as client:
+            answer = _answer(await client.get(f"{_api_url(row)}/models", headers=_headers(row)))
+        try:
+            return sorted({str(model["id"]) for model in answer["data"]}, key=str.lower)
+        except (KeyError, TypeError):
+            raise ValueError("it did not send a list of models") from None
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:
+        raise ServiceError(f"No list of models: {_explain(e, row['api_key'])}", status_code=502) from None
+
+
 async def _connection(db: aiosqlite.Connection) -> dict:
     row = await settings_row(db)
     if not row["base_url"] or not row["model"]:
@@ -195,27 +216,38 @@ async def _ask(
     await db.commit()
     if error:
         raise ServiceError(f"The language model did not answer: {error}", status_code=502)
-    cursor = await db.execute("SELECT * FROM recap_requests WHERE id = ?", (request_id,))
+    cursor = await db.execute(f"{SELECT_REQUESTS} WHERE r.id = ?", (request_id,))
     if (record := await cursor.fetchone()) is None:
         raise NotFoundError("The ship was deleted while the language model was answering")
     return parse_request(record)
 
 
-async def _complete(row: dict, messages: list[dict]) -> str:
-    url = row["base_url"]
-    if not urlsplit(url).path:
-        # Ollama and most others answer under /v1, which is easily forgotten
-        url += "/v1"
-    headers = {"Authorization": f"Bearer {row['api_key']}"} if row["api_key"] else {}
-    async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-        response = await client.post(
-            f"{url}/chat/completions", json={"model": row["model"], "messages": messages}, headers=headers
-        )
+def _api_url(row: dict) -> str:
+    # Ollama and most others answer under /v1, which is easily forgotten
+    return row["base_url"] if urlsplit(row["base_url"]).path else row["base_url"] + "/v1"
+
+
+def _headers(row: dict) -> dict:
+    return {"Authorization": f"Bearer {row['api_key']}"} if row["api_key"] else {}
+
+
+def _answer(response: httpx.Response) -> dict:
     if not response.is_success:
         raise ValueError(f"{response.status_code} {response.text}")
+    return response.json()
+
+
+async def _complete(row: dict, messages: list[dict]) -> str:
+    async with httpx.AsyncClient(timeout=TIMEOUT) as client:
+        response = await client.post(
+            f"{_api_url(row)}/chat/completions",
+            json={"model": row["model"], "messages": messages},
+            headers=_headers(row),
+        )
+    answer = _answer(response)
     try:
-        text = response.json()["choices"][0]["message"]["content"]
-    except (KeyError, IndexError, TypeError, ValueError):
+        text = answer["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
         raise ValueError(f"unexpected answer: {response.text}") from None
     if not isinstance(text, str) or not text.strip():
         raise ValueError("the answer was empty")
@@ -234,10 +266,13 @@ def parse_request(row: aiosqlite.Row) -> dict:
     return {**dict(row), "sent": safe_json_loads(row["sent"], default=[])}
 
 
-async def list_requests(db: aiosqlite.Connection, ship_id: str | None, limit: int) -> list[dict]:
-    """The record of requests, newest first: one ship's, or all."""
+async def list_requests(
+    db: aiosqlite.Connection, ship_id: str | None, session_id: str | None, limit: int
+) -> list[dict]:
+    """The record of requests, newest first: one ship's, one session's, or all."""
     cursor = await db.execute(
-        "SELECT * FROM recap_requests WHERE ? IS NULL OR ship_id = ? ORDER BY created_at DESC LIMIT ?",
-        (ship_id, ship_id, limit),
+        f"""{SELECT_REQUESTS}
+        WHERE (? IS NULL OR r.ship_id = ?) AND (? IS NULL OR r.session_id = ?) ORDER BY r.created_at DESC LIMIT ?""",
+        (ship_id, ship_id, session_id, session_id, limit),
     )
     return [parse_request(row) for row in await cursor.fetchall()]

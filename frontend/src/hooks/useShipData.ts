@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { shipsApi, panelsApi, systemStatesApi, eventsApi, scenariosApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, systemCategoriesApi, cargoPlacementsApi, contactsApi, crewApi, sensorContactsApi, holomapApi, tasksApi, sectorMapApi, timersApi, authApi, liveApi } from '../services/api';
+import { shipsApi, panelsApi, systemStatesApi, eventsApi, scenariosApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, systemCategoriesApi, cargoPlacementsApi, contactsApi, crewApi, sensorContactsApi, holomapApi, tasksApi, sectorMapApi, timersApi, authApi, liveApi, gameSessionsApi, recapApi } from '../services/api';
 import { useShipContext } from '../contexts/ShipContext';
 import { useIsGM } from '../contexts/RoleContext';
 import type { ThreatLevel, CrewStatus, Panel, StationGroup } from '../types';
@@ -239,6 +239,48 @@ export function useAsset(assetId: string) {
 }
 
 // Timers (countdown/countup displays)
+/** Newest first. A GM gets all of them, a player only those with a shared recap */
+export function useGameSessions() {
+  const { shipId } = useShipContext();
+  return useQuery({
+    queryKey: ['game-sessions', shipId],
+    queryFn: () => gameSessionsApi.list(shipId!),
+    refetchInterval: livePoll(10000),
+    enabled: !!shipId,
+  });
+}
+
+/** The ship log of a session, oldest first (GM) */
+export function useSessionEvents(sessionId: string | undefined) {
+  return useQuery({
+    queryKey: ['session-events', sessionId],
+    queryFn: () => gameSessionsApi.events(sessionId!),
+    refetchInterval: livePoll(10000),
+    enabled: !!sessionId,
+  });
+}
+
+/** What a draft would send. A 409 means that no AI model is set up */
+export function useDraftPreview(sessionId: string) {
+  return useQuery({
+    queryKey: ['recap-preview', sessionId],
+    queryFn: () => gameSessionsApi.previewDraft(sessionId),
+    retry: false,
+  });
+}
+
+export function useRecapSettings() {
+  return useQuery({ queryKey: ['recap-settings'], queryFn: recapApi.getSettings });
+}
+
+/** What was sent to the AI model, newest first: a session's, or everything (admins) */
+export function useRecapRequests(filter: { shipId: string; sessionId: string } | null) {
+  return useQuery({
+    queryKey: ['recap-requests', filter],
+    queryFn: () => recapApi.requests(filter),
+  });
+}
+
 interface UseTimersOptions {
   visibleOnly?: boolean;
   gmOnly?: boolean;  // true = GM-only, false = player-visible, undefined = all

@@ -1,0 +1,144 @@
+/* The bottom is kept clear of the station navigator */
+.campaign-log {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 640px);
+  gap: 56px;
+  padding: 32px 60px 84px;
+}
+
+.campaign-log__sessions,
+.campaign-log__recap {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.campaign-log__label {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.campaign-log__session {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 13px 14px;
+  font-family: var(--font-mono);
+  text-align: left;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: none;
+  border-left: 3px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+  cursor: pointer;
+}
+
+.campaign-log__session:hover {
+  background: var(--color-bg-secondary);
+}
+
+.campaign-log__session:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.campaign-log__session--selected {
+  background: var(--color-bg-tertiary);
+  border-left-color: var(--theme-accent-secondary);
+}
+
+.campaign-log__name {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.campaign-log__date {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.campaign-log__title {
+  margin: 0 0 22px;
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.campaign-log__text p {
+  margin: 0;
+  padding-bottom: 16px;
+  font-family: var(--font-sans);
+  font-size: 1.28rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.campaign-log__facts {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 12px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.campaign-log__facts dt {
+  margin-bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.campaign-log__facts dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+
+@media (max-width: 900px) {
+  .campaign-log {
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px 20px 72px;
+  }
+
+  .campaign-log__title {
+    margin-bottom: 12px;
+    font-size: 1.6rem;
+  }
+
+  .campaign-log__text p {
+    padding-bottom: 12px;
+    font-size: 1.05rem;
+    line-height: 1.5;
+  }
+
+  .campaign-log__facts {
+    gap: 8px 24px;
+    padding-top: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .campaign-log {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 170px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .campaign-log__session {
+    padding-block: 8px;
+  }
+}

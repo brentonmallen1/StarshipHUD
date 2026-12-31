@@ -34,14 +34,21 @@ async def test_connection(authz: AuthzDep, db: aiosqlite.Connection = Depends(ge
     return await service.test_connection(db, authz.user["username"])
 
 
+@settings_router.get("/models", response_model=list[str])
+async def list_models(db: aiosqlite.Connection = Depends(get_db)):
+    """The models that the saved server offers. 502 with the reason if it doesn't say."""
+    return await service.list_models(db)
+
+
 @requests_router.get("", response_model=list[RecapRequest])
 async def list_requests(
     authz: AuthzDep,
     ship_id: str | None = Query(None),
+    session_id: str | None = Query(None),
     limit: int = Query(50, le=200),
     db: aiosqlite.Connection = Depends(get_db),
 ):
     """What was sent and what came back, failed requests too. Only an admin may list every ship's."""
     if ship_id is None and not authz.is_admin:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "ship_id is required")
-    return await service.list_requests(db, ship_id, limit)
+    return await service.list_requests(db, ship_id, session_id, limit)

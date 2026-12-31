@@ -11,6 +11,8 @@ interface ToggleSwitchProps {
   onChange: (newValue: boolean) => void;
   disabled?: boolean;
   label?: string;
+  /** Names the switch when its text is written elsewhere */
+  ariaLabel?: string;
   trueLabel?: string;
   falseLabel?: string;
 }
@@ -20,6 +22,7 @@ export function ToggleSwitch({
   onChange,
   disabled = false,
   label,
+  ariaLabel,
   trueLabel = 'ON',
   falseLabel = 'OFF',
 }: ToggleSwitchProps) {
@@ -39,6 +42,7 @@ export function ToggleSwitch({
         type="button"
         role="switch"
         aria-checked={checked}
+        aria-label={ariaLabel ?? label}
       >
         <span className="toggle-track">
           <span className="toggle-thumb" />

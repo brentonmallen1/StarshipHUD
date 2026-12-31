@@ -351,6 +351,8 @@ export interface Crew {
   default_panel_id?: string;
   is_npc: boolean;
   notes?: string;
+  /** False keeps them out of what the AI reads. Players always get true */
+  in_recap: boolean;
   condition_tags: string[];
   created_at: string;
   updated_at: string;
@@ -1046,4 +1048,73 @@ export interface MyShipAccess {
   can_edit: boolean;
   default_panel_id: string | null;
   default_panel_slug: string | null;
+}
+
+// A session is one evening of play, not a login
+export interface GameSession {
+  id: string;
+  ship_id: string;
+  number: number;
+  title: string | null;
+  started_at: string;
+  ended_at: string | null;
+  recap: string;
+  /** Players see the session from then on */
+  shared_at: string | null;
+  /** Counted when the session ends */
+  highlights: SessionHighlights | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SessionHighlights {
+  shots_by_weapon: Record<string, number>;
+  closest_call: { system: string; status: SystemStatus } | null;
+  /** Seconds */
+  longest_red_alert: number;
+}
+
+/** App-wide. The key never comes back from the server */
+export interface RecapSettings {
+  base_url: string | null;
+  model: string | null;
+  has_key: boolean;
+  system_prompt: string;
+  recap_prompt: string;
+  default_system_prompt: string;
+  default_recap_prompt: string;
+  use_player_log: boolean;
+  use_gm_events: boolean;
+  use_crew_notes: boolean;
+  use_shared_notes: boolean;
+}
+
+/** A null prompt restores the default */
+export type RecapSettingsUpdate = Patch<
+  Omit<RecapSettings, 'has_key' | 'default_system_prompt' | 'default_recap_prompt'> & { api_key: string }
+>;
+
+/** What a draft would send, and where to */
+export interface RecapPreview {
+  address: string;
+  model: string;
+  messages: { role: string; content: string }[];
+}
+
+/** A request that was made to the AI model */
+export interface RecapRequest {
+  id: string;
+  /** Null for a connection test */
+  ship_id: string | null;
+  session_id: string | null;
+  ship_name: string | null;
+  session_number: number | null;
+  requested_by: string | null;
+  address: string;
+  model: string;
+  sent: RecapPreview['messages'];
+  received: string | null;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
 }

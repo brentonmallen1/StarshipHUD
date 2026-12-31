@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useConsolePanelsByStation, useMyShips } from '../hooks/useShipData';
+import { useConsolePanelsByStation, useGameSessions, useMyShips } from '../hooks/useShipData';
 import { useShipContext } from '../contexts/ShipContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsGM } from '../contexts/RoleContext';
 import { D20Loader } from './ui/D20Loader';
+import { campaignLog } from '../utils/recap';
 import { UserSettingsModal } from './UserSettingsModal';
 import type { Panel, StationGroup } from '../types';
 import './Navigator.css';
@@ -43,11 +44,18 @@ export function Navigator() {
   const { data: panelsByStation } = useConsolePanelsByStation();
   const { data: myShips } = useMyShips();
   const { ship, shipId } = useShipContext();
+  const { data: sessions } = useGameSessions();
+  const inCampaignLog = location.pathname.endsWith('/campaign-log');
   const currentPanelSlug = location.pathname.match(/\/panel\/([^/]+)/)?.[1];
   const hasMultipleShips = (myShips?.length ?? 0) > 1;
 
   const handlePanelClick = (panel: Panel) => {
     navigate(`/${shipId}/panel/${panel.slug}`);
+    setIsOpen(false);
+  };
+
+  const handleCampaignLogClick = () => {
+    navigate(`/${shipId}/campaign-log`);
     setIsOpen(false);
   };
 
@@ -183,6 +191,22 @@ export function Navigator() {
               )}
             </div>
           </div>
+
+          {campaignLog(sessions).length > 0 && (
+            <div className="navigator-section">
+              <div className="navigator-section-label">Story</div>
+              <div className="navigator-panel-list">
+                <button
+                  className={`navigator-panel ${inCampaignLog ? 'active' : ''}`}
+                  onClick={handleCampaignLogClick}
+                  aria-current={inCampaignLog ? 'page' : undefined}
+                >
+                  <span className="panel-icon" aria-hidden="true">≡</span>
+                  <span className="panel-name">Campaign log</span>
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Version Footer */}
           <div className="navigator-version" aria-label={`Version ${__APP_VERSION__}`}>v{__APP_VERSION__}</div>

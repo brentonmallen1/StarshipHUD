@@ -31,12 +31,9 @@ class ClosestCall(BaseModel):
 
 
 class Highlights(BaseModel):
-    """Counts for the cards after a session, only from what players could see."""
+    """Counts shown under a recap, only from what players could see."""
 
     shots_by_weapon: dict[str, int] = Field(default_factory=dict)
-    # How often each system got worse. Repairs don't lower it
-    damage_by_system: dict[str, int] = Field(default_factory=dict)
-    tasks_by_station: dict[str, int] = Field(default_factory=dict)
     closest_call: ClosestCall | None = None
     longest_red_alert: int = 0  # Seconds
 

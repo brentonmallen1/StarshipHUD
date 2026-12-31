@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useShipContext } from '../../contexts/ShipContext';
-import { useAuth } from '../../contexts/AuthContext';
+import { useAuth, useIsAdmin } from '../../contexts/AuthContext';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { SignalLost } from '../SignalLost';
 import { SoundControl } from '../SoundControl';
@@ -17,7 +17,7 @@ interface NavGroup {
   links: { to: string; label: string; end?: boolean }[];
 }
 
-function getNavGroups(shipId: string): NavGroup[] {
+function getNavGroups(shipId: string, isAdmin: boolean): NavGroup[] {
   const base = `/${shipId}/admin`;
   return [
     {
@@ -57,6 +57,7 @@ function getNavGroups(shipId: string): NavGroup[] {
         { to: `${base}/transmissions`, label: 'Transmissions' },
         { to: `${base}/alerts`, label: 'Alerts/Tasks' },
         { to: `${base}/timers`, label: 'Timers' },
+        { to: `${base}/sessions`, label: 'Sessions' },
       ],
     },
     {
@@ -66,6 +67,7 @@ function getNavGroups(shipId: string): NavGroup[] {
         { to: `${base}/ships`, label: 'Ships' },
         { to: `${base}/users`, label: 'Users' },
         { to: `${base}/settings`, label: 'Settings' },
+        ...(isAdmin ? [{ to: `${base}/recap-settings`, label: 'AI Recap Drafts' }] : []),
       ],
     },
   ];
@@ -80,7 +82,8 @@ export function AdminLayout() {
   const { shipId } = useShipContext();
   const { user, authEnabled, logout } = useAuth();
 
-  const navGroups = useMemo(() => getNavGroups(shipId ?? ''), [shipId]);
+  const isAdmin = useIsAdmin();
+  const navGroups = useMemo(() => getNavGroups(shipId ?? '', isAdmin), [shipId, isAdmin]);
 
   const handleLogout = useCallback(async () => {
     await logout();

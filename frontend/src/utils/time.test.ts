@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatElapsed, formatElapsedMs, formatRemaining, formatRemainingMs, formatTimeAgo } from './time';
+import { formatElapsed, formatElapsedMs, formatLength, formatRemaining, formatRemainingMs, formatTimeAgo } from './time';
 
 describe('timer text', () => {
   it('rounds a countdown up, so it shows 00:01 until it is really over', () => {
@@ -25,6 +25,16 @@ describe('timer text', () => {
     expect(formatRemaining('2026-01-01T00:03:00Z', paused)).toBe('02:00');
     expect(formatElapsed('2026-01-01T00:00:00Z', paused)).toBe('+01:00');
   });
+});
+
+describe('length', () => {
+  it.each([
+    [59, 'Under 1 min'],
+    [60, '1 min'],
+    [3599, '59 min'],
+    [3600, '1 h 0 min'],
+    [12_059, '3 h 20 min'],
+  ])('writes %d seconds as %s', (seconds, text) => expect(formatLength(seconds)).toBe(text));
 });
 
 describe('time ago', () => {

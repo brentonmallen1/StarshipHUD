@@ -359,6 +359,35 @@ export const assetsApi = {
 };
 
 // Timers (Countdown/Countup Displays)
+export const gameSessionsApi = {
+  list: (shipId: string) => request<GameSession[]>(`/game-sessions?ship_id=${shipId}`),
+  events: (id: string) => request<ShipEvent[]>(`/game-sessions/${id}/events`),
+  start: (shipId: string, title: string | null) =>
+    request<GameSession>('/game-sessions', { method: 'POST', body: JSON.stringify({ ship_id: shipId, title }) }),
+  end: (id: string) => request<GameSession>(`/game-sessions/${id}/end`, { method: 'POST' }),
+  update: (id: string, data: Patch<Pick<GameSession, 'title' | 'recap'>>) =>
+    request<GameSession>(`/game-sessions/${id}`, { method: 'PATCH', body: JSON.stringify(data) }),
+  share: (id: string) => request<GameSession>(`/game-sessions/${id}/share`, { method: 'POST' }),
+  unshare: (id: string) => request<GameSession>(`/game-sessions/${id}/share`, { method: 'DELETE' }),
+  delete: (id: string) => request<{ deleted: boolean }>(`/game-sessions/${id}`, { method: 'DELETE' }),
+  previewDraft: (id: string) => request<RecapPreview>(`/game-sessions/${id}/draft`),
+  draft: (id: string) => request<RecapRequest>(`/game-sessions/${id}/draft`, { method: 'POST' }),
+};
+
+// The optional AI model that drafts recaps
+export const recapApi = {
+  getSettings: () => request<RecapSettings>('/recap-settings'),
+  updateSettings: (data: RecapSettingsUpdate) =>
+    request<RecapSettings>('/recap-settings', { method: 'PATCH', body: JSON.stringify(data) }),
+  test: () => request<RecapRequest>('/recap-settings/test', { method: 'POST' }),
+  listModels: () => request<string[]>('/recap-settings/models'),
+  /** Without a filter every ship's, which only an admin may ask for */
+  requests: (filter: { shipId: string; sessionId: string } | null) =>
+    request<RecapRequest[]>(
+      `/recap-requests${filter ? `?ship_id=${filter.shipId}&session_id=${filter.sessionId}` : ''}`,
+    ),
+};
+
 export const timersApi = {
   list: (shipId?: string, visibleOnly?: boolean, gmOnly?: boolean) => {
     const params = new URLSearchParams();
@@ -826,6 +855,11 @@ import type {
   SectorMapWithObjects,
   SectorWaypoint,
   GmWaypointPreset,
+  GameSession,
+  RecapPreview,
+  RecapRequest,
+  RecapSettings,
+  RecapSettingsUpdate,
   Timer,
   TimerCreate,
   TimerUpdate,
