@@ -105,6 +105,37 @@ test.describe('website', () => {
     expect(problems).toEqual([]);
   });
 
+  test('another version of a widget replaces the picture without a flicker', async ({ page }) => {
+    await openSite(page);
+    // Motion on, because the flicker would only play then
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.evaluate(() => (location.hash = 'w-holomap'));
+    const stage = page.locator('#w-holomap .stage');
+    await stage.scrollIntoViewIfNeeded();
+    await expect(stage.locator('img')).toHaveJSProperty('complete', true);
+    const frames = await page.evaluate(async () => {
+      const box = document.querySelector('#w-holomap')!;
+      const buttons = [...box.querySelectorAll<HTMLElement>('.vs button')];
+      const frames: { file: string; drawn: boolean; moving: number }[] = [];
+      buttons[1].click();
+      buttons[2].click();
+      const end = performance.now() + 1000;
+      while (performance.now() < end) {
+        const img = box.querySelector<HTMLImageElement>('.stage img')!;
+        frames.push({
+          file: img.src.split('/').pop()!,
+          drawn: img.complete && img.naturalWidth > 0,
+          moving: box.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation).length,
+        });
+        await new Promise(requestAnimationFrame);
+      }
+      return frames;
+    });
+    expect(frames.filter((frame) => !frame.drawn || frame.moving)).toEqual([]);
+    // Two quick clicks: only the last choice is ever shown
+    expect([...new Set(frames.map((frame) => frame.file))]).toEqual(['l-b-holomap.webp', 'l-b-holomap-3.webp']);
+  });
+
   test("a click on the GM's screen changes the player's screen at once", async ({ page }) => {
     await openSite(page);
     // Motion on, because a fade would only play then
