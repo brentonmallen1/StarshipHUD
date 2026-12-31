@@ -26,6 +26,7 @@ import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
 import { AudioPickerModal } from '../admin/AudioPickerModal';
 import { SOUNDBOARD_DEFAULTS } from '../../types';
 import { WidgetState } from './WidgetState';
+import { newId } from '../../utils/id';
 import './SoundboardWidget.css';
 import './WidgetCreationModal.css';
 
@@ -333,7 +334,7 @@ export function SoundboardWidget({
   const handleAddButton = useCallback(
     (buttonData: Omit<SoundButton, 'id'> & { id?: string }) => {
       const newButton: SoundButton = {
-        id: crypto.randomUUID(),
+        id: newId(),
         label: buttonData.label,
         audioUrl: buttonData.audioUrl,
         loop: buttonData.loop,
