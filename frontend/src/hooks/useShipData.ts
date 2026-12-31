@@ -139,12 +139,12 @@ export function useEvents(shipIdOverride?: string, limit = 50) {
   });
 }
 
-/** Alerts only: in a mixed feed, a burst of other events would push an open alert out. */
-export function useAlertEvents() {
+/** Shown to players, the one sent last on top. Ask for few types: a burst of the others would push an open alert out. */
+export function useAlertEvents(types = 'alert') {
   const shipId = useEffectiveShipId();
   return useQuery({
-    queryKey: ['events', shipId, 'alerts'],
-    queryFn: () => eventsApi.list(shipId!, { types: 'alert', transmitted: true, limit: 100 }),
+    queryKey: ['events', shipId, 'alerts', types],
+    queryFn: () => eventsApi.list(shipId!, { types, transmitted: true, limit: 100 }),
     refetchInterval: livePoll(2000),
     enabled: !!shipId,
   });

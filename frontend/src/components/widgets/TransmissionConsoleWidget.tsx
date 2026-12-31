@@ -5,6 +5,7 @@ import type { TransmissionConsoleConfig } from '../../types';
 import { useTransmissions, usePosture } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { useClearTransmission, useClearHail } from '../../hooks/useMutations';
+import { sentAt } from '../../utils/time';
 import { DIFFICULTY_CONFIG } from '../minigames/config';
 import { DecryptionModal } from '../minigames/DecryptionModal';
 import { WidgetState } from './WidgetState';
@@ -35,19 +36,14 @@ const CHANNEL_CONFIG: Record<string, { icon: string; label: string; className: s
   unknown: { icon: '❓', label: 'UNKNOWN', className: 'channel-unknown' },
 };
 
-function formatTimestamp(time: number): string {
-  const date = new Date(time);
+function formatTimestamp(isoString: string): string {
+  const date = new Date(isoString);
   return date.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
   });
-}
-
-/** A message counts from when players got it, which can be long after the GM wrote it */
-function sentAt(event: ShipEvent): number {
-  return Date.parse(event.transmitted_at ?? event.created_at);
 }
 
 function getChannelConfig(channel: string) {
@@ -174,7 +170,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
           </button>
         )}
       </div>
-      <PagedList newestAt={sentAt(filteredTransmissions[0])} className="transmission-list">
+      <PagedList newestAt={Date.parse(sentAt(filteredTransmissions[0]))} className="transmission-list">
         {filteredTransmissions.map((event) => {
           const data = event.data as unknown as TransmissionData | undefined;
           if (!data) return null;

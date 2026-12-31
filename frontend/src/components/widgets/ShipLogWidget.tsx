@@ -3,6 +3,7 @@ import type { WidgetRendererProps, ShipEvent } from '../../types';
 import { useShipLog } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import { getConfig, SHIP_LOG_DEFAULTS, type ShipLogConfig } from '../../types';
+import { sentAt } from '../../utils/time';
 import { WidgetState } from './WidgetState';
 import { PagedList } from './PagedList';
 import './ShipLogWidget.css';
@@ -106,18 +107,8 @@ export function ShipLogWidget({ instance }: WidgetRendererProps) {
 
   // Filter events by channel
   const filteredEvents = useMemo(() => {
-    if (!events) return [];
-
-    let filtered = [...events];
-
-    if (channel !== 'all') {
-      filtered = filtered.filter(e => (TYPE_TO_CHANNEL[e.type] || 'ship') === channel);
-    }
-
-    // Sort newest first
-    return filtered.sort((a, b) =>
-      new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-    );
+    if (!events || channel === 'all') return events ?? [];
+    return events.filter(e => (TYPE_TO_CHANNEL[e.type] || 'ship') === channel);
   }, [events, channel]);
 
   // Animate new entries
@@ -210,7 +201,7 @@ export function ShipLogWidget({ instance }: WidgetRendererProps) {
                   <span className={`log-entry__icon severity-${event.severity}`}>
                     [{icon}]
                   </span>
-                  <span className="log-entry__time">{formatTime(event.created_at)}</span>
+                  <span className="log-entry__time">{formatTime(sentAt(event))}</span>
                   <span className="log-entry__message">{formatNarrativeMessage(event)}</span>
                 </div>
 
