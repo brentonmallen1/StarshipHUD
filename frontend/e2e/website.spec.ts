@@ -105,6 +105,16 @@ test.describe('website', () => {
     expect(problems).toEqual([]);
   });
 
+  test('the whole menu fits on one line from tablets up', async ({ page }) => {
+    await openSite(page);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [641, 740, 741, 940, 941]) {
+      await page.setViewportSize({ width, height: 800 });
+      const hidden = await page.locator('header nav').evaluate((nav) => nav.scrollWidth - nav.clientWidth);
+      expect(hidden, `menu cut off at ${width} px`).toBe(0);
+    }
+  });
+
   test('nothing is wider than a phone', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await openSite(page);

@@ -243,6 +243,12 @@ nav a.on {
     margin-left: -8px;
   }
 }
+@media (min-width: 641px) and (max-width: 740px) {
+  /* Leaves the logo; the name stays readable for screen readers */
+  .brand {
+    font-size: 0;
+  }
+}
 
 #top {
   padding-block: clamp(28px, 3.4vw, 48px) clamp(40px, 6vw, 80px);
