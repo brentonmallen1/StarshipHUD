@@ -514,6 +514,11 @@
   align-items: flex-start;
 }
 
+/* In its own row: by default the button goes to the corner of the whole widget */
+.detail-actions .edit-button {
+  position: static;
+}
+
 /* Tracker Content container for loading/error states */
 .tracker-content {
   flex: 1;

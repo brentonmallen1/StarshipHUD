@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useConsolePanelsByStation, useGameSessions, useMyShips } from '../hooks/useShipData';
 import { useShipContext } from '../contexts/ShipContext';
 import { useAuth } from '../contexts/AuthContext';
-import { useIsGM } from '../contexts/RoleContext';
+import { useIsGM, useRole } from '../contexts/RoleContext';
 import { D20Loader } from './ui/D20Loader';
 import { campaignLog } from '../utils/recap';
 import { UserSettingsModal } from './UserSettingsModal';
@@ -27,6 +27,7 @@ export function Navigator() {
   const [showSettings, setShowSettings] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const isGM = useIsGM();
+  const { setRole } = useRole();
   const { user, realUser, authEnabled, impersonation, logout, stopImpersonating } = useAuth();
 
   useEffect(() => {
@@ -61,6 +62,13 @@ export function Navigator() {
 
   const handleAdminClick = () => {
     navigate(`/${shipId}/admin`);
+    setIsOpen(false);
+  };
+
+  const handleBecomePlayer = () => {
+    setRole('player');
+    // The console on screen may be one that only the GM sees
+    navigate(`/${shipId}/panels`);
     setIsOpen(false);
   };
 
@@ -158,15 +166,25 @@ export function Navigator() {
             </div>
           )}
 
-          {/* Admin Panel button for GM/Admin users */}
-          {isGM && (
-            <div className="navigator-section navigator-admin-section">
-              <button
-                className="navigator-admin-btn"
-                onClick={handleAdminClick}
-              >
-                Admin Panel
-              </button>
+          {/* Without login the browser itself holds the role, so anyone can take it here */}
+          {(isGM || !authEnabled) && (
+            <div className="navigator-section navigator-role-section">
+              {isGM && (
+                <button
+                  className="navigator-admin-btn"
+                  onClick={handleAdminClick}
+                >
+                  Admin Panel
+                </button>
+              )}
+              {!authEnabled && (
+                <button
+                  className="navigator-switch-btn"
+                  onClick={isGM ? handleBecomePlayer : () => setRole('gm')}
+                >
+                  {isGM ? 'Become a player' : 'Become the GM'}
+                </button>
+              )}
             </div>
           )}
 

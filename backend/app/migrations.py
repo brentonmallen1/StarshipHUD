@@ -1198,36 +1198,41 @@ async def repair_imported_ship(db: aiosqlite.Connection, ship_id: str, schema_ve
             await repair(db, ship_id)
 
 
-async def _m50_unlink_on_delete(db: aiosqlite.Connection):
+async def _rewrite_table(db: aiosqlite.Connection, table: str, pattern: str, replacement: str):
     """
-    Deleting a record that others link to clears the link instead of failing.
+    Change a constraint of a table, and keep its rows and indexes.
 
-    SQLite can't alter a foreign key, so each table is rebuilt from its own definition.
+    SQLite can't alter a foreign key or a CHECK, so the table is rebuilt from its own definition.
     """
+    cursor = await db.execute(
+        "SELECT type, sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL", (table,)
+    )
+    definitions = await cursor.fetchall()
+    create = next(sql for kind, sql in definitions if kind == "table")
+    rebuilt = re.sub(pattern, replacement, create)
+    if rebuilt == create:
+        return
+    rebuilt = re.sub(rf'^CREATE TABLE "?{table}"?', f"CREATE TABLE {table}_new", rebuilt)
+    await db.execute(rebuilt)
+    await db.execute(f"INSERT INTO {table}_new SELECT * FROM {table}")
+    await db.execute(f"DROP TABLE {table}")
+    await db.execute(f"ALTER TABLE {table}_new RENAME TO {table}")
+    for kind, sql in definitions:
+        if kind == "index":
+            await db.execute(sql)
+
+
+async def _m50_unlink_on_delete(db: aiosqlite.Connection):
+    """Deleting a record that others link to clears the link instead of failing."""
     for table, parent in (
         ("tasks", "incidents"),
         ("sensor_contacts", "contacts"),
         ("timeline_bookmarks", "events"),
         ("cargo", "cargo_categories"),
     ):
-        cursor = await db.execute(
-            "SELECT type, sql FROM sqlite_master WHERE tbl_name = ? AND sql IS NOT NULL", (table,)
+        await _rewrite_table(
+            db, table, rf"REFERENCES {parent}\(id\)(?! ON DELETE)", f"REFERENCES {parent}(id) ON DELETE SET NULL"
         )
-        definitions = await cursor.fetchall()
-        create = next(sql for kind, sql in definitions if kind == "table")
-        rebuilt = re.sub(
-            rf"REFERENCES {parent}\(id\)(?! ON DELETE)", f"REFERENCES {parent}(id) ON DELETE SET NULL", create
-        )
-        if rebuilt == create:
-            continue
-        rebuilt = re.sub(rf'^CREATE TABLE "?{table}"?', f"CREATE TABLE {table}_new", rebuilt)
-        await db.execute(rebuilt)
-        await db.execute(f"INSERT INTO {table}_new SELECT * FROM {table}")
-        await db.execute(f"DROP TABLE {table}")
-        await db.execute(f"ALTER TABLE {table}_new RENAME TO {table}")
-        for kind, sql in definitions:
-            if kind == "index":
-                await db.execute(sql)
 
 
 async def _m52_create_game_sessions(db: aiosqlite.Connection):
@@ -1342,6 +1347,16 @@ async def _m57_draw_demo_decks(db: aiosqlite.Connection, ship_id: str | None = N
                 )
 
 
+async def _m58_suspicious_radar_contacts(db: aiosqlite.Connection):
+    """Every menu offers "suspicious", but the table refused it."""
+    await _rewrite_table(
+        db,
+        "sensor_contacts",
+        r"iff IN \([^)]*\)",
+        "iff IN ('friendly', 'neutral', 'suspicious', 'hostile', 'unknown')",
+    )
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1422,4 +1437,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (55, "Add highlights to game_sessions", _m55_session_highlights),
     (56, "Add transmitted_at to events", _m56_transmitted_at),
     (57, "Draw the demo ship's deck plans", _m57_draw_demo_decks),
+    (58, "Allow suspicious radar contacts", _m58_suspicious_radar_contacts),
 ]
