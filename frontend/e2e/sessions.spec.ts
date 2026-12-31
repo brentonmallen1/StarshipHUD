@@ -68,23 +68,37 @@ test('a GM runs a session, writes its recap, and players read it', async ({ page
 
 test('a long campaign log is paged and never scrolls', async ({ page, request }) => {
   const ship = await blankShip(request);
+  const system = await (
+    await request.post('/api/system-states', { data: { id: `${ship}_reactor`, ship_id: ship, name: 'Main Reactor', status: 'operational', value: 90 } })
+  ).json();
+  const title = 'Chapter 12'.padEnd(80, ' of the long way home');
   for (let i = 1; i <= 12; i++) {
-    const id = await endedSession(request, ship, `Chapter ${i}`);
-    const long = 'The raiders came back around the moon. '.repeat(60);
+    const session = await (
+      await request.post('/api/game-sessions', { data: { ship_id: ship, title: i === 12 ? title : `Chapter ${i}` } })
+    ).json();
+    const id = session.id;
+    if (i === 12) await request.patch(`/api/system-states/${system.id}`, { data: { status: 'critical' } });
+    await request.post(`/api/game-sessions/${id}/end`);
+    const long = 'the raiders came back around the moon and '.repeat(60);
     const text = Array.from({ length: 14 }, (_, n) => `Part ${n + 1} of chapter ${i}. ${'The ship drifted on. '.repeat(12)}`);
     await request.patch(`/api/game-sessions/${id}`, { data: { recap: [...text, long].join('\n\n') } });
     await request.post(`/api/game-sessions/${id}/share`);
   }
-  for (const [width, height] of [[1366, 768], [1024, 600], [390, 844], [667, 375]]) {
+  // The least room there is: the longest title, a closest call, and a theme with a wide typeface too
+  const sizes = [[1366, 768], [1024, 600], [390, 844], [667, 375]];
+  for (const [theme, width, height] of ['baseline', 'tactical'].flatMap((t) => sizes.map(([w, h]) => [t, w, h] as const))) {
+    await request.patch(`/api/ships/${ship}`, { data: { theme_preset: theme } });
     await page.setViewportSize({ width, height });
     await page.goto(`/${ship}/campaign-log`);
     await expect(page.getByRole('heading', { name: 'Chapter 12' })).toBeVisible();
+    await expect(page.getByText('Main Reactor, Critical')).toBeVisible();
+    if (theme === 'tactical') await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.getByText('Part 1 of chapter 12.')).toBeVisible();
     const overflow = await page.evaluate(() => {
       const root = document.scrollingElement!;
       return [root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth];
     });
-    expect(overflow, `${width}x${height}`).toEqual([0, 0]);
+    expect(overflow, `${theme} ${width}x${height}`).toEqual([0, 0]);
     await expect(page.getByText('Shots fired')).toBeInViewport({ ratio: 1 });
     // Page by page to the end, where one paragraph is longer than any page
     const recap = page.getByRole('article');
@@ -93,10 +107,10 @@ test('a long campaign log is paged and never scrolls', async ({ page, request })
     for (let n = 1; n <= pages; n++) {
       await expect(recap.getByText(`${n} / ${pages}`)).toBeVisible();
       const hidden = await recap.locator('.paged-list__rows').evaluate((el) => el.scrollHeight - el.clientHeight);
-      expect(hidden, `${width}x${height}, page ${n}`).toBeLessThanOrEqual(1);
+      expect(hidden, `${theme} ${width}x${height}, page ${n}`).toBeLessThanOrEqual(1);
       if (n < pages) await recap.getByRole('button', { name: 'Next page' }).click();
     }
-    await expect(recap.getByText('The raiders came back').last()).toBeVisible();
+    await expect(recap.getByText('raiders came back').last()).toBeVisible();
   }
   await request.delete(`/api/ships/${ship}`);
 });

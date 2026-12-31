@@ -23,7 +23,7 @@ describe('campaignLog', () => {
 
 describe('recapRows', () => {
   it('keeps paragraphs whole and drops empty lines', () => {
-    expect(recapRows('One. Two.\n\n \nThree.\n')).toEqual([
+    expect(recapRows('One. Two.\n\n \nThree.\n', 400)).toEqual([
       { text: 'One. Two.', endsParagraph: true },
       { text: 'Three.', endsParagraph: true },
     ]);
@@ -34,7 +34,7 @@ describe('recapRows', () => {
     ['one endless sentence', 'and then '.repeat(120).trim(), /(and|then)$/],
     ['no spaces at all', 'x'.repeat(1000), /x$/],
   ])('splits a long paragraph of %s without losing any of it', (_, paragraph, end) => {
-    const rows = recapRows(paragraph);
+    const rows = recapRows(paragraph, 400);
     expect(rows.length).toBeGreaterThan(2);
     for (const row of rows) {
       expect(row.text.length).toBeLessThanOrEqual(400);
