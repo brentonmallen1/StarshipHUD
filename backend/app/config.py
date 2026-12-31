@@ -26,9 +26,6 @@ class Settings(BaseSettings):
     dev_port: int = 8000
     dev_reload: bool = True
 
-    # Seeding
-    seed_demo_ship: bool = True
-
     # Authentication
     auth_enabled: bool = False  # Set to True to require authentication
     # Session signing key. Empty/unset -> generated once and persisted in the data

@@ -56,8 +56,8 @@ colour alone.
 
 - **One container** on your own computer or server, with one SQLite file for all your data.
 - **No accounts required** for a game at the table; turn on login when you put it on the internet.
-- **Build your own ship.** The demo ship, ISV Constellation, is a starting point. Change it,
-  export it, or delete it and design your own.
+- **Build your own ship.** Start from an explorer, a light freighter, a corvette or a blank ship.
+  Change everything on it, and export it.
 
 ## Screenshots
 
@@ -146,8 +146,8 @@ git clone https://github.com/brentonmallen1/StarshipHUD.git && cd StarshipHUD
 docker compose up -d
 ```
 
-Open <http://localhost:7891>. The demo ship, ISV Constellation, is ready to explore: open a
-station as a player, or the admin side as the GM. Docker downloads the
+Open <http://localhost:7891>. Choose a ship to start from: an explorer, a light
+freighter, a corvette, a blank ship, or one that you exported. Docker downloads the
 latest release the first time; after that it starts in seconds. It runs on Intel, AMD and 64-bit ARM
 computers, such as Macs with Apple chips and Raspberry Pi.
 
@@ -193,7 +193,7 @@ Requires [uv](https://docs.astral.sh/uv/), Node 20+ and [just](https://github.co
 ```bash
 just setup     # backend and frontend dependencies
 just dev       # API on :8000, app on http://localhost:3000
-just db-reset  # start over with the demo ship
+just db-reset  # start over with an empty database
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the conventions and the checks CI runs.

@@ -11,7 +11,8 @@ import {
 } from '../../hooks/useMutations';
 import { holomapApi } from '../../services/api';
 import { useCurrentShipId } from '../../contexts/ShipContext';
-import { PlaceholderDeckPlan } from '../../components/shared/PlaceholderDeckPlan';
+import { DeckPlan } from '../../components/shared/DeckPlan';
+import { hasDeckPicture } from '../../utils/deckPlan';
 import { D20Loader } from '../../components/ui/D20Loader';
 import { MediaPickerModal } from '../../components/admin/MediaPickerModal';
 import type { HolomapLayer, HolomapMarker, MarkerType, EventSeverity, HolomapImageUploadResponse } from '../../types';
@@ -19,7 +20,6 @@ import './Admin.css';
 import './AdminHolomap.css';
 
 // Recommended aspect ratio for holomap widget (matches the widget canvas area)
-const RECOMMENDED_ASPECT_RATIO = 1.0; // Square is ideal for the widget
 
 const MARKER_TYPES: { value: MarkerType; label: string; icon: string }[] = [
   { value: 'crew', label: 'Crew', icon: '●' },
@@ -75,7 +75,7 @@ export function AdminHolomap() {
     currentY: number;
   } | null>(null);
 
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
 
   // Mutations
   const createLayer = useCreateHolomapLayer();
@@ -182,7 +182,7 @@ export function AdminHolomap() {
 
   const handleDeleteImage = async () => {
     if (!selectedLayerId) return;
-    if (!window.confirm('Remove this image and revert to placeholder?')) return;
+    if (!window.confirm('Remove this image?')) return;
 
     try {
       await holomapApi.deleteLayerImage(selectedLayerId);
@@ -213,10 +213,10 @@ export function AdminHolomap() {
   const handleCanvasClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       // Don't place marker if dragging or not in placing mode
-      if (dragState || !placingMarker || !selectedLayerId || !canvasRef.current) return;
+      if (dragState || !placingMarker || !selectedLayerId || !sheetRef.current) return;
 
-      // Use the content layer's visual bounds (includes transforms) for coordinate calculations
-      const rect = canvasRef.current.getBoundingClientRect();
+      // The picture's bounds as shown, so its scale and offset are included
+      const rect = sheetRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
 
@@ -295,10 +295,10 @@ export function AdminHolomap() {
 
   const handleCanvasMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      if (!dragState || !canvasRef.current) return;
+      if (!dragState || !sheetRef.current) return;
 
-      // Use the content layer's visual bounds (includes transforms) for coordinate calculations
-      const rect = canvasRef.current.getBoundingClientRect();
+      // The picture's bounds as shown, so its scale and offset are included
+      const rect = sheetRef.current.getBoundingClientRect();
       const x = (e.clientX - rect.left) / rect.width;
       const y = (e.clientY - rect.top) / rect.height;
 
@@ -336,8 +336,7 @@ export function AdminHolomap() {
     }
   }, [dragState]);
 
-  // Check if layer has custom image
-  const hasCustomImage = selectedLayer && selectedLayer.image_url && selectedLayer.image_url !== 'placeholder';
+  const hasCustomImage = !!selectedLayer && hasDeckPicture(selectedLayer);
 
   if (isLoading) {
     return (
@@ -529,11 +528,6 @@ export function AdminHolomap() {
                 <div className="upload-error">{uploadError}</div>
               )}
 
-              {/* Aspect ratio info */}
-              <div className="aspect-ratio-info">
-                <span className="info-label">Recommended:</span>
-                <span className="info-value">{RECOMMENDED_ASPECT_RATIO}:1 (square)</span>
-              </div>
               {imageInfo && imageInfo.width > 0 && (
                 <div className="aspect-ratio-info">
                   <span className="info-label">Current:</span>
@@ -631,32 +625,7 @@ export function AdminHolomap() {
             onMouseLeave={handleCanvasMouseLeave}
           >
             {selectedLayer ? (
-              <>
-                {/* Content layer - contains both image/placeholder and markers */}
-                {/* Click handler is here so coordinates match marker positioning */}
-                <div
-                  ref={canvasRef}
-                  className="deck-content-layer"
-                  style={hasCustomImage ? {
-                    transform: `scale(${selectedLayer.image_scale ?? 1}) translate(${(selectedLayer.image_offset_x ?? 0) * 100}%, ${(selectedLayer.image_offset_y ?? 0) * 100}%)`,
-                  } : undefined}
-                  onClick={handleCanvasClick}
-                >
-                  {/* Background image or placeholder */}
-                  {hasCustomImage ? (
-                    <img
-                      src={selectedLayer.image_url}
-                      alt={selectedLayer.name}
-                      className="deck-image"
-                    />
-                  ) : (
-                    <PlaceholderDeckPlan
-                      className="deck-placeholder"
-                      deckLevel={selectedLayer.deck_level}
-                    />
-                  )}
-
-                  {/* Markers - inside content layer so they transform with the image */}
+              <DeckPlan layer={selectedLayer} sheetRef={sheetRef} onClick={handleCanvasClick}>
                   {selectedLayer.markers?.map((marker) => {
                     const isDragging = dragState?.markerId === marker.id;
                     const displayX = isDragging ? dragState.currentX : marker.x;
@@ -679,8 +648,7 @@ export function AdminHolomap() {
                       </div>
                     );
                   })}
-                </div>
-              </>
+              </DeckPlan>
             ) : (
               <div className="no-layer-selected">
                 Select a layer to view and edit markers

@@ -23,25 +23,40 @@ const cutOff = (page: Page) =>
     ),
   );
 
+/** Opens each player console of a ship and checks that no widget cuts off or scrolls its content */
+async function expectConsolesFit(page: Page, request: APIRequestContext, shipId: string): Promise<void> {
+  const panels: { slug: string; role_visibility: string[] }[] =
+    await (await request.get(`/api/panels?ship_id=${shipId}`)).json();
+  const consoles = panels.filter((panel) => panel.role_visibility.includes('player'));
+  expect(consoles.length).toBeGreaterThan(2);
+  for (const { slug } of consoles) {
+    await page.goto(`/${shipId}/panel/${slug}`);
+    await page.locator('.react-grid-item').first().waitFor();
+    await page.waitForLoadState('load');
+    await expect(page.locator('.widget-state--loading')).toHaveCount(0);
+    // An empty widget cuts nothing off either: let the lazy ones draw first
+    await page.waitForTimeout(300);
+    await expect.poll(() => cutOff(page), { message: slug }).toEqual([]);
+  }
+}
+
 for (const [width, height] of [[1920, 1080], [1366, 768]]) {
   test(`no demo console cuts off or scrolls its content at ${width}x${height}`, async ({ page, request }) => {
     await page.setViewportSize({ width, height });
     await asRole(page, 'player');
-    const shipId = await demoShip(request);
-    const panels: { slug: string; role_visibility: string[] }[] =
-      await (await request.get(`/api/panels?ship_id=${shipId}`)).json();
-    const consoles = panels.filter((panel) => panel.role_visibility.includes('player'));
-    expect(consoles.length).toBeGreaterThan(5);
-    for (const { slug } of consoles) {
-      await page.goto(`/${shipId}/panel/${slug}`);
-      await page.locator('.react-grid-item').first().waitFor();
-      await page.waitForLoadState('load');
-      await expect(page.locator('.widget-state--loading')).toHaveCount(0);
-      // An empty widget cuts nothing off either: let the lazy ones draw first
-      await page.waitForTimeout(300);
-      await expect.poll(() => cutOff(page), { message: slug }).toEqual([]);
-    }
+    await expectConsolesFit(page, request, await demoShip(request));
   });
+
+  for (const starter of ['freighter', 'corvette']) {
+    test(`no ${starter} console cuts off or scrolls its content at ${width}x${height}`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height });
+      await asRole(page, 'player');
+      const ship = await (await request.post('/api/ships', { data: { name: `Test ${starter}`, starter } })).json();
+      await expectConsolesFit(page, request, ship.id);
+      if (width === 1366) expect(await gridScale(page)).toBeCloseTo(1, 2);
+      await request.delete(`/api/ships/${ship.id}`);
+    });
+  }
 }
 
 test('the station consoles show at full size on a laptop', async ({ page, request }) => {

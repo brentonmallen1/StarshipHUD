@@ -669,7 +669,7 @@ class TestScenarioEngine:
         assert len(resp.json()["events_emitted"]) == 3
 
     async def test_cannot_touch_another_ships_records(self, client, ship, db):
-        other = (await client.post("/api/ships", json={"name": "Other Ship", "seed_type": "blank"})).json()
+        other = (await client.post("/api/ships", json={"name": "Other Ship"})).json()
         await create_system(client, other["id"], "foreign_hull", "Foreign Hull")
         resp = await client.post(
             "/api/sensor-contacts",
@@ -901,7 +901,7 @@ class TestScenarioEngine:
 async def test_scenarios_wait_for_other_saves(concurrent_client):
     """Given other people saving at the same moment, a scenario waits its turn instead of failing."""
     client = concurrent_client
-    ship_id = (await client.post("/api/ships", json={"name": "Busy", "seed_type": "blank"})).json()["id"]
+    ship_id = (await client.post("/api/ships", json={"name": "Busy"})).json()["id"]
     for name in ("a", "b", "c", "d", "e"):
         await create_system(client, ship_id, name, name)
     scenarios = [
@@ -920,7 +920,7 @@ async def test_scenarios_wait_for_other_saves(concurrent_client):
 async def test_a_scenario_that_cannot_get_the_lock_says_why(concurrent_client):
     """Given a save that never finishes, the run fails with a reason and leaves no transaction open."""
     client = concurrent_client
-    ship_id = (await client.post("/api/ships", json={"name": "Stuck", "seed_type": "blank"})).json()["id"]
+    ship_id = (await client.post("/api/ships", json={"name": "Stuck"})).json()["id"]
     await create_system(client, ship_id, "a", "a")
     scenario = await create_scenario(client, ship_id, "Hit", [{"type": "set_value", "target": "a", "value": 40}])
 

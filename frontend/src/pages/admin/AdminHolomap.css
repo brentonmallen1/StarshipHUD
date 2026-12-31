@@ -151,22 +151,6 @@
   cursor: crosshair;
 }
 
-/* Content layer - contains image and markers together so they transform as one */
-.deck-content-layer {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-origin: center center;
-}
-
-.deck-placeholder {
-  width: 100%;
-  height: 100%;
-  pointer-events: none; /* Allow clicks to pass through to content layer */
-}
-
 .no-layer-selected {
   display: flex;
   align-items: center;
@@ -482,26 +466,6 @@
 }
 
 /* Deck Image Display */
-.deck-image-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform-origin: center center;
-  pointer-events: none;
-}
-
-.deck-image {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  pointer-events: none; /* Allow clicks to pass through to content layer */
-}
-
 /* Responsive */
 @media (max-width: 900px) {
   .admin-holomap {

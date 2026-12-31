@@ -1,0 +1,38 @@
+.deck-plan {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  /* Lets the sheet take the largest size of its proportions that fits */
+  container-type: size;
+  transform-origin: center;
+}
+
+.deck-plan__sheet {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--deck-aspect));
+  aspect-ratio: var(--deck-aspect);
+}
+
+.deck-plan__sheet--empty {
+  border: 1px dashed var(--color-border);
+}
+
+.deck-plan__picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.deck-plan__none {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--color-text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  pointer-events: none;
+}

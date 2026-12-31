@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMyShips } from '../hooks/useShipData';
-import { useIsGM } from '../contexts/RoleContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useIsGM, useRole } from '../contexts/RoleContext';
 import { ShipCreateModal } from '../components/admin/ShipCreateModal';
-import { ShipImportModal } from '../components/admin/ShipImportModal';
 import { clearBooted } from '../utils/bootSequence';
 import { D20Loader } from '../components/ui/D20Loader';
 import type { Ship, MyShipAccess } from '../types';
@@ -14,13 +14,14 @@ export function ShipSelector() {
   const navigate = useNavigate();
   const { data: myShips, isLoading, error } = useMyShips();
   const isGM = useIsGM();
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showImportModal, setShowImportModal] = useState(false);
+  const { setRole } = useRole();
+  const { authEnabled } = useAuth();
+  const [showCreateModal, setShowCreateModal] = useState<boolean>();
 
   useEffect(clearBooted, []);
 
   // Auto-redirect players with exactly one ship. GMs stay so they can still
-  // reach Create/Import Ship.
+  // add a ship.
   const entersOnlyShip = !isGM && myShips?.length === 1;
   useEffect(() => {
     if (entersOnlyShip) {
@@ -41,8 +42,15 @@ export function ShipSelector() {
     navigate(target);
   };
 
+  // Without sign-in every browser starts as a player, so whoever sets up the ship becomes its GM
   const handleCreatedShip = (ship: Ship) => {
+    setRole('gm');
     navigate(`/${ship.id}/panels`);
+  };
+  const handleImportedShip = () => {
+    setRole('gm');
+    // The list is no longer empty, which would close a dialog that opened by itself
+    setShowCreateModal(true);
   };
 
   // The list would flash up for a moment before the ship opens
@@ -67,7 +75,12 @@ export function ShipSelector() {
 
   // Calculate positions for hexagonal/radial layout
   const shipCount = myShips?.length || 0;
-  const totalSlots = isGM ? shipCount + 1 : shipCount; // +1 for "Add Ship" slot if GM
+  // Without sign-in nobody is the GM of an empty install yet, and it has nothing else to do
+  const canAddShip = isGM || (!authEnabled && shipCount === 0);
+  const totalSlots = canAddShip ? shipCount + 1 : shipCount; // +1 for the "Add Ship" slot
+  const dockStatus = shipCount === 0 && !canAddShip
+    ? 'No ship yet. Ask your GM.'
+    : `${shipCount} vessel${shipCount !== 1 ? 's' : ''} docked`;
   const radius = 280; // Distance from center
 
   return (
@@ -79,16 +92,8 @@ export function ShipSelector() {
           <div className="mobile-header-row">
             <div className="mobile-status">
               <span className="status-indicator operational" />
-              <span>{shipCount} vessel{shipCount !== 1 ? 's' : ''} docked</span>
+              <span>{dockStatus}</span>
             </div>
-            {isGM && (
-              <button
-                className="btn btn-ghost btn-small import-btn"
-                onClick={() => setShowImportModal(true)}
-              >
-                Import
-              </button>
-            )}
           </div>
         </div>
 
@@ -113,7 +118,7 @@ export function ShipSelector() {
             </button>
           ))}
 
-          {isGM && (
+          {canAddShip && (
             <button
               className="ship-card vacant"
               onClick={() => setShowCreateModal(true)}
@@ -122,7 +127,7 @@ export function ShipSelector() {
               <div className="ship-card-content">
                 <span className="ship-card-add">+</span>
                 <span className="ship-card-name">Add Ship</span>
-                <span className="ship-card-class">Commission New Vessel</span>
+                <span className="ship-card-class">Starter, blank or import</span>
               </div>
             </button>
           )}
@@ -138,16 +143,8 @@ export function ShipSelector() {
             <p className="dock-subtitle">Select Berth</p>
             <div className="dock-status">
               <span className="status-indicator operational" />
-              <span>{shipCount} vessel{shipCount !== 1 ? 's' : ''} docked</span>
+              <span>{dockStatus}</span>
             </div>
-            {isGM && (
-              <button
-                className="dock-import-btn"
-                onClick={() => setShowImportModal(true)}
-              >
-                Import Ship
-              </button>
-            )}
           </div>
           <div className="core-ring" />
           <div className="core-ring outer" />
@@ -187,8 +184,8 @@ export function ShipSelector() {
             );
           })}
 
-          {/* Add Ship slot (GM only) */}
-          {isGM && (
+          {/* Add Ship slot */}
+          {canAddShip && (
             <button
               className="berth-node vacant"
               style={{
@@ -206,7 +203,7 @@ export function ShipSelector() {
                 <div className="berth-content">
                   <span className="add-icon">+</span>
                   <span className="ship-name">Add Ship</span>
-                  <span className="ship-class">Commission New Vessel</span>
+                  <span className="ship-class">Starter, blank or import</span>
                 </div>
                 <div className="berth-label">VACANT</div>
               </div>
@@ -215,25 +212,15 @@ export function ShipSelector() {
         </div>
       </div>
 
-      {/* Create Ship Modal */}
-      {showCreateModal && (
+      {/* Opens by itself while there is no ship to select */}
+      {(showCreateModal ?? (canAddShip && shipCount === 0)) && (
         <ShipCreateModal
           onClose={() => setShowCreateModal(false)}
           onCreated={(ship) => {
             setShowCreateModal(false);
             handleCreatedShip(ship);
           }}
-        />
-      )}
-
-      {/* Import Ship Modal */}
-      {showImportModal && (
-        <ShipImportModal
-          onClose={() => setShowImportModal(false)}
-          onImported={(ship) => {
-            setShowImportModal(false);
-            handleCreatedShip(ship);
-          }}
+          onImported={handleImportedShip}
         />
       )}
     </div>

@@ -5,7 +5,7 @@ import { test, expect, type APIRequestContext, type Page } from './console';
 const RECAP = 'The crew found the freighter dead in space.\n\nSomeone had been there first.';
 
 async function blankShip(request: APIRequestContext): Promise<string> {
-  const res = await request.post('/api/ships', { data: { name: 'Session Test', seed_type: 'blank' } });
+  const res = await request.post('/api/ships', { data: { name: 'Session Test' } });
   return (await res.json()).id;
 }
 

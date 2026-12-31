@@ -314,13 +314,7 @@ export function AdminSettings() {
 
       {/* Import Modal */}
       {showImportModal && (
-        <ShipImportModal
-          onClose={() => setShowImportModal(false)}
-          onImported={() => {
-            setShowImportModal(false);
-            addToast({ message: 'Ship imported successfully', type: 'success' });
-          }}
-        />
+        <ShipImportModal onClose={() => setShowImportModal(false)} />
       )}
     </div>
   );

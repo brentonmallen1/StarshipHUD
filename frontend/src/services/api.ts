@@ -191,6 +191,7 @@ export const themeApi = {
 export const shipsApi = {
   list: () => request<Ship[]>('/ships'),
   get: (id: string, signal?: AbortSignal) => request<Ship>(`/ships/${id}`, { signal }),
+  starters: () => request<StarterInfo[]>('/ships/starters'),
   create: (data: ShipCreate) =>
     request<Ship>('/ships', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: ShipUpdate) =>
@@ -818,6 +819,7 @@ export const shipTransferApi = {
 import type {
   Ship,
   ShipCreate,
+  StarterInfo,
   ShipUpdate,
   Panel,
   PanelWithWidgets,

@@ -174,7 +174,7 @@ class TestTimerTrigger:
 
     async def test_double_click_fires_once(self, concurrent_client):
         client = concurrent_client
-        ship = (await client.post("/api/ships", json={"name": "Race", "seed_type": "blank"})).json()
+        ship = (await client.post("/api/ships", json={"name": "Race"})).json()
         timer = await create_timer(client, ship["id"], "Twice")
         url = f"/api/timers/{timer['id']}/trigger"
 

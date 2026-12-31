@@ -11,7 +11,6 @@ services:
     container_name: starship-hud
     restart: unless-stopped
     environment:
-      - SEED_DEMO_SHIP=${SEED_DEMO_SHIP:-true}
       # Authentication
       - AUTH_ENABLED=${AUTH_ENABLED:-false}
       # Leave SECRET_KEY empty to auto-generate one in the data volume (>= 32 chars if set)

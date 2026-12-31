@@ -205,6 +205,7 @@ Interactive ship deck plan with real-time markers showing crew, damage, and poin
 - **Use for:** Internal ship awareness, damage control coordination
 - **Bindings:** Configured per holomap
 - **Config:** Deck image, marker types, zoom level
+- **Pictures:** Any proportions. A marker stays on its spot of the picture in a widget of any size
 
 ### Ship Log
 

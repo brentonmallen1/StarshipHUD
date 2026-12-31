@@ -57,11 +57,26 @@ export interface ShipUpdate {
 
 export interface ShipCreate {
   name: string;
-  ship_class?: string;
-  registry?: string;
-  description?: string;
+  ship_class?: string | null;
+  registry?: string | null;
+  description?: string | null;
   attributes?: Record<string, string | number | boolean>;
-  seed_type?: 'blank' | 'full';
+  /** Without one, the ship is blank */
+  starter?: Starter | null;
+}
+
+export type Starter = 'explorer' | 'freighter' | 'corvette';
+
+export interface StarterInfo {
+  id: Starter;
+  name: string;
+  ship_class: string;
+  registry: string;
+  description: string;
+  consoles: string[];
+  /** Pictures as data URLs, bow at the top */
+  decks: string[];
+  hidden_decks: string[];
 }
 
 // Panel

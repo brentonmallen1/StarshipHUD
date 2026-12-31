@@ -26,6 +26,15 @@ def nothing_left_in_memory():
     screens.clear()
 
 
+@pytest.fixture(autouse=True)
+def uploads_dir(tmp_path, monkeypatch):
+    """A folder of its own for each test's files: a ship from a starter brings its deck plans."""
+    uploads = tmp_path / "uploads"
+    uploads.mkdir()
+    monkeypatch.setattr(settings, "uploads_dir", str(uploads))
+    return uploads
+
+
 @pytest.fixture
 async def db():
     """Provide an in-memory SQLite database with schema applied."""
@@ -80,7 +89,6 @@ async def ship(client):
             "name": "Test Ship",
             "ship_class": "Test Class",
             "registry": "TST-001",
-            "seed_type": "blank",
         },
     )
     assert resp.status_code == 200
@@ -89,14 +97,14 @@ async def ship(client):
 
 @pytest.fixture
 async def seeded_ship(client):
-    """Create a fully-seeded test ship with demo data."""
+    """Create a test ship from the Explorer starter."""
     resp = await client.post(
         "/api/ships",
         json={
             "name": "Seeded Ship",
             "ship_class": "Explorer",
             "registry": "SED-001",
-            "seed_type": "full",
+            "starter": "explorer",
         },
     )
     assert resp.status_code == 200

@@ -9,6 +9,7 @@ SCHEMA by undoing exactly what those later migrations add.
 
 import json
 import re
+from pathlib import Path
 
 import aiosqlite
 import pytest
@@ -244,7 +245,6 @@ async def test_failed_migration_is_undone_and_the_next_start_succeeds(tmp_path, 
     path = tmp_path / "starship.db"
     await _legacy_file(path)
     monkeypatch.setattr(database, "DB_PATH", str(path))
-    monkeypatch.setattr(database.settings, "seed_demo_ship", False)
     last = MIGRATIONS[-1][0]
 
     async def breaks_halfway(db):
@@ -287,7 +287,6 @@ async def test_database_is_copied_before_an_upgrade_only(tmp_path, monkeypatch):
     path = tmp_path / "starship.db"
     await _legacy_file(path)
     monkeypatch.setattr(database, "DB_PATH", str(path))
-    monkeypatch.setattr(database.settings, "seed_demo_ship", False)
     await database.init_db()
     copies = list((tmp_path / "backups").iterdir())
     assert len(copies) == 1
@@ -303,7 +302,6 @@ async def test_database_is_copied_before_an_upgrade_only(tmp_path, monkeypatch):
 
 async def test_new_database_makes_no_copy(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB_PATH", str(tmp_path / "starship.db"))
-    monkeypatch.setattr(database.settings, "seed_demo_ship", False)
     await database.init_db()
     assert not (tmp_path / "backups").exists()
 
@@ -348,3 +346,41 @@ async def test_v51_removes_deleted_systems_from_dependency_lists(tmp_path):
         await dict((v, fn) for v, _, fn in MIGRATIONS)[51](db)
         after = dict(await db.execute_fetchall("SELECT id, depends_on FROM system_states"))
     assert after == {"a": "[]", "b": '["a"]', "c": '["a", "b"]', "d": "not json"}
+
+
+async def test_v57_draws_the_demo_decks_and_leaves_the_gms_own_work(uploads_dir):
+    # Given a demo ship where the GM uploaded one deck picture and moved one marker
+    async with aiosqlite.connect(":memory:") as db:
+        await db.executescript(SCHEMA)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Demo')")
+        await db.executemany(
+            "INSERT INTO holomap_layers (id, ship_id, name, image_url) VALUES (?, 's', ?, ?)",
+            [
+                ("d1", "Deck 1 - Command", "placeholder"),
+                ("d3", "Deck 3 - Engineering", "placeholder"),
+                ("d4", "Deck 4 - Cargo", "/uploads/holomap/mine.png"),
+                ("own", "Attic", "placeholder"),
+            ],
+        )
+        await db.executemany(
+            "INSERT INTO holomap_markers (id, layer_id, type, label, x, y) VALUES (?, ?, 'other', ?, ?, ?)",
+            [
+                ("bridge", "d1", "Bridge", 0.5, 0.15),
+                ("moved", "d1", "Crew Quarters", 0.9, 0.9),
+                ("cargo", "d4", "Unstable Cargo", 0.3, 0.5),
+            ],
+        )
+        # When the update runs, twice
+        update = {version: step for version, _, step in MIGRATIONS}[57]
+        await update(db)
+        await update(db)
+        # Then only the two untouched demo decks got a plan
+        urls = dict(await db.execute_fetchall("SELECT id, image_url FROM holomap_layers"))
+        assert (urls["d4"], urls["own"]) == ("/uploads/holomap/mine.png", "placeholder")
+        files = {path.name: path.read_text() for path in (uploads_dir / "holomap").iterdir()}
+        assert set(files) == {Path(urls["d1"]).name, Path(urls["d3"]).name}
+        assert "Bridge" in files[Path(urls["d1"]).name]
+        assert "Reactor core" in files[Path(urls["d3"]).name]
+        # And only the marker that was still in its first place moved
+        spots = {i: (x, y) for i, x, y in await db.execute_fetchall("SELECT id, x, y FROM holomap_markers")}
+        assert spots == {"bridge": (0.5, 0.12), "moved": (0.9, 0.9), "cargo": (0.3, 0.5)}

@@ -68,7 +68,7 @@ async def _emit_layer_event(db: aiosqlite.Connection, layer: dict, event_type: s
 async def _emit_marker_event(
     db: aiosqlite.Connection, marker: dict, event_type: str, verb: str, *, transmitted: bool
 ) -> None:
-    cursor = await db.execute("SELECT ship_id, name FROM holomap_layers WHERE id = ?", (marker["layer_id"],))
+    cursor = await db.execute("SELECT ship_id, name, visible FROM holomap_layers WHERE id = ?", (marker["layer_id"],))
     layer = await cursor.fetchone()
     if not layer:
         return
@@ -80,7 +80,8 @@ async def _emit_marker_event(
         f"{label} {verb} on {layer['name']}",
         severity=marker.get("severity") or "info",
         data={"marker_id": marker["id"], "layer_id": marker["layer_id"], "type": marker["type"], "label": label},
-        transmitted=transmitted,
+        # The message names the layer, so a hidden one would give itself away
+        transmitted=transmitted and bool(layer["visible"]),
     )
 
 

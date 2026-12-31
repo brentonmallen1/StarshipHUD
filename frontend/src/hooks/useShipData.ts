@@ -31,6 +31,15 @@ export function useShips() {
   });
 }
 
+/** The ready-made ships; they only change with the app itself. */
+export function useStarters() {
+  return useQuery({
+    queryKey: ['starters'],
+    queryFn: () => shipsApi.starters(),
+    staleTime: Infinity,
+  });
+}
+
 export function useMyShips() {
   return useQuery({
     queryKey: ['my-ships'],

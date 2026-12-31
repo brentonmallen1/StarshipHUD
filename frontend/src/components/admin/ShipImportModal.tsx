@@ -8,7 +8,8 @@ import './ShipImportModal.css';
 
 interface ShipImportModalProps {
   onClose: () => void;
-  onImported?: (ship: Ship) => void;
+  /** The ship exists now; the dialog stays open to show the result */
+  onImported?: () => void;
 }
 
 type ImportState =
@@ -57,6 +58,7 @@ export function ShipImportModal({ onClose, onImported }: ShipImportModalProps) {
       setNewName(response.suggested_name);
     } else {
       queryClient.invalidateQueries({ queryKey: ['ships'] });
+      onImported?.();
       setState({
         step: 'success',
         ship: response.ship,
@@ -92,7 +94,6 @@ export function ShipImportModal({ onClose, onImported }: ShipImportModalProps) {
 
   const handleNavigateToShip = () => {
     if (state.step === 'success') {
-      onImported?.(state.ship);
       navigate(`/${state.ship.id}/panels`);
     }
   };

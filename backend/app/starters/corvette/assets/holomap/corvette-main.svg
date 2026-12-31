@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Main deck" viewBox="0 0 300 780" width="300" height="780">
+<style>text{font:16.5px ui-monospace,Menlo,Consolas,"DejaVu Sans Mono",monospace;text-anchor:middle;stroke:#0a1520;stroke-width:4;stroke-linejoin:round;paint-order:stroke}@media (max-width:140px){text{display:none}}</style>
+<defs>
+<clipPath id="hull">
+<path d="M150 14L172 90L196 230L232 330L250 470V600L222 660V724H178V690H122V724H78V660L50 600V470L68 330L104 230L128 90Z"/>
+</clipPath>
+</defs>
+<path d="M236 372L276 384V430L246 440Z" fill="#1b4468" stroke="#d8ecf8" stroke-width="4" stroke-linejoin="round"/>
+<path d="M88.4 716H113.6L122 766H80Z" fill="#245680" stroke="#d8ecf8" stroke-width="1.6"/>
+<path d="M85.88 731.0L116.12 731.0" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M83.78 743.5L118.22 743.5" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M81.68 756.0L120.32 756.0" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M186.4 716H211.6L220 766H178Z" fill="#245680" stroke="#d8ecf8" stroke-width="1.6"/>
+<path d="M183.88 731.0L214.12 731.0" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M181.78 743.5L216.22 743.5" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M179.68 756.0L218.32 756.0" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M150 14L172 90L196 230L232 330L250 470V600L222 660V724H178V690H122V724H78V660L50 600V470L68 330L104 230L128 90Z" fill="#1b4468"/>
+<g clip-path="url(#hull)">
+<rect x="60" y="14" width="180" height="216" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="60" y="230" width="76" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="164" y="230" width="76" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="136" y="230" width="28" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="50" y="320" width="200" height="110" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="50" y="430" width="86" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="164" y="430" width="86" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="136" y="430" width="28" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="50" y="520" width="200" height="120" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="50" y="640" width="200" height="90" rx="0" fill="#1b4468" stroke="#d8ecf8" stroke-width="3" />
+<rect x="138" y="40" width="24" height="270" rx="12.0" fill="#0a1520" stroke="#d8ecf8" stroke-width="1.4" />
+<path d="M150.0 46L150.0 304" fill="none" stroke="#86b9da" stroke-width="1"/>
+<rect x="102" y="240" width="30" height="9" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="104" y="242" width="26" height="5" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<rect x="168" y="240" width="30" height="9" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="170" y="242" width="26" height="5" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<rect x="112" y="332" width="76" height="12" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="114" y="334" width="72" height="8" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<circle cx="130" cy="356" r="4" fill="#245680" stroke="#d8ecf8" stroke-width="1.2"/>
+<circle cx="170" cy="356" r="4" fill="#245680" stroke="#d8ecf8" stroke-width="1.2"/>
+<rect x="84" y="350" width="12" height="60" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="86" y="352" width="8" height="56" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<rect x="204" y="350" width="12" height="60" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="206" y="352" width="8" height="56" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<circle cx="150" cy="380" r="4" fill="#245680" stroke="#d8ecf8" stroke-width="1.2"/>
+<rect x="62" y="438" width="16" height="34" rx="2" fill="#245680" stroke="#d8ecf8" stroke-width="1.2" />
+<rect x="63.5" y="439.5" width="13" height="6" rx="1" fill="#d8ecf8" stroke="none" stroke-width="0" />
+<rect x="62" y="478" width="16" height="34" rx="2" fill="#245680" stroke="#d8ecf8" stroke-width="1.2" />
+<rect x="63.5" y="479.5" width="13" height="6" rx="1" fill="#d8ecf8" stroke="none" stroke-width="0" />
+<rect x="100" y="438" width="28" height="14" rx="2" fill="#245680" stroke="#d8ecf8" stroke-width="1.2" />
+<rect x="101.5" y="439.5" width="6" height="11" rx="1" fill="#d8ecf8" stroke="none" stroke-width="0" />
+<rect x="230" y="438" width="12" height="74" rx="0" fill="#245680" stroke="#d8ecf8" stroke-width="1.1" />
+<path d="M230 444L242 444" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 450L242 450" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 456L242 456" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 462L242 462" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 468L242 468" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 474L242 474" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 480L242 480" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 486L242 486" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 492L242 492" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 498L242 498" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 504L242 504" fill="none" stroke="#86b9da" stroke-width="1"/>
+<path d="M230 510L242 510" fill="none" stroke="#86b9da" stroke-width="1"/>
+<rect x="174" y="438" width="44" height="10" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="176" y="440" width="40" height="6" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<circle cx="150" cy="574" r="44" fill="#245680" stroke="#d8ecf8" stroke-width="3"/>
+<circle cx="150" cy="574" r="31.68" fill="#0a1520" stroke="#86b9da" stroke-width="1.5"/>
+<circle cx="150" cy="574" r="17.6" fill="#245680" stroke="#d8ecf8" stroke-width="2"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(0 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(45 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(90 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(135 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(180 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(225 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(270 150 574)"/>
+<path d="M150 530V542.32" stroke="#d8ecf8" stroke-width="2" transform="rotate(315 150 574)"/>
+<rect x="62" y="540" width="12" height="64" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="64" y="542" width="8" height="60" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+<rect x="226" y="540" width="12" height="64" rx="2" fill="#d8ecf8" stroke="#86b9da" stroke-width="0.5" />
+<rect x="228" y="542" width="8" height="60" rx="1" fill="#245680" stroke="#86b9da" stroke-width="0.6" />
+</g>
+<path d="M150 14L172 90L196 230L232 330L250 470V600L222 660V724H178V690H122V724H78V660L50 600V470L68 330L104 230L128 90Z" fill="none" stroke="#d8ecf8" stroke-width="7" stroke-linejoin="round"/>
+<path d="M150 14L172 90L196 230L232 330L250 470V600L222 660V724H178V690H122V724H78V660L50 600V470L68 330L104 230L128 90Z" fill="none" stroke="#245680" stroke-width="1.6" stroke-linejoin="round"/>
+<rect x="142" y="317.4" width="16" height="5.2" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="133.4" y="267" width="5.2" height="16" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="161.4" y="267" width="5.2" height="16" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="142" y="427.4" width="16" height="5.2" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="133.4" y="467" width="5.2" height="16" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="161.4" y="467" width="5.2" height="16" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="142" y="517.4" width="16" height="5.2" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="142" y="637.4" width="16" height="5.2" rx="0" fill="#86b9da" stroke="#0a1520" stroke-width="1" />
+<rect x="68" y="257" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<rect x="68" y="264" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<circle cx="98" cy="262" r="13" fill="#245680" stroke="#d8ecf8" stroke-width="2.4"/>
+<circle cx="98" cy="262" r="6" fill="#0a1520" stroke="#86b9da" stroke-width="1.2"/>
+<rect x="202" y="257" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<rect x="202" y="264" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<circle cx="202" cy="262" r="13" fill="#245680" stroke="#d8ecf8" stroke-width="2.4"/>
+<circle cx="202" cy="262" r="6" fill="#0a1520" stroke="#86b9da" stroke-width="1.2"/>
+<rect x="20" y="535" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<rect x="20" y="542" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<circle cx="50" cy="540" r="13" fill="#245680" stroke="#d8ecf8" stroke-width="2.4"/>
+<circle cx="50" cy="540" r="6" fill="#0a1520" stroke="#86b9da" stroke-width="1.2"/>
+<rect x="250" y="535" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<rect x="250" y="542" width="30" height="3" rx="0" fill="#d8ecf8" stroke="#d8ecf8" stroke-width="0.5" />
+<circle cx="250" cy="540" r="13" fill="#245680" stroke="#d8ecf8" stroke-width="2.4"/>
+<circle cx="250" cy="540" r="6" fill="#0a1520" stroke="#86b9da" stroke-width="1.2"/>
+<text x="150" y="175.28" fill="#f2f9ff">Main gun</text>
+<text x="114" y="297.28" fill="#f2f9ff">Sensors</text>
+<text x="188" y="297.28" fill="#f2f9ff">Gunnery</text>
+<text x="150" y="407.28" fill="#f2f9ff">Bridge</text>
+<text x="104" y="472.03" fill="#f2f9ff">Crew</text>
+<text x="104" y="488.53" fill="#f2f9ff">bunks</text>
+<text x="196" y="472.03" fill="#f2f9ff">Damage</text>
+<text x="196" y="488.53" fill="#f2f9ff">control</text>
+<text x="150" y="637.28" fill="#f2f9ff">Reactor</text>
+<text x="150" y="669.28" fill="#f2f9ff">Drives</text>
+</svg>

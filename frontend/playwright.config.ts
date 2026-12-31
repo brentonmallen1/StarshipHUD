@@ -28,6 +28,7 @@ const DATA_DIR = `e2e/.data/${API_PORT}`;
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/setup.ts',
   outputDir: `test-results/${API_PORT}`,
   fullyParallel: false,
   workers: 1,
@@ -51,7 +52,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      // Fresh seeded database every run; auth disabled (trusted-table mode)
+      // Fresh database every run; auth disabled (trusted-table mode)
       command:
         `rm -rf ${DATA_DIR} && mkdir -p ${DATA_DIR} && cd ../backend && ` +
         `DATABASE_URL=sqlite+aiosqlite:///../frontend/${DATA_DIR}/e2e.db ` +

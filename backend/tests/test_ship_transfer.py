@@ -293,17 +293,6 @@ class TestExportImportRoundTrip:
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
-@pytest.fixture
-async def uploads_dir(tmp_path):
-    """Point uploads at <tmp>/uploads so that <tmp> itself is 'outside'."""
-    original = settings.uploads_dir
-    uploads = tmp_path / "uploads"
-    uploads.mkdir()
-    settings.uploads_dir = str(uploads)
-    yield uploads
-    settings.uploads_dir = original
-
-
 async def _export(client, ship_id) -> bytes:
     resp = await client.get(f"/api/ships/{ship_id}/export")
     assert resp.status_code == 200
@@ -414,7 +403,7 @@ class TestImportArchiveValidation:
 
     async def test_rows_cannot_target_another_ship(self, client, ship, db):
         """ship_id / FK values in the archive are rewritten, never trusted."""
-        other = (await client.post("/api/ships", json={"name": "Victim", "seed_type": "blank"})).json()
+        other = (await client.post("/api/ships", json={"name": "Victim"})).json()
         await db.execute(
             "INSERT INTO panels (id, ship_id, name, slug, station_group) VALUES (?, ?, ?, ?, ?)",
             ("victim-panel", other["id"], "Victim Panel", "victim-panel", "command"),
@@ -479,6 +468,7 @@ class TestAtomicReplace:
         original_id = seeded_ship["id"]
         panels_before = len((await client.get(f"/api/panels?ship_id={original_id}")).json())
         assert panels_before > 0
+        files_before = _all_files(uploads_dir)
 
         def break_last_table(data):
             # Missing NOT NULL name: fails late, after the ship row is inserted
@@ -498,7 +488,7 @@ class TestAtomicReplace:
         cursor = await db.execute("SELECT COUNT(*) FROM ships WHERE name = ?", (seeded_ship["name"],))
         assert (await cursor.fetchone())[0] == 1
         # Asset files written during the failed import are removed
-        assert _all_files(uploads_dir) == []
+        assert _all_files(uploads_dir) == files_before
 
 
 class TestCategoriesRoundTrip:

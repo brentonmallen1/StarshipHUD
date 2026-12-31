@@ -1,36 +1,17 @@
 """Tests for the Ship API."""
 
 
-
 class TestShipCRUD:
     async def test_create_blank_ship(self, client):
         resp = await client.post(
             "/api/ships",
-            json={"name": "USS Nova", "ship_class": "Frigate", "seed_type": "blank"},
+            json={"name": "USS Nova", "ship_class": "Frigate"},
         )
         assert resp.status_code == 200
         data = resp.json()
         assert data["name"] == "USS Nova"
         assert data["ship_class"] == "Frigate"
         assert data["id"]
-
-    async def test_create_seeded_ship(self, client):
-        resp = await client.post(
-            "/api/ships",
-            json={"name": "USS Seed", "seed_type": "full"},
-        )
-        assert resp.status_code == 200
-        ship = resp.json()
-
-        # Seeded ship should have system states
-        states = await client.get(f"/api/system-states?ship_id={ship['id']}")
-        assert states.status_code == 200
-        assert len(states.json()) > 0
-
-        # Seeded ship should have panels
-        panels = await client.get(f"/api/panels?ship_id={ship['id']}")
-        assert panels.status_code == 200
-        assert len(panels.json()) > 0
 
     async def test_list_ships(self, client, ship):
         resp = await client.get("/api/ships")

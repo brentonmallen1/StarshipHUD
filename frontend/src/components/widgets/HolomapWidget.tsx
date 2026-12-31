@@ -1,7 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useHolomapLayers, useHolomapLayer } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
-import { PlaceholderDeckPlan } from '../shared/PlaceholderDeckPlan';
+import { DeckPlan } from '../shared/DeckPlan';
 import type { WidgetRendererProps, HolomapMarker, HolomapLayerWithMarkers, MarkerType, EventSeverity } from '../../types';
 import { getConfig } from '../../types';
 import type { HolomapConfig } from '../../types';
@@ -29,7 +29,7 @@ const SEVERITY_PRIORITY: Record<EventSeverity, number> = {
 
 interface RadarMarkerProps {
   marker: HolomapMarker;
-  onHover?: (marker: HolomapMarker | null) => void;
+  onHover?: (marker: HolomapMarker | null, icon?: Element) => void;
   onClick?: (marker: HolomapMarker) => void;
 }
 
@@ -45,7 +45,7 @@ function RadarMarker({ marker, onHover, onClick }: RadarMarkerProps) {
         top: `${marker.y * 100}%`,
         '--marker-color': config.color,
       } as React.CSSProperties}
-      onMouseEnter={() => onHover?.(marker)}
+      onMouseEnter={(e) => onHover?.(marker, e.currentTarget)}
       onMouseLeave={() => onHover?.(null)}
       onClick={() => onClick?.(marker)}
     >
@@ -230,7 +230,20 @@ export function HolomapWidget({ instance }: WidgetRendererProps) {
   }, [layer0, layer1, layer2, layer3, layer4, layer5]);
 
   // Tooltip state for hover
-  const [hoveredMarker, setHoveredMarker] = useState<HolomapMarker | null>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const [hovered, setHovered] = useState<{ marker: HolomapMarker; x: number; y: number } | null>(null);
+
+  // In percent of the canvas, which is larger than the picture that the marker belongs to
+  const handleHover = (marker: HolomapMarker | null, icon?: Element) => {
+    const canvas = canvasRef.current?.getBoundingClientRect();
+    if (!marker || !icon || !canvas) return setHovered(null);
+    const box = icon.getBoundingClientRect();
+    setHovered({
+      marker,
+      x: ((box.left + box.width / 2 - canvas.left) / canvas.width) * 100,
+      y: ((box.top + box.height / 2 - canvas.top) / canvas.height) * 100,
+    });
+  };
 
   // Modal state for selected marker
   const [selectedMarker, setSelectedMarker] = useState<HolomapMarker | null>(null);
@@ -293,55 +306,38 @@ export function HolomapWidget({ instance }: WidgetRendererProps) {
       )}
 
       {/* Deck plan container */}
-      <div className="holomap-canvas">
-        {/* Content layer - contains image/placeholder and markers together */}
-        {/* Markers are inside this container so they transform with the image */}
-        <div
-          className="holomap-content-layer"
-          style={activeLayer?.image_url && activeLayer.image_url !== 'placeholder' ? {
-            transform: `scale(${activeLayer.image_scale ?? 1}) translate(${(activeLayer.image_offset_x ?? 0) * 100}%, ${(activeLayer.image_offset_y ?? 0) * 100}%)`,
-          } : undefined}
-        >
-          {/* Deck plan image or placeholder */}
-          {activeLayer?.image_url && activeLayer.image_url !== 'placeholder' ? (
-            <img
-              src={activeLayer.image_url}
-              alt={activeLayer.name}
-              className="holomap-image"
-            />
-          ) : (
-            <PlaceholderDeckPlan className="holomap-placeholder-svg" deckLevel={activeLayer?.deck_level} />
-          )}
-
-          {/* Markers - inside the content layer so they move with the image */}
-          <div className="holomap-markers">
-            {activeLayer?.markers?.filter(m => m.visible !== false).map((marker) => (
-              <RadarMarker
-                key={marker.id}
-                marker={marker}
-                onHover={setHoveredMarker}
-                onClick={setSelectedMarker}
-              />
-            ))}
-          </div>
-        </div>
+      <div className="holomap-canvas" ref={canvasRef}>
+        {activeLayer && (
+          <DeckPlan layer={activeLayer}>
+            <div className="holomap-markers">
+              {activeLayer.markers?.filter(m => m.visible !== false).map((marker) => (
+                <RadarMarker
+                  key={marker.id}
+                  marker={marker}
+                  onHover={handleHover}
+                  onClick={setSelectedMarker}
+                />
+              ))}
+            </div>
+          </DeckPlan>
+        )}
 
         {/* Marker tooltip on hover - at canvas level for proper positioning */}
-        {hoveredMarker && (
+        {hovered && (
           <div
             className="holomap-tooltip"
             style={{
-              left: `${Math.min(hoveredMarker.x * 100, 70)}%`,
-              top: `${Math.min(hoveredMarker.y * 100 + 5, 80)}%`,
+              left: `${Math.min(hovered.x, 70)}%`,
+              top: `${Math.min(hovered.y + 5, 80)}%`,
             }}
           >
             <div className="holomap-tooltip-content">
               <span className="tooltip-label">
-                {hoveredMarker.label || MARKER_CONFIG[hoveredMarker.type].label}
+                {hovered.marker.label || MARKER_CONFIG[hovered.marker.type].label}
               </span>
-              {hoveredMarker.severity && (
-                <span className={`tooltip-severity severity-${hoveredMarker.severity}`}>
-                  {hoveredMarker.severity}
+              {hovered.marker.severity && (
+                <span className={`tooltip-severity severity-${hovered.marker.severity}`}>
+                  {hovered.marker.severity}
                 </span>
               )}
             </div>

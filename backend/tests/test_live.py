@@ -117,7 +117,7 @@ async def test_a_silent_screen_is_gone_within_a_minute(client, ship, monkeypatch
 
 
 async def test_screens_belong_to_one_ship(client, ship):
-    other = (await client.post("/api/ships", json={"name": "Other", "seed_type": "blank"})).json()
+    other = (await client.post("/api/ships", json={"name": "Other"})).json()
     await _report(client, ship, "a", name="Mara")
     assert await _screens(client, other) == []
 

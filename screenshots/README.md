@@ -1,8 +1,8 @@
 # Screenshots
 
-The demo ship, ISV Constellation, as a fresh install shows it. Every panel here is a starting
+The Explorer, ISV Constellation, one of the ships that a new install offers. Every panel here is a starting
 point: the GM can rearrange, resize, add or remove any widget, and build panels for stations the
-demo doesn't have.
+ship doesn't have.
 
 - [Player consoles](#player-consoles): [Command](#command) · [Operations](#operations) · [Engineering](#engineering) · [Tactical](#tactical) · [Comms](#comms) · [Sensors](#sensors)
 - [Ship themes](#ship-themes)

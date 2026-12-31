@@ -89,7 +89,7 @@ async def world(anon, authz_db):
         assert resp.status_code == 200, (path, resp.text)
         return resp.json()
 
-    ship = await post("/api/ships", {"name": "Authz Ship", "seed_type": "blank"})
+    ship = await post("/api/ships", {"name": "Authz Ship"})
     sid = ship["id"]
     resp = await admin.post(f"/api/ships/{sid}/access", json={"user_id": player_id})
     assert resp.status_code in (200, 201), resp.text
@@ -237,7 +237,7 @@ async def test_player_forbidden_gm_mutations(world):
         ("POST", f"/api/panels/{w['panel']['id']}/layout", []),
         ("POST", f"/api/sector-maps/{w['map']['id']}/objects", {"map_id": w["map"]["id"], "hex_q": 0, "hex_r": 0}),
         ("POST", f"/api/ships/{sid}/hail", None),
-        ("POST", "/api/ships", {"name": "Pirate", "seed_type": "blank"}),
+        ("POST", "/api/ships", {"name": "Pirate"}),
     ]
     for method, path, body in forbidden:
         kwargs = {"json": body} if body is not None else {}

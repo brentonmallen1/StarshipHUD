@@ -29,8 +29,7 @@ just setup              # Install all deps (backend + frontend)
 just dev                # Start backend (:8000) + frontend (:3000)
 just backend            # Backend only
 just frontend           # Frontend only
-just db-reset           # Reset database + re-seed the demo ship
-just db-blank           # Empty database (schema + migrations only)
+just db-reset           # Delete the database; the next start creates an empty one
 
 # Testing
 cd backend && uv run pytest                      # All backend tests
@@ -68,7 +67,7 @@ CI runs `just ci`, which is all of the above, and starts the Docker image (`.git
 
 ### Deliverables for features
 - UI component(s) + API endpoint(s) + persistence model
-- Update seed/demo content if it improves first-run experience
+- Update the starter ships if it improves the first run
 - Backend tests for new API endpoints
 
 ---
@@ -99,6 +98,7 @@ CI runs `just ci`, which is all of the above, and starts the Docker image (`.git
 - **Scenarios** run through one engine (`services/scenario_engine.py`); rehearsal is a dry run of the same handlers. `wait` actions split a scenario into steps, each inside a savepoint: all of its actions apply or none do. `execute_scenario` checks every step and runs the first; `services/scenario_timeline.py` keeps the rest in memory (a restart drops them) and the deadline loop runs them on time. Its `lines` tell the GM what a step does, so a new action type appends one. `services/scenario_undo.py` keeps the old values of the fields each run changed (last 10 runs per ship, one record for all steps of a run); undoing one corrects the old values of runs that built on it. A new action type must call `_remember` before it writes, or the GM can't undo it
 - **Deadlines:** `services/deadlines.py` checks once a second and runs what came due (timer scenarios, task expiry, and scenario steps, for which it wakes on the moment). Clients only display time; they never report that it ran out. Deadlines that passed while the server was off never change the ship
 - **Game sessions** (`services/game_sessions.py`): one evening of play, at most one open per ship. The log keeps a session's events until its recap is shared, also the alerts that someone clears from the feed (`events.cleared`) and the messages that someone clears from the transmission console. An entry that the GM reveals belongs to the session of its reveal (`events.transmitted_at`), so change `transmitted` only through `events.set_transmitted`. Players see a session only after the GM shares its recap. `services/highlights.py` counts the facts under a recap once, when the session ends, from log entries that players could read. The recap editor keeps unsaved text in `sessionStorage`. The model list and the test of the AI connection are mutations, never queries: a live update refetches every query, and these call a server outside the app
+- **Starter ships** (`services/starters.py`): a new install has no ship; the GM creates one from `starters/<name>/`, an unpacked ship export that goes through the normal import. To change a starter: create it, edit it in the app, export it, and unzip the export over its folder. Then restore its fixed IDs and file names if you want a small diff. No text but the ship's own row may hold the ship's name, because the GM can choose another
 - **Recap drafts** (`services/recap_drafts.py`): an optional language model, set up by an admin (`/api/recap-settings`), drafts a recap that the GM edits. What it may read is decided by leaving text out of the request, so a new source gets its own switch, off by default. Every request is recorded before it is sent (`/api/recap-requests`); the API never returns the key
 - **One-time effects** (finish a task, fire a timer) claim their row with a conditional `UPDATE`/`DELETE ... RETURNING` before applying consequences, so a double click applies them once
 - **JSON columns:** SQLite stores as text — always `json.loads()` when reading
@@ -115,7 +115,7 @@ backend/app/
   migrations/     # SQL migration files
   main.py         # App setup + router registration
   database.py     # Schema + connection + migrations
-  seed.py         # Demo data
+  starters/       # Ready-made ships (unpacked ship exports)
 
 frontend/src/
   components/
@@ -150,7 +150,7 @@ frontend/src/
 | `frontend/src/styles/index.css` | Design tokens (colors, spacing, fonts, glows) |
 | `backend/app/models/base.py` | Core enums (SystemStatus, StationGroup, Posture, Role, EventSeverity) |
 | `backend/app/database.py` | SQLite schema, migrations |
-| `backend/app/seed.py` | Demo data — update when adding features |
+| `backend/app/starters/` | Ready-made ships — update when adding features |
 
 ---
 
@@ -172,6 +172,7 @@ frontend/src/
 - **No colour literals outside token files:** colours are defined only in `styles/index.css` / `styles/themes.css`. Elsewhere use `var(--token)` and `color-mix(in srgb, var(--token) N%, transparent)` for transparency (`--color-shadow` / `--color-highlight` for neutral scrims and sheens, `--color-accent-*` for decorative colour). Canvas and SVG attributes use `tokenColor(token, alpha)` from `utils/color.ts`. `npm run lint` fails on hex/rgb/named colours in CSS. It also fails when two stylesheets give one `@keyframes` name different steps, because names are global. Only GM-picked colours stored as data (cargo, waypoints, markers) stay hex
 - **Boot-up:** `BootSequence.tsx` covers the console when a player enters a ship; `utils/bootSequence.ts` holds when it plays, what it prints and the curve of the screen. It is only for entering: never replay it on a console switch, refresh or reconnect, and never for a GM or under reduced motion
 - **Row and card buttons:** `ui/RowActions.tsx` for the buttons of a table row or card. Leave visible what the GM uses during play, or else Edit; the rest goes in its `menu`, dangerous actions last. It sets the buttons' height and gaps, so don't style them per page
+- **Deck plans:** `shared/DeckPlan.tsx` draws a deck's picture for consoles and the editor. Its sheet has the picture's own proportions, and markers are percentages of that sheet, so never place one against the box around it
 - **Dialogs:** `ref={useModalA11y(onClose)}` on the dialog element gives Escape, a focus trap and focus return; `ui/ModalFrame.tsx` wraps that for a dialog written inside a page
 - **Fonts** are served by the app (`styles/fonts.css`), never from another site: a ship may run without internet
 - **Panel CRUD** uses `panelsApi` directly (no mutation hooks in `useMutations.ts` for panels)
@@ -183,9 +184,9 @@ frontend/src/
 - State what files are changed/added, why, and how to verify
 - Frontend: layout/editor separated from runtime renderers; widget config/editor separated from widget view
 - Backend: routing separated from service logic; DB models separated from API DTOs
-- Schema changes via migrations in `database.py`; seed data kept versioned
+- Schema changes via migrations in `database.py`
 - Start with simplest MVP; defer complexity behind clean contracts
-- **Testing:** pytest + pytest-asyncio + httpx test client; 80% coverage threshold; one test file per API module in `backend/tests/`. Frontend logic in `utils/`: Vitest, `x.test.ts` next to `x.ts`. Playwright specs import `test` from `e2e/console.ts`, which skips the boot-up
+- **Testing:** pytest + pytest-asyncio + httpx test client; 80% coverage threshold; one test file per API module in `backend/tests/`. Frontend logic in `utils/`: Vitest, `x.test.ts` next to `x.ts`. Playwright specs import `test` from `e2e/console.ts`, which skips the boot-up; `e2e/setup.ts` creates the demo ship they use
 
 ---
 
