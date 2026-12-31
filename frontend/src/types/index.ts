@@ -419,6 +419,8 @@ export interface ShipEvent {
   message: string;
   data: Record<string, unknown>;
   transmitted: boolean;
+  /** When the GM showed an entry that was written earlier */
+  transmitted_at?: string | null;
   source: string;
   created_at: string;
 }

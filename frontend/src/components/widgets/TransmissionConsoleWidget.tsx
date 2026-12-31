@@ -35,14 +35,19 @@ const CHANNEL_CONFIG: Record<string, { icon: string; label: string; className: s
   unknown: { icon: '❓', label: 'UNKNOWN', className: 'channel-unknown' },
 };
 
-function formatTimestamp(isoString: string): string {
-  const date = new Date(isoString);
+function formatTimestamp(time: number): string {
+  const date = new Date(time);
   return date.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
   });
+}
+
+/** A message counts from when players got it, which can be long after the GM wrote it */
+function sentAt(event: ShipEvent): number {
+  return Date.parse(event.transmitted_at ?? event.created_at);
 }
 
 function getChannelConfig(channel: string) {
@@ -52,21 +57,19 @@ function getChannelConfig(channel: string) {
 /**
  * Transmission Console Widget
  *
- * Displays incoming transmissions from the events system.
+ * Displays incoming transmissions from the events system, the one sent last on top.
  * Filters events by type='transmission_received'.
  *
  * Config options:
  * - max_messages: number - Max messages to show (default: 10)
  * - show_timestamps: boolean - Show time (default: true)
  * - channel_filter: string[] - Filter by channel types
- * - auto_scroll: boolean - Auto-scroll to new messages (default: true)
  */
 export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
   const config = getConfig<TransmissionConsoleConfig>(instance.config);
   const maxMessages = config.max_messages ?? 10;
   const showTimestamps = config.show_timestamps ?? true;
   const channelFilter = config.channel_filter;
-  const autoScroll = config.auto_scroll ?? true;
 
   const contextShipId = useCurrentShipId();
   const shipId = (instance.bindings?.ship_id as string) ?? contextShipId ?? '';
@@ -171,7 +174,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
           </button>
         )}
       </div>
-      <PagedList className="transmission-list" followEnd={autoScroll}>
+      <PagedList newestAt={sentAt(filteredTransmissions[0])} className="transmission-list">
         {filteredTransmissions.map((event) => {
           const data = event.data as unknown as TransmissionData | undefined;
           if (!data) return null;
@@ -220,7 +223,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
               </div>
               <div className="transmission-meta">
                 {showTimestamps && (
-                  <span className="transmission-time">{formatTimestamp(event.created_at)}</span>
+                  <span className="transmission-time">{formatTimestamp(sentAt(event))}</span>
                 )}
                 <span className="signal-container">
                   <span className="signal-label">Signal:</span>
