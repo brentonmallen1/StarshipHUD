@@ -173,6 +173,30 @@ async def test_the_models_of_the_server_can_be_listed(client, model):
     assert (await client.get(REQUESTS)).json() == []
 
 
+async def test_a_slow_server_does_not_block_the_app(concurrent_client):
+    # Given a server that accepts the request and doesn't answer it
+    asked, release = asyncio.Event(), asyncio.Event()
+
+    async def handle(reader, writer):
+        asked.set()
+        await release.wait()
+        writer.close()
+
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    address = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+    ship = await ok(concurrent_client.post("/api/ships", json={"name": "Slow", "seed_type": "blank"}))
+    await ok(concurrent_client.patch(SETTINGS, json={"base_url": address}))
+    listing = asyncio.create_task(concurrent_client.get(f"{SETTINGS}/models"))
+    try:
+        await asyncio.wait_for(asked.wait(), 5)
+        # Then the ship can change meanwhile
+        await asyncio.wait_for(ok(concurrent_client.patch(f"/api/ships/{ship['id']}", json={"name": "Fast"})), 3)
+    finally:
+        release.set()
+        assert (await listing).status_code == 502
+        server.close()
+
+
 async def test_another_server_does_not_get_the_old_key(client, session, model):
     await ok(client.patch(SETTINGS, json={"base_url": "https://good.example/v1", "model": "m", "api_key": KEY}))
     # Another path on the same server keeps it

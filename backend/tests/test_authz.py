@@ -386,7 +386,9 @@ async def test_player_allowed_actions(world):
     await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": False})
     tx = await ok("POST", f"/api/events/{w['transmission']['id']}/decryption", {"success": True})
     assert tx["data"]["text"] == "hello"
-    await ok("PATCH", f"/api/events/{w['transmission']['id']}", {"transmitted": False})
+    refused = await w["player"].patch(f"/api/events/{w['transmission']['id']}", json={"transmitted": False})
+    assert refused.status_code == 403  # taking it back is the GM's
+    await ok("POST", f"/api/events/{w['transmission']['id']}/clear")
 
     # Widget runtime config
     widget = await ok("PATCH", f"/api/panels/widgets/{w['widget']['id']}", {"config": {"pinnedContactIds": ["a"]}})
@@ -491,11 +493,11 @@ async def test_player_cannot_read_an_undecrypted_message(world):
 
     assert (await p.post(f"/api/events/{tx_id}/decryption", json={"success": True})).status_code == 200
     assert await texts() == ["hello"] * 3
-    # Clearing an undecrypted message must not hand its text back either
+    # Changing or clearing an undecrypted message must not hand its text back either
     resp = await world["gm"].patch(f"/api/events/{tx_id}", json={"data": world["transmission"]["data"]})
     assert resp.status_code == 200
-    cleared = await p.patch(f"/api/events/{tx_id}", json={"transmitted": False})
-    assert cleared.json()["data"]["text"] == "█████"
+    assert (await p.patch(f"/api/events/{tx_id}", json={})).json()["data"]["text"] == "█████"
+    assert (await p.post(f"/api/events/{tx_id}/clear")).json() == {"cleared": True}
 
 
 @pytest.mark.parametrize("logins", [True, False])

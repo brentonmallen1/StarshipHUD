@@ -359,14 +359,11 @@ PLAYER_EVENT_DATA_KEYS = {t: {"acknowledged", "acknowledged_at"} for t in ALERT_
 
 
 async def _event_patch(ctx: RuleContext) -> None:
-    """Players may acknowledge alerts and clear received transmissions."""
+    """Players may acknowledge alerts."""
     row = await ctx.fetch("SELECT * FROM events WHERE id = ?", "event_id")
     event_type = row["type"]
     changed = changed_fields(ctx.request, ctx.body, row)
-    disallowed = changed - {"data", "transmitted"}
-
-    if "transmitted" in changed and not (event_type == "transmission_received" and ctx.body["transmitted"] is False):
-        disallowed.add("transmitted")
+    disallowed = changed - {"data"}
 
     if "data" in changed:
         old = safe_json_loads(row["data"], default={}, field_name="data") or {}
@@ -424,7 +421,7 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/tasks/{task_id}/complete"): allow(),
     # Alerts (acknowledge/clear) and transmissions (decrypt/clear)
     ("PATCH", "/api/events/{event_id}"): _event_patch,
-    ("POST", "/api/events/{event_id}/clear"): allow(),  # the service refuses anything but an alert
+    ("POST", "/api/events/{event_id}/clear"): allow(),  # the service refuses all but alerts and transmissions
     ("POST", "/api/events/{event_id}/decryption"): allow(),
     # Widgets persist runtime config (pinned contacts, ticks, notes)
     ("PATCH", "/api/panels/widgets/{widget_id}"): fields("widget_instances", "widget_id", {"config"}),

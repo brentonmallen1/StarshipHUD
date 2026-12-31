@@ -86,6 +86,21 @@ async def test_the_condition_at_the_start_is_remembered(client, ship, db):
     assert (await cursor.fetchone())[0] == "red"
 
 
+async def test_a_system_lost_step_by_step_is_not_a_close_call(client, ship, play):
+    session = await start(client, ship)
+    for status in ("critical", "destroyed"):
+        await play.system("Reactor", status)
+    await play.system("Shields", "degraded")
+    assert (await play.end(session))["closest_call"] == {"system": "Shields", "status": "degraded"}
+
+
+async def test_a_healthy_system_is_not_a_close_call(client, ship, play):
+    await play.system("Reactor", "optimal")
+    session = await start(client, ship)
+    await play.system("Reactor", "operational")
+    assert await play.end(session) == EMPTY
+
+
 async def test_switching_a_system_off_is_not_damage(client, ship, play):
     session = await start(client, ship)
     await play.system("Reactor", "offline")

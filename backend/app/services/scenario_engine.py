@@ -52,7 +52,7 @@ from app.models.scenario import (
 )
 from app.services import scenario_timeline
 from app.services.errors import NotFoundError, ServiceError
-from app.services.events import emit_event
+from app.services.events import emit_event, set_transmitted
 from app.services.posture import apply_posture, posture_event_message, posture_event_severity
 from app.services.scenario_timeline import Run, Step, split_steps
 from app.services.scenario_undo import UndoRecorder
@@ -329,7 +329,8 @@ class _Runner:
         )
         self.lines.append(f"{row['message'] or action.target}: {_VISIBILITY_WORDS[action.value]}")
         await self._remember("transmission", action.target, row["message"] or action.target)
-        await self._write("UPDATE events SET transmitted = ? WHERE id = ?", 1 if after else 0, action.target)
+        if not self.dry_run:
+            await set_transmitted(self.db, action.target, after)
 
     async def _toggle_holomap_marker(self, action: ToggleHolomapMarkerAction) -> None:
         row = await self._one(

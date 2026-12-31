@@ -41,7 +41,7 @@ _KINDS = {
     "system": _Kind("system_states", ("status", "value")),
     "posture": _Kind("posture_state", ("posture",), "ship_id", ("roe", "posture_set_at", "posture_set_by")),
     "hail": _Kind("posture_state", ("hail_active",), "ship_id"),
-    "transmission": _Kind("events", ("transmitted",), touched=None),
+    "transmission": _Kind("events", ("transmitted",), details=("transmitted_at",), touched=None),
     "holomap_marker": _Kind("holomap_markers", ("visible",)),
     "sensor_contact": _Kind("sensor_contacts", ("visible",), touched="last_updated_at"),
 }

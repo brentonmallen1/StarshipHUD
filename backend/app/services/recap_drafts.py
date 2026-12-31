@@ -43,7 +43,6 @@ SELECT_REQUESTS = """
 
 
 async def settings_row(db: aiosqlite.Connection) -> dict:
-    await db.execute("INSERT OR IGNORE INTO recap_settings (id) VALUES (1)")
     return dict(await (await db.execute("SELECT * FROM recap_settings")).fetchone())
 
 

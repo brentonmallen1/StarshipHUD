@@ -4,7 +4,7 @@ import { getConfig } from '../../types';
 import type { TransmissionConsoleConfig } from '../../types';
 import { useTransmissions, usePosture } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
-import { useUntransmitTransmission, useClearHail } from '../../hooks/useMutations';
+import { useClearTransmission, useClearHail } from '../../hooks/useMutations';
 import { DIFFICULTY_CONFIG } from '../minigames/config';
 import { DecryptionModal } from '../minigames/DecryptionModal';
 import { WidgetState } from './WidgetState';
@@ -76,7 +76,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
 
   const { data: transmissions, isLoading } = useTransmissions(shipId, maxMessages * 2);
   const { data: postureData } = usePosture(shipId);
-  const untransmitTransmission = useUntransmitTransmission();
+  const clearTransmission = useClearTransmission();
   const clearHail = useClearHail();
 
   // Refresh cooldown displays every second
@@ -96,7 +96,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
   }, []);
 
   const handleClear = (id: string) => {
-    untransmitTransmission.mutate(id, {
+    clearTransmission.mutate(id, {
       onSuccess: () => setClearConfirmId(null),
     });
   };
@@ -197,7 +197,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
                     <button
                       className="hud-action clear-btn clear-btn-confirm"
                       onClick={() => handleClear(event.id)}
-                      disabled={untransmitTransmission.isPending}
+                      disabled={clearTransmission.isPending}
                     >
                       Yes
                     </button>

@@ -90,6 +90,18 @@ export function useUntransmitTransmission() {
   });
 }
 
+/** From the console, by whoever read it: unlike taking it back, the session's log still says players saw it */
+export function useClearTransmission() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => eventsApi.clear(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['transmissions'] });
+      queryClient.invalidateQueries({ queryKey: ['transmissions-all'] });
+    },
+  });
+}
+
 export function useDeleteTransmission() {
   const queryClient = useQueryClient();
   return useMutation({

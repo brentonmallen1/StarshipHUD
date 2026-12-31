@@ -21,7 +21,8 @@ def count(session: dict, events: Iterable[dict]) -> Highlights:
     """The highlights of an ended session, from its log (oldest first)."""
     seen = [{**e, "data": safe_json_loads(e["data"], default={}) or {}} for e in events if e["transmitted"]]
     shots: Counter[str] = Counter()
-    closest: ClosestCall | None = None
+    # The worst status of each damaged system, the one that got there first in front
+    worst: dict[str, SystemStatus] = {}
 
     for event in seen:
         data = event["data"]
@@ -30,28 +31,32 @@ def count(session: dict, events: Iterable[dict]) -> Highlights:
         elif event["type"] == "status_change" and data.get("system_name") and (
             change := _worse_status(data)
         ):
-            # A system that was destroyed is a loss, not a close call. Of two equal calls the
-            # first one stays, which was the bigger surprise
-            if change != SystemStatus.DESTROYED and (
-                closest is None or STATUS_ORDER.index(change) < STATUS_ORDER.index(closest.status)
-            ):
-                closest = ClosestCall(system=data["system_name"], status=change)
+            name = data["system_name"]
+            if name not in worst or STATUS_ORDER.index(change) < STATUS_ORDER.index(worst[name]):
+                worst.pop(name, None)
+                worst[name] = change
 
+    # A system that was destroyed is a loss, not a close call, however it got there. Of two equal
+    # calls the first one stays, which was the bigger surprise
+    calls = [(name, status) for name, status in worst.items() if status != SystemStatus.DESTROYED]
+    closest = min(calls, key=lambda call: STATUS_ORDER.index(call[1]), default=None)
     return Highlights(
         shots_by_weapon=dict(shots),
-        closest_call=closest,
+        closest_call=ClosestCall(system=closest[0], status=closest[1]) if closest else None,
         longest_red_alert=_longest_red_alert(session, seen),
     )
 
 
 def _worse_status(data: dict) -> SystemStatus | None:
-    """The new status if the change was damage. Switching a system off or on isn't."""
+    """The new status if the change was damage. Switching a system off or on isn't, nor is optimal to operational."""
     change = (data.get("changes") or {}).get("status") or {}
     try:
         before, after = SystemStatus(change.get("from")), SystemStatus(change.get("to"))
     except ValueError:
         return None
-    if SystemStatus.OFFLINE in (before, after) or STATUS_ORDER.index(after) >= STATUS_ORDER.index(before):
+    if SystemStatus.OFFLINE in (before, after) or after == SystemStatus.OPERATIONAL:
+        return None
+    if STATUS_ORDER.index(after) >= STATUS_ORDER.index(before):
         return None
     return after
 

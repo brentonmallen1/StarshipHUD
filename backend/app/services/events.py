@@ -43,7 +43,7 @@ async def prune_system_events(db: aiosqlite.Connection, ship_id: str) -> None:
         """
         DELETE FROM events WHERE id IN (
             SELECT id FROM (
-                SELECT id, created_at AS logged_at, cleared, source = 'system' AS capped,
+                SELECT id, COALESCE(transmitted_at, created_at) AS logged_at, cleared, source = 'system' AS capped,
                     ROW_NUMBER() OVER (PARTITION BY source = 'system', cleared ORDER BY created_at DESC) AS age
                 FROM events WHERE ship_id = :ship
             )
@@ -56,13 +56,32 @@ async def prune_system_events(db: aiosqlite.Connection, ship_id: str) -> None:
     )
 
 
-async def clear_alert(db: aiosqlite.Connection, event_id: str) -> None:
-    """Take an alert off the feed. The log of a session keeps it, because clearing is routine in play."""
+async def set_transmitted(db: aiosqlite.Connection, event_id: str, transmitted: bool) -> None:
+    """The GM shows an entry to players, or takes it back as if they never saw it."""
+    await db.execute(
+        """
+        UPDATE events SET transmitted = :on, transmitted_at = CASE
+            WHEN NOT :on THEN NULL WHEN transmitted THEN transmitted_at ELSE COALESCE(transmitted_at, :now) END
+        WHERE id = :id
+        """,
+        {"on": transmitted, "now": now_iso(), "id": event_id},
+    )
+
+
+async def clear(db: aiosqlite.Connection, event_id: str) -> None:
+    """Take an alert or a message off the consoles. A session's log keeps it, because clearing is routine in play."""
     cursor = await db.execute("SELECT ship_id, type FROM events WHERE id = ?", (event_id,))
     if (event := await cursor.fetchone()) is None:
         raise NotFoundError("Event not found")
+    if event["type"] == "transmission_received":
+        # Not `cleared`: the GM still has the message, and may transmit it again
+        await db.execute(
+            "UPDATE events SET transmitted = 0, transmitted_at = COALESCE(transmitted_at, created_at) WHERE id = ?",
+            (event_id,),
+        )
+        return
     if event["type"] not in ALERT_EVENT_TYPES:
-        raise ValidationError("Only alerts can be cleared")
+        raise ValidationError("Only alerts and transmissions can be cleared")
     await db.execute("UPDATE events SET cleared = 1 WHERE id = ?", (event_id,))
     await prune_system_events(db, event["ship_id"])
 

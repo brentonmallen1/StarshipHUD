@@ -102,15 +102,22 @@ async def delete(db: aiosqlite.Connection, session_id: str) -> None:
 
 
 async def events_during(db: aiosqlite.Connection, session: dict) -> list[dict]:
-    """The ship log of a session, oldest first, as rows of the events table."""
+    """The ship log of a session, oldest first, as rows of the events table.
+
+    An entry that the GM wrote earlier belongs to the session in which players first read it,
+    and counts as transmitted although they cleared it.
+    """
     cursor = await db.execute(
         """
-        SELECT * FROM events WHERE ship_id = ? AND created_at >= ? AND created_at <= COALESCE(?, '9999')
-        ORDER BY created_at, rowid
+        SELECT *, COALESCE(transmitted_at, created_at) AS logged_at FROM events
+        WHERE ship_id = ? AND logged_at >= ? AND logged_at <= COALESCE(?, '9999') ORDER BY logged_at, rowid
         """,
         (session["ship_id"], session["started_at"], session["ended_at"]),
     )
-    return [dict(row) for row in await cursor.fetchall()]
+    return [
+        {**dict(row), "created_at": row["logged_at"], "transmitted": row["transmitted"] or bool(row["transmitted_at"])}
+        for row in await cursor.fetchall()
+    ]
 
 
 async def _set_once(db: aiosqlite.Connection, session_id: str, column: str, already: str) -> None:

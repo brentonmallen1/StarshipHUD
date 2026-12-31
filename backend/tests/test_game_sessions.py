@@ -156,6 +156,58 @@ async def test_clearing_the_alert_feed_keeps_the_log_of_the_session(client, ship
     assert await stored() == []
 
 
+async def session_log(client, session):
+    """What the session's log holds besides its own start and end: message -> whether players read it."""
+    log = (await client.get(f"/api/game-sessions/{session['id']}/events")).json()
+    return {e["message"]: e["transmitted"] for e in log if e["type"] not in ("game_session", "scenario_executed")}
+
+
+@pytest.mark.parametrize("by_scenario", [False, True])
+async def test_an_entry_belongs_to_the_session_that_revealed_it(client, ship, db, monkeypatch, by_scenario):
+    # Given two messages that the GM wrote before the session, and a limit that drops old entries
+    monkeypatch.setattr(event_service, "SYSTEM_EVENT_CAP", 3)
+    revealed, kept_back = [
+        await emit_event(db, ship["id"], "transmission_received", text, transmitted=False) for text in ("Vex", "Later")
+    ]
+    await db.commit()
+    session = await start(client, ship)
+    # When one is revealed
+    if by_scenario:
+        actions = [{"type": "toggle_transmission", "target": revealed, "value": True}]
+        body = {"ship_id": ship["id"], "name": "Reveal", "actions": actions}
+        scenario = (await client.post("/api/scenarios", json=body)).json()
+        assert (await client.post(f"/api/scenarios/{scenario['id']}/execute")).status_code == 200
+    else:
+        await client.patch(f"/api/events/{revealed}", json={"transmitted": True})
+    # Then it is in the log, in the order that players read it, and stays there beyond the limit
+    assert await session_log(client, session) == {"Vex": True}
+    for i in range(5):
+        await emit_event(db, ship["id"], "note", f"#{i}")
+    await db.commit()
+    assert list(await session_log(client, session)) == ["Vex", *(f"#{i}" for i in range(5))]
+    # Undoing the scenario takes it back, as if nobody had read it
+    if by_scenario:
+        [run] = (await client.get("/api/scenarios/runs", params={"ship_id": ship["id"]})).json()
+        assert (await client.post(f"/api/scenarios/runs/{run['id']}/undo")).status_code == 200
+        assert "Vex" not in await session_log(client, session)
+
+
+async def test_a_message_that_players_cleared_still_counts_as_read(client, ship, db):
+    event = await emit_event(db, ship["id"], "transmission_received", "Before")
+    session = await start(client, ship)
+    await db.commit()
+    # Clearing an old message during the session doesn't move it into the session
+    await client.post(f"/api/events/{event}/clear", headers=PLAYER)
+    assert await session_log(client, session) == {}
+    read, taken_back = [await emit_event(db, ship["id"], "transmission_received", t) for t in ("Vex hails", "Oops")]
+    await db.commit()
+    assert (await client.post(f"/api/events/{read}/clear", headers=PLAYER)).status_code == 200
+    await client.patch(f"/api/events/{taken_back}", json={"transmitted": False})
+    feed = (await client.get("/api/events", params={"ship_id": ship["id"]}, headers=PLAYER)).json()
+    assert feed == []
+    assert await session_log(client, session) == {"Vex hails": True, "Oops": False}
+
+
 async def test_cleared_alerts_do_not_push_other_entries_out_of_the_log(client, ship, db, monkeypatch):
     monkeypatch.setattr(event_service, "SYSTEM_EVENT_CAP", 5)
     url = await finished(client, ship)
@@ -163,7 +215,7 @@ async def test_cleared_alerts_do_not_push_other_entries_out_of_the_log(client, s
     for type in ["log"] * 3 + ["alert"] * 5:
         event_id = await emit_event(db, ship["id"], type, type)
         if type == "alert":
-            await event_service.clear_alert(db, event_id)
+            await event_service.clear(db, event_id)
     await db.commit()
     await client.post(f"{url}/end")
     await client.post(f"{url}/share")
