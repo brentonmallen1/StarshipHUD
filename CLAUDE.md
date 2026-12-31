@@ -40,7 +40,7 @@ cd backend && uv run ruff check app/             # Backend lint
 cd frontend && npm run lint                      # Frontend lint
 cd frontend && npm run build                     # Type-check + build
 cd frontend && npm test                          # Frontend unit tests (Vitest, src/**/*.test.ts)
-cd frontend && npm run test:e2e                  # Playwright smoke tests (own ports 18731/18732, uses local Chrome)
+cd frontend && npm run test:e2e                  # Playwright smoke tests (ports from 18731, the next free pair if taken; uses local Chrome)
 ```
 
 CI runs `just ci`, which is all of the above, and starts the Docker image (`.github/workflows/ci.yml`; Gitea has its own copy in `.gitea/`). pytest enforces 80% coverage. `just release <version> <notes file>` tags GitHub's `main`, and `release.yml` publishes the image to `ghcr.io/brentonmallen1/starshiphud`.
