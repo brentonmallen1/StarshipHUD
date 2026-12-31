@@ -29,7 +29,7 @@ async def model():
         headers = {k.lower(): v for k, v in (line.split(": ", 1) for line in head.split("\r\n")[1:] if line)}
         body = json.loads(await reader.readexactly(int(headers.get("content-length", 0))) or "null")
         fake.seen.append(SimpleNamespace(path=head.split(" ")[1], headers=headers, body=body))
-        answer = json.dumps(fake.answer).encode()
+        answer = fake.answer if isinstance(fake.answer, bytes) else json.dumps(fake.answer).encode()
         writer.write(f"HTTP/1.1 {fake.status} X\r\ncontent-length: {len(answer)}\r\nconnection: close\r\n\r\n".encode())
         writer.write(answer)
         await writer.drain()
@@ -261,6 +261,13 @@ async def test_every_request_is_recorded_also_when_it_fails(client, session, shi
     ids = {"ship_id": ship["id"], "session_id": session.rsplit("/", 1)[1]}
     assert await ok(client.get(REQUESTS, params=ids)) == of_ship
     assert await ok(client.get(REQUESTS, params={**ids, "session_id": "another"})) == []
+
+
+async def test_a_web_page_instead_of_an_answer_is_shown(client, model):
+    await connect(client, model)
+    model.answer = b"<title>Model server</title>"
+    for call in (client.post(f"{SETTINGS}/test"), client.get(f"{SETTINGS}/models")):
+        assert "unexpected answer: <title>Model server" in (await call).json()["detail"]
 
 
 async def test_who_may_do_what(world, model):  # noqa: F811

@@ -18,10 +18,11 @@ async function endedSession(request: APIRequestContext, ship: string, title: str
 const asGM = (page: Page) => page.addInitScript(() => localStorage.setItem('starship-hud-role', 'gm'));
 
 /** Stands in for Ollama and the like */
-async function aiServer(): Promise<{ server: Server; address: string }> {
+async function aiServer(answered = Promise.resolve()): Promise<{ server: Server; address: string }> {
   const server = createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    req.resume().on('end', () => {
+    req.resume().on('end', async () => {
+      if (req.url !== '/v1/models') await answered;
       if (req.url === '/v1/models') res.end(JSON.stringify({ data: [{ id: 'story-large' }, { id: 'story-small' }] }));
       else res.end(JSON.stringify({ choices: [{ message: { content: RECAP } }] }));
     });
@@ -69,8 +70,9 @@ test('a long campaign log is paged and never scrolls', async ({ page, request })
   const ship = await blankShip(request);
   for (let i = 1; i <= 12; i++) {
     const id = await endedSession(request, ship, `Chapter ${i}`);
+    const long = 'The raiders came back around the moon. '.repeat(60);
     const text = Array.from({ length: 14 }, (_, n) => `Part ${n + 1} of chapter ${i}. ${'The ship drifted on. '.repeat(12)}`);
-    await request.patch(`/api/game-sessions/${id}`, { data: { recap: text.join('\n\n') } });
+    await request.patch(`/api/game-sessions/${id}`, { data: { recap: [...text, long].join('\n\n') } });
     await request.post(`/api/game-sessions/${id}/share`);
   }
   for (const [width, height] of [[1366, 768], [1024, 600], [390, 844]]) {
@@ -84,6 +86,17 @@ test('a long campaign log is paged and never scrolls', async ({ page, request })
     });
     expect(overflow, `${width}x${height}`).toEqual([0, 0]);
     await expect(page.getByText('Shots fired')).toBeInViewport({ ratio: 1 });
+    // Page by page to the end, where one paragraph is longer than any page
+    const recap = page.getByRole('article');
+    const pages = Number((await recap.locator('.paged-list__position').innerText()).split('/')[1]);
+    expect(pages).toBeGreaterThan(1);
+    for (let n = 1; n <= pages; n++) {
+      await expect(recap.getByText(`${n} / ${pages}`)).toBeVisible();
+      const hidden = await recap.locator('.paged-list__rows').evaluate((el) => el.scrollHeight - el.clientHeight);
+      expect(hidden, `${width}x${height}, page ${n}`).toBeLessThanOrEqual(1);
+      if (n < pages) await recap.getByRole('button', { name: 'Next page' }).click();
+    }
+    await expect(recap.getByText('The raiders came back').last()).toBeVisible();
   }
   await request.delete(`/api/ships/${ship}`);
 });
@@ -142,4 +155,73 @@ test('a server that does not answer is reported beside the buttons', async ({ pa
   await expect(page.getByRole('status').filter({ hasText: 'No list of models' })).toBeVisible();
   await request.patch('/api/recap-settings', { data: { base_url: null } });
   await request.delete(`/api/ships/${ship}`);
+});
+
+test('a saved key stays when the key field is emptied, and goes only on request', async ({ page, request }) => {
+  await asGM(page);
+  const ship = await blankShip(request);
+  const hasKey = async () => (await (await request.get('/api/recap-settings')).json()).has_key;
+  await request.patch('/api/recap-settings', { data: { base_url: 'http://127.0.0.1:9/v1', api_key: 'secret' } });
+  await page.goto(`/${ship}/admin/recap-settings`);
+  const key = page.getByLabel('API key (Ollama needs none)');
+  const save = page.getByRole('button', { name: 'Save changes' });
+
+  await key.fill('x');
+  await key.fill('');
+  await expect(save).toBeDisabled();
+  await page.getByLabel('Request', { exact: true }).fill('Be brief.');
+  await save.click();
+  await expect(save).toBeDisabled();
+  expect(await hasKey()).toBe(true);
+
+  await page.getByRole('button', { name: 'Remove key' }).click();
+  await save.click();
+  await expect(save).toBeDisabled();
+  expect(await hasKey()).toBe(false);
+  await request.patch('/api/recap-settings', { data: { base_url: null, recap_prompt: null } });
+  await request.delete(`/api/ships/${ship}`);
+});
+
+test('leaving the editor loses neither a draft nor a save on its way', async ({ page, request }) => {
+  await asGM(page);
+  let answer = () => {};
+  const { server, address } = await aiServer(new Promise<void>((resolve) => (answer = resolve)));
+  const ship = await blankShip(request);
+  const session = await endedSession(request, ship, 'Salvage Rights');
+  await request.patch('/api/recap-settings', { data: { base_url: address, model: 'story-large' } });
+  const recap = page.getByRole('textbox', { name: 'Recap' });
+  const leave = async () => {
+    await page.locator('.admin-nav-group-trigger', { hasText: 'Comms' }).hover();
+    await page.getByRole('link', { name: 'Sessions' }).click();
+    await expect(page.getByRole('heading', { name: 'Sessions', exact: true })).toBeVisible();
+  };
+  try {
+    // Given a GM who leaves while the model writes, then the draft is still awaited on return
+    await page.goto(`/${ship}/admin/sessions/${session}`);
+    await page.getByRole('button', { name: 'Draft it for me' }).click();
+    await leave();
+    await page.getByRole('button', { name: 'Write recap' }).click();
+    await expect(page.getByRole('button', { name: 'Drafting...' })).toBeDisabled();
+    answer();
+    await page.getByRole('button', { name: 'Use this draft' }).click();
+    await expect(recap).toHaveValue(RECAP);
+
+    // And given one who leaves while a save is on its way, then the saved text isn't kept as unsaved
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(`**/api/game-sessions/${session}`, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await leave();
+    release();
+    await expect(page.getByRole('button', { name: 'Edit recap' })).toBeVisible();
+    await expect.poll(() => page.evaluate((id) => sessionStorage.getItem(`recap-text:${id}`), session)).toBeNull();
+  } finally {
+    answer();
+    await request.patch('/api/recap-settings', { data: { base_url: null, model: null } });
+    await request.delete(`/api/ships/${ship}`);
+    server.close();
+  }
 });

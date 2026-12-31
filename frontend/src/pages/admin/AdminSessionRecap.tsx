@@ -17,7 +17,7 @@ import {
 import { useDraftPreview, useGameSessions, useRecapRequests, useSessionEvents } from '../../hooks/useShipData';
 import { isApiError } from '../../services/api';
 import type { GameSession } from '../../types';
-import { sessionName } from '../../utils/recap';
+import { requestState, sessionName } from '../../utils/recap';
 import { formatClock, formatDay } from '../../utils/time';
 import { RecapBadge } from './AdminSessions';
 import '../../components/admin/ShipEditModal.css';
@@ -32,15 +32,21 @@ function useUnsavedText(sessionId: string) {
     if (text === null) sessionStorage.removeItem(key);
     else sessionStorage.setItem(key, text);
   }, [key, text]);
-  return [text, setText] as const;
+  /** Also after the editor was left, when its state no longer changes. Newer text stays */
+  const forget = (saved: string | null) => {
+    if (sessionStorage.getItem(key) === saved) sessionStorage.removeItem(key);
+    setText((now) => (now === saved ? null : now));
+  };
+  return [text, setText, forget] as const;
 }
 
 export function AdminSessionRecap() {
   const { sessionId } = useParams<{ sessionId: string }>();
   const shipId = useCurrentShipId();
-  const { data: sessions, isLoading } = useGameSessions();
+  const { data: sessions, isLoading, error } = useGameSessions();
   const session = sessions?.find((s) => s.id === sessionId);
   if (isLoading) return <div className="admin-loading">Loading session...</div>;
+  if (error && !sessions) return <div className="admin-empty-state">The sessions could not be loaded.</div>;
   if (!session) {
     return (
       <div className="admin-empty-state">
@@ -54,8 +60,9 @@ export function AdminSessionRecap() {
 function RecapEditor({ session }: { session: GameSession }) {
   const navigate = useNavigate();
   const isAdmin = useIsAdmin();
-  const [unsaved, setUnsaved] = useUnsavedText(session.id);
+  const [unsaved, setUnsaved, forgetUnsaved] = useUnsavedText(session.id);
   const [open, setOpen] = useState<'rename' | 'replace' | 'sent' | 'preview' | null>(null);
+  const [openedAt] = useState(Date.now);
   const { data: events } = useSessionEvents(session.id);
   const { data: preview, error: previewError } = useDraftPreview(session.id);
   const { data: requests } = useRecapRequests({ shipId: session.ship_id, sessionId: session.id });
@@ -67,15 +74,16 @@ function RecapEditor({ session }: { session: GameSession }) {
 
   const text = unsaved ?? session.recap;
   const changed = text !== session.recap;
-  const busy = update.isPending || share.isPending || draft.isPending;
   const sessionsPage = `/${session.ship_id}/admin/sessions`;
   const lastRequest = requests?.[0];
   const drafted = requests?.find((request) => request.received);
+  // The second half: a draft that was asked for before the GM left this page and came back
+  const drafting = draft.isPending || (!!lastRequest && requestState(lastRequest, openedAt) === 'waiting');
+  const busy = update.isPending || share.isPending || drafting;
 
   const save = async () => {
     await update.mutateAsync({ id: session.id, data: { recap: text } });
-    // Unless the GM typed on while it was being saved
-    setUnsaved((now) => (now === text ? null : now));
+    forgetUnsaved(text);
   };
   // MutationErrorToasts says what went wrong, and the text stays unsaved
   const handleSave = () => save().catch(() => {});
@@ -93,7 +101,7 @@ function RecapEditor({ session }: { session: GameSession }) {
   };
   const handleDelete = async () => {
     await remove.mutateAsync(session.id);
-    setUnsaved(null);
+    forgetUnsaved(unsaved);
     navigate(sessionsPage);
   };
 
@@ -162,7 +170,7 @@ function RecapEditor({ session }: { session: GameSession }) {
                 onClick={() => (text.trim() ? setOpen('replace') : handleDraft())}
                 disabled={busy}
               >
-                {draft.isPending ? 'Drafting...' : 'Draft it for me'}
+                {drafting ? 'Drafting...' : 'Draft it for me'}
               </button>
             )}
             {isAdmin && isApiError(previewError, 409) && (
@@ -175,15 +183,19 @@ function RecapEditor({ session }: { session: GameSession }) {
             id="recap-text"
             value={text}
             onChange={(e) => setUnsaved(e.target.value)}
-            readOnly={draft.isPending}
+            readOnly={drafting}
             placeholder="Last time on..."
           />
           {lastRequest && (
             <div className="recap-editor__foot">
               <span>
-                {drafted &&
-                  `Drafted ${formatDay(drafted.created_at)}, ${formatClock(drafted.created_at)}${text === drafted.received ? '' : ', then edited'}`}
+                {drafted && `Last draft: ${formatDay(drafted.created_at)}, ${formatClock(drafted.created_at)}`}
               </span>
+              {drafted && !text.trim() && !drafting && (
+                <button type="button" className="btn btn-small" onClick={() => setUnsaved(drafted.received)}>
+                  Use this draft
+                </button>
+              )}
               <button type="button" className="btn btn-small" onClick={() => setOpen('sent')}>
                 See what was sent
               </button>

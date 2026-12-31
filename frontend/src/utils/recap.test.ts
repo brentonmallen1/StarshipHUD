@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameSession, RecapRequest } from '../types';
-import { campaignLog, requestState, sessionName } from './recap';
+import { campaignLog, recapRows, requestState, sessionName } from './recap';
 
 describe('sessionName', () => {
   it('leaves the title out when there is none', () => {
@@ -18,6 +18,30 @@ describe('campaignLog', () => {
     ] as GameSession[];
     expect(campaignLog(sessions).map((session) => session.number)).toEqual([2, 1]);
     expect(campaignLog(undefined)).toEqual([]);
+  });
+});
+
+describe('recapRows', () => {
+  it('keeps paragraphs whole and drops empty lines', () => {
+    expect(recapRows('One. Two.\n\n \nThree.\n')).toEqual([
+      { text: 'One. Two.', endsParagraph: true },
+      { text: 'Three.', endsParagraph: true },
+    ]);
+  });
+
+  it.each([
+    ['sentences', 'The ship drifted on. '.repeat(50).trim(), /\.$/],
+    ['one endless sentence', 'and then '.repeat(120).trim(), /(and|then)$/],
+    ['no spaces at all', 'x'.repeat(1000), /x$/],
+  ])('splits a long paragraph of %s without losing any of it', (_, paragraph, end) => {
+    const rows = recapRows(paragraph);
+    expect(rows.length).toBeGreaterThan(2);
+    for (const row of rows) {
+      expect(row.text.length).toBeLessThanOrEqual(400);
+      expect(row.text).toMatch(end);
+    }
+    expect(rows.map((row) => row.endsParagraph).indexOf(true)).toBe(rows.length - 1);
+    expect(rows.map((row) => row.text).join('').replace(/ /g, '')).toBe(paragraph.replace(/ /g, ''));
   });
 });
 

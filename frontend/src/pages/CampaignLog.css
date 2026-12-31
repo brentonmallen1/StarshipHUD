@@ -75,11 +75,14 @@
 
 .campaign-log__text p {
   margin: 0;
-  padding-bottom: 16px;
   font-family: var(--font-sans);
   font-size: 1.28rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
+}
+
+.campaign-log__text .campaign-log__paragraph-end {
+  padding-bottom: 16px;
 }
 
 .campaign-log__facts {
@@ -120,9 +123,12 @@
   }
 
   .campaign-log__text p {
-    padding-bottom: 12px;
     font-size: 1.05rem;
     line-height: 1.5;
+  }
+
+  .campaign-log__text .campaign-log__paragraph-end {
+    padding-bottom: 12px;
   }
 
   .campaign-log__facts {

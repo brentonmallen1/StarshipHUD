@@ -4,7 +4,7 @@ import { StatusLabel } from '../components/widgets/StatusLabel';
 import { WidgetState } from '../components/widgets/WidgetState';
 import { useGameSessions, useShip } from '../hooks/useShipData';
 import type { SessionHighlights } from '../types';
-import { campaignLog } from '../utils/recap';
+import { campaignLog, recapRows } from '../utils/recap';
 import { getStatusLabel } from '../utils/status';
 import { formatDay, formatLength } from '../utils/time';
 import './CampaignLog.css';
@@ -74,8 +74,10 @@ export function CampaignLog() {
         <p className="campaign-log__label">Last time on the {ship?.name}</p>
         <h1 className="campaign-log__title">{session.title ?? `Session ${session.number}`}</h1>
         <PagedList key={session.id} className="campaign-log__text">
-          {session.recap.split(/\n+/).filter((text) => text.trim()).map((text, i) => (
-            <p key={i}>{text}</p>
+          {recapRows(session.recap).map((row, i) => (
+            <p key={i} className={row.endsParagraph ? 'campaign-log__paragraph-end' : undefined}>
+              {row.text}
+            </p>
           ))}
         </PagedList>
         {session.highlights && <Facts highlights={session.highlights} />}

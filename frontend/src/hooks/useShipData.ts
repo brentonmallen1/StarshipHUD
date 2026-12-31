@@ -278,6 +278,8 @@ export function useRecapRequests(filter: { shipId: string; sessionId: string } |
   return useQuery({
     queryKey: ['recap-requests', filter],
     queryFn: () => recapApi.requests(filter),
+    // A GM who comes back while the model still writes must see that request
+    refetchOnMount: 'always',
   });
 }
 

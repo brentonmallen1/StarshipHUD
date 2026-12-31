@@ -66,7 +66,10 @@ function SettingsForm({ settings }: { settings: RecapSettings }) {
   const updateSettings = useUpdateRecapSettings();
   const updateCrew = useUpdateCrew();
 
-  const edit = (change: RecapSettingsUpdate) => setEdits((old) => ({ ...old, ...change }));
+  const edit = (change: RecapSettingsUpdate) =>
+    setEdits((old) =>
+      Object.fromEntries(Object.entries({ ...old, ...change }).filter(([, value]) => value !== undefined)),
+    );
   const inRecap = (member: Crew) => crewEdits[member.id] ?? member.in_recap;
   const hasChanges = Object.keys(edits).length + Object.keys(crewEdits).length > 0;
   const saving = updateSettings.isPending || updateCrew.isPending;
@@ -83,7 +86,7 @@ function SettingsForm({ settings }: { settings: RecapSettings }) {
     try {
       await saveSettings(edits);
       for (const [id, in_recap] of Object.entries(crewEdits)) await updateCrew.mutateAsync({ id, data: { in_recap } });
-      setCrewEdits({});
+      setCrewEdits((now) => Object.fromEntries(Object.entries(now).filter(([id, on]) => on !== crewEdits[id])));
     } catch {
       // MutationErrorToasts says why, and what wasn't saved is still marked as changed
     }
@@ -254,7 +257,8 @@ function Connection({ settings, edits, edit, save }: ConnectionProps) {
             autoComplete="new-password"
             value={edits.api_key ?? ''}
             placeholder={keyPlaceholder}
-            onChange={(e) => change({ api_key: e.target.value })}
+            // Empty again means no new key. Only "Remove key" takes the saved one away
+            onChange={(e) => change({ api_key: e.target.value || undefined })}
           />
           {settings.has_key && edits.api_key !== null && (
             <button type="button" className="btn btn-small btn-danger" onClick={() => change({ api_key: null })}>

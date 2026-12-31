@@ -96,6 +96,10 @@
   margin: 0;
 }
 
+.recap-editor__foot > span {
+  flex: 1;
+}
+
 .recap-editor__foot {
   margin-top: 10px;
   color: var(--color-text-secondary);

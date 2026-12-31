@@ -234,7 +234,11 @@ def _headers(row: dict) -> dict:
 def _answer(response: httpx.Response) -> dict:
     if not response.is_success:
         raise ValueError(f"{response.status_code} {response.text}")
-    return response.json()
+    try:
+        return response.json()
+    except ValueError:
+        # Often a web page, because the address is that of the server's own UI
+        raise ValueError(f"unexpected answer: {response.text}") from None
 
 
 async def _complete(row: dict, messages: list[dict]) -> str:
