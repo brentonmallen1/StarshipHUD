@@ -41,6 +41,28 @@ test('one window shows one console after another', async ({ page, request }) => 
   await expect(await reopened).toHaveURL(`/${id}/viewscreen/${first.slug}`);
 });
 
+test('a viewscreen that crashed does not swallow every later click', async ({ page, request }) => {
+  const { id, consoles: [first] } = await demo(request);
+  await asGM(page);
+  await page.goto(`/${id}/admin/panels`);
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  // It said that it was open, and never that it closed
+  await page.evaluate((ship) => new BroadcastChannel(`viewscreen-${ship}`).postMessage({ showing: 'x' }), id);
+  await putOnViewscreen(page, first.name);
+  const opened = page.waitForEvent('popup');
+  await putOnViewscreen(page, first.name);
+  const viewscreen = await opened;
+  await expect(viewscreen.locator('.widget-container').first()).toBeVisible();
+
+  // An open one answers, also when it shows that console already
+  await putOnViewscreen(page, first.name);
+  await putOnViewscreen(page, first.name);
+  await viewscreen.evaluate(() => { document.title = 'same window'; });
+  await putOnViewscreen(page, first.name);
+  await expect(viewscreen).toHaveTitle('same window');
+  expect(page.context().pages()).toHaveLength(2);
+});
+
 test('the viewscreen shows a GM only what players see', async ({ page, request }) => {
   const { id, consoles: [console] } = await demo(request);
   const secret = await (await request.post('/api/panels', {
@@ -66,6 +88,14 @@ test('the viewscreen shows a GM only what players see', async ({ page, request }
     expect(headers.length).toBeGreaterThan(3);
     expect(new Set(headers)).toEqual(new Set(['player']));
     await expect(page.locator('.edit-view-toggle')).toHaveCount(0);
+
+    // Uploads send their own request, not the shared one
+    const upload = page.waitForRequest((r) => r.method() === 'POST' && r.url().includes('widget-assets'));
+    await page.evaluate(async (module) => {
+      const { widgetAssetsApi } = await import(module);
+      await widgetAssetsApi.upload(new File(['x'], 'x.txt')).catch(() => undefined);
+    }, '/src/services/api.ts');
+    expect((await upload).headers()['x-view-as']).toBe('player');
   } finally {
     await request.delete(`/api/panels/${secret.id}`);
   }
