@@ -5,6 +5,11 @@ import './PagedList.css';
 /** Height of `.paged-list__pager`, set here so the page size never depends on whether it is showing */
 const PAGER_HEIGHT = 30;
 
+interface PagedListProps extends HTMLAttributes<HTMLDivElement> {
+  /** Time of the newest row, for a list that must not hide a new one: a later time returns to the first page */
+  newestAt?: number;
+}
+
 /** The rows to page: table rows when the list is a table, otherwise the direct children */
 function rowsOf(list: HTMLElement): HTMLElement[] {
   const body = list.querySelector<HTMLElement>(':scope > table > tbody');
@@ -16,13 +21,14 @@ function rowsOf(list: HTMLElement): HTMLElement[] {
  * Rows may have any height; they are measured after each render. Give it a `key` that
  * changes with the filter or sort order, so a new order starts on the first page.
  */
-export function PagedList({ className = '', children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+export function PagedList({ newestAt = 0, className = '', children, ...rest }: PagedListProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const startsRef = useRef<number[]>([0]);
   // The row the player last touched: a row that grows when opened must not jump to another page
   const anchorRef = useRef<HTMLElement | null>(null);
   const anchorIndexRef = useRef(-1);
+  const newestAtRef = useRef(newestAt);
   const [view, setView] = useState({ page: 0, pages: 1 });
 
   const layOut = useCallback((wanted: number) => {
@@ -43,6 +49,11 @@ export function PagedList({ className = '', children, ...rest }: HTMLAttributes<
     const fits = pageStarts(boxes, room).length === 1;
     const starts = fits ? [0] : pageStarts(boxes, room - PAGER_HEIGHT);
 
+    if (newestAt > newestAtRef.current) {
+      newestAtRef.current = newestAt;
+      anchorRef.current = null;
+      wanted = 0;
+    }
     let anchorIndex = anchorRef.current ? rows.indexOf(anchorRef.current) : -1;
     // On the first page, rows that arrive above the touched one come into view instead of being pushed out of sight
     if (wanted === 0 && anchorIndex > anchorIndexRef.current) {
@@ -61,7 +72,7 @@ export function PagedList({ className = '', children, ...rest }: HTMLAttributes<
     rows.forEach((row, i) => { if (i < starts[page] || i >= end) row.style.display = 'none'; });
     startsRef.current = starts;
     setView((old) => (old.page === page && old.pages === starts.length ? old : { page, pages: starts.length }));
-  }, []);
+  }, [newestAt]);
 
   // After every render, because any render can add rows or change their height
   useLayoutEffect(() => layOut(view.page));

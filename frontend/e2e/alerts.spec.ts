@@ -101,7 +101,8 @@ test('the transmission console opens on the message sent last, and shows a new o
       },
     })).json();
   const prepared = await message('Prepared before play', false);
-  for (let i = 1; i <= 8; i++) await message(`Message ${i}`);
+  let last = prepared;
+  for (let i = 1; i <= 8; i++) last = await message(`Message ${i}`);
   const panel = await (
     await request.post('/api/panels', { data: { ship_id: ship, name: 'Comms', slug: 'comms', station_group: 'communications' } })
   ).json();
@@ -112,13 +113,26 @@ test('the transmission console opens on the message sent last, and shows a new o
   await asPlayer(page);
   await page.goto(`/${ship}/panel/comms`);
   const text = page.locator('.message-content');
-  await expect(page.locator('.paged-list__position')).toHaveText(/^1 \/ [2-9]/);
+  await expect(page.locator('.paged-list__position')).toHaveText('1 / 3');
   await expect(text.first()).toHaveText('Message 8');
   await expect(text.first()).toBeVisible();
-  await page.getByRole('button', { name: 'Next page' }).click();
-  await expect(text.first()).toBeHidden();
+
+  // Taking one away leaves a player on the older message they are reading
+  await page.getByRole('button', { name: 'Previous page' }).click();
+  await expect(page.getByText('Message 2')).toBeVisible();
+  await request.post(`/api/events/${last.id}/clear`);
+  await expect(text).toHaveCount(7);
+  await expect(page.getByText('Message 2')).toBeVisible();
+
   await request.patch(`/api/events/${prepared.id}`, { data: { transmitted: true } });
   await expect(text.first()).toHaveText('Prepared before play');
   await expect(text.first()).toBeVisible();
+
+  // A new one does not take the keyboard focus from a message that stays in view
+  const clear = page.locator('.transmission-item', { hasText: 'Prepared before play' }).locator('.clear-btn');
+  await clear.focus();
+  await message('Message 9');
+  await expect(text.first()).toHaveText('Message 9');
+  await expect(clear).toBeFocused();
   await request.delete(`/api/ships/${ship}`);
 });

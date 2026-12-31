@@ -35,14 +35,19 @@ const CHANNEL_CONFIG: Record<string, { icon: string; label: string; className: s
   unknown: { icon: '❓', label: 'UNKNOWN', className: 'channel-unknown' },
 };
 
-function formatTimestamp(isoString: string): string {
-  const date = new Date(isoString);
+function formatTimestamp(time: number): string {
+  const date = new Date(time);
   return date.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
   });
+}
+
+/** A message counts from when players got it, which can be long after the GM wrote it */
+function sentAt(event: ShipEvent): number {
+  return Date.parse(event.transmitted_at ?? event.created_at);
 }
 
 function getChannelConfig(channel: string) {
@@ -154,8 +159,6 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
     );
   }
 
-  const newest = filteredTransmissions[0];
-
   return (
     <div className="transmission-console-widget">
       <div className="hud-header transmission-header">
@@ -171,8 +174,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
           </button>
         )}
       </div>
-      {/* A new message goes back to the first page, or a screen left on an older page would hide it */}
-      <PagedList key={`${newest.id} ${newest.transmitted_at}`} className="transmission-list">
+      <PagedList newestAt={sentAt(filteredTransmissions[0])} className="transmission-list">
         {filteredTransmissions.map((event) => {
           const data = event.data as unknown as TransmissionData | undefined;
           if (!data) return null;
@@ -221,7 +223,7 @@ export function TransmissionConsoleWidget({ instance }: WidgetRendererProps) {
               </div>
               <div className="transmission-meta">
                 {showTimestamps && (
-                  <span className="transmission-time">{formatTimestamp(event.transmitted_at ?? event.created_at)}</span>
+                  <span className="transmission-time">{formatTimestamp(sentAt(event))}</span>
                 )}
                 <span className="signal-container">
                   <span className="signal-label">Signal:</span>
