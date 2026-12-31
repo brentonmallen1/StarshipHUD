@@ -18,6 +18,7 @@ import { tokenColor } from '../../utils/color';
 import '../../components/admin/ShipEditModal.css';
 import { ModalFrame } from '../../components/ui/ModalFrame';
 import { RowActions } from '../../components/ui/RowActions';
+import { newId } from '../../utils/id';
 import './Admin.css';
 
 function generateRandomColor(): string {
@@ -212,7 +213,7 @@ export function AdminSystems() {
 
     createSystem.mutate(
       {
-        id: crypto.randomUUID(),
+        id: newId(),
         ship_id: shipId,
         name: newSystemName.trim(),
         category: selectedCategory?.name, // Keep category name for backward compat

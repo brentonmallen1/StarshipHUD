@@ -184,11 +184,11 @@ Contact list with threat indicators. Players can pin contacts and expand dossier
 
 ### Transmission Console
 
-Incoming transmissions and messages displayed as they arrive.
+Incoming transmissions and messages, with the one sent last on top.
 
 - **Use for:** Communications, narrative delivery
 - **Bindings:** None (reads transmissions automatically)
-- **Config:** Max messages, auto-scroll
+- **Config:** Max messages
 
 Transmissions include sender, timestamp, and message content.
 

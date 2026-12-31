@@ -50,6 +50,7 @@ class Event(EventBase, BaseSchema):
     id: str
     ship_id: str
     transmitted: bool = True
+    transmitted_at: datetime | None = None  # Set when the GM shows an entry that was written earlier
     created_at: datetime
 
 

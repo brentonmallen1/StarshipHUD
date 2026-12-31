@@ -23,6 +23,7 @@ import { getConfig } from '../../types';
 import type { SceneClock, SceneClocksWidgetConfig } from '../../types';
 import { useContainerDimensions } from '../../hooks/useContainerDimensions';
 import { useModalA11y } from '../../hooks/useModalA11y';
+import { newId } from '../../utils/id';
 import './SceneClocksWidget.css';
 import './WidgetCreationModal.css';
 
@@ -444,7 +445,7 @@ export function SceneClocksWidget({
   const handleAddClock = useCallback(
     (clockData: Omit<SceneClock, 'id'> & { id?: string }) => {
       const newClock: SceneClock = {
-        id: crypto.randomUUID(),
+        id: newId(),
         title: clockData.title,
         segments: clockData.segments,
         filled: clockData.filled,

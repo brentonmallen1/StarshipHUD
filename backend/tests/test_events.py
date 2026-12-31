@@ -157,6 +157,20 @@ class TestEventFiltering:
         events = resp.json()
         assert all(e["transmitted"] is False for e in events)
 
+    async def test_sent_entries_are_listed_by_when_they_were_sent(self, client, ship):
+        # Given a message prepared before another one was sent
+        prepared = await create_event(client, ship["id"], message="Prepared", transmitted=False)
+        await create_event(client, ship["id"], message="Routine")
+        # When the GM sends the prepared one
+        await client.patch(f"/api/events/{prepared['id']}", json={"transmitted": True})
+        # Then it is the newest, also when only one is asked for
+        sent = (await client.get(f"/api/events?ship_id={ship['id']}&transmitted=true&limit=1")).json()
+        assert [e["message"] for e in sent] == ["Prepared"]
+        assert sent[0]["transmitted_at"] > sent[0]["created_at"]
+        # And the GM's own list keeps the order of writing
+        written = (await client.get(f"/api/events?ship_id={ship['id']}")).json()
+        assert [e["message"] for e in written] == ["Routine", "Prepared"]
+
     async def test_filter_by_since(self, client, ship):
         event = await create_event(client, ship["id"])
         # Use a timestamp before the event was created

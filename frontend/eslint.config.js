@@ -24,6 +24,10 @@ export default [
       'react-hooks/exhaustive-deps': 'warn',
       // Contexts deliberately co-export providers and hooks; fast-refresh hint only
       'react-refresh/only-export-components': 'off',
+      'no-restricted-properties': [
+        'error',
+        { object: 'crypto', property: 'randomUUID', message: 'It is missing on plain http. Use newId() from utils/id.ts.' },
+      ],
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },

@@ -76,7 +76,8 @@ async def list_events(
         query += " AND created_at > ?"
         params.append(since)
 
-    query += " ORDER BY created_at DESC LIMIT ?"
+    # What players see is newest when it was sent, which can be long after the GM wrote it
+    query += f" ORDER BY {'COALESCE(transmitted_at, created_at)' if transmitted else 'created_at'} DESC LIMIT ?"
     params.append(limit)
 
     cursor = await db.execute(query, params)

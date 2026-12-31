@@ -1,3 +1,5 @@
+import { newId } from './id';
+
 const SCREEN_KEY = 'screen-id';
 const NAME_KEY = 'player-name';
 const ADDRESS_KEY = 'join-address';
@@ -9,8 +11,7 @@ const ADDRESS_KEY = 'join-address';
 export function getScreenId(): string {
   let id = sessionStorage.getItem(SCREEN_KEY);
   if (!id) {
-    // crypto.randomUUID is missing on http, which is how most tables open the HUD
-    id = Array.from(crypto.getRandomValues(new Uint8Array(12)), (n) => n.toString(16).padStart(2, '0')).join('');
+    id = newId();
     sessionStorage.setItem(SCREEN_KEY, id);
   }
   return id;
