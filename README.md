@@ -148,7 +148,8 @@ docker compose up -d
 
 Open <http://localhost:7891>. The demo ship, ISV Constellation, is ready to explore: open a
 station as a player, or the admin side as the GM. Docker downloads the
-latest release the first time; after that it starts in seconds.
+latest release the first time; after that it starts in seconds. It runs on Intel, AMD and 64-bit ARM
+computers, such as Macs with Apple chips and Raspberry Pi.
 
 ```bash
 docker compose logs -f     # see what it is doing

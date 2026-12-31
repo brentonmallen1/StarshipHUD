@@ -4,7 +4,8 @@
 # =============================================================================
 # Stage 1: Build frontend
 # =============================================================================
-FROM node:20-alpine AS frontend-builder
+# Its output is the same for every processor, so it never runs under slow emulation
+FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend-builder
 WORKDIR /app
 
 ARG VITE_APP_VERSION=dev

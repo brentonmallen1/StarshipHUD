@@ -35,8 +35,12 @@ jobs:
         working-directory: frontend
       - run: uvx --from rust-just just ci
 
+  # A release has the image for both processors, so each one has to start
   image:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t app .
