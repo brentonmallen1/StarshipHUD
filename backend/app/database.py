@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS events (
     transmitted INTEGER NOT NULL DEFAULT 1,
     source TEXT NOT NULL DEFAULT 'system',
     cleared INTEGER NOT NULL DEFAULT 0, -- off the alert feed, kept for the recap of its session
-    -- When players first could read an entry that was revealed later than it was written, or that they
+    -- Since when players could read an entry that was revealed later than it was written, or that they
     -- cleared from their console since. Empty for all others, and when the GM takes an entry back
     transmitted_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))

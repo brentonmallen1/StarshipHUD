@@ -208,6 +208,33 @@ async def test_a_message_that_players_cleared_still_counts_as_read(client, ship,
     assert await session_log(client, session) == {"Vex hails": True, "Oops": False}
 
 
+async def test_a_message_sent_again_belongs_to_the_session_that_read_it_last(client, ship, db):
+    # Given a message that the GM tried out and cleared before the session
+    event = await emit_event(db, ship["id"], "transmission_received", "Vex", transmitted=False)
+    await db.commit()
+    url = f"/api/events/{event}"
+    await client.patch(url, json={"transmitted": True})
+    await client.post(f"{url}/clear")
+    session = await start(client, ship)
+    assert await session_log(client, session) == {}
+    # When it is transmitted for real, it is in the log, and hiding it twice or clearing it doesn't change that
+    await client.patch(url, json={"transmitted": True})
+    assert await session_log(client, session) == {"Vex": True}
+    await client.post(f"{url}/clear", headers=PLAYER)
+    await client.patch(url, json={"transmitted": False})
+    assert await session_log(client, session) == {"Vex": True}
+
+
+async def test_clearing_a_message_that_was_taken_back_does_not_make_it_read(client, ship, db):
+    session = await start(client, ship)
+    event = await emit_event(db, ship["id"], "transmission_received", "Oops")
+    await db.commit()
+    await client.patch(f"/api/events/{event}", json={"transmitted": False})
+    # A console that hasn't refreshed yet still offers it
+    await client.post(f"/api/events/{event}/clear")
+    assert await session_log(client, session) == {"Oops": False}
+
+
 async def test_cleared_alerts_do_not_push_other_entries_out_of_the_log(client, ship, db, monkeypatch):
     monkeypatch.setattr(event_service, "SYSTEM_EVENT_CAP", 5)
     url = await finished(client, ship)

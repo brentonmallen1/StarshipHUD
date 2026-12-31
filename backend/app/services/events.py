@@ -60,9 +60,8 @@ async def set_transmitted(db: aiosqlite.Connection, event_id: str, transmitted: 
     """The GM shows an entry to players, or takes it back as if they never saw it."""
     await db.execute(
         """
-        UPDATE events SET transmitted = :on, transmitted_at = CASE
-            WHEN NOT :on THEN NULL WHEN transmitted THEN transmitted_at ELSE COALESCE(transmitted_at, :now) END
-        WHERE id = :id
+        UPDATE events SET transmitted = :on, transmitted_at = CASE WHEN :on THEN :now END
+        WHERE id = :id AND transmitted != :on
         """,
         {"on": transmitted, "now": now_iso(), "id": event_id},
     )
@@ -76,7 +75,10 @@ async def clear(db: aiosqlite.Connection, event_id: str) -> None:
     if event["type"] == "transmission_received":
         # Not `cleared`: the GM still has the message, and may transmit it again
         await db.execute(
-            "UPDATE events SET transmitted = 0, transmitted_at = COALESCE(transmitted_at, created_at) WHERE id = ?",
+            """
+            UPDATE events SET transmitted = 0, transmitted_at = COALESCE(transmitted_at, created_at)
+            WHERE id = ? AND transmitted
+            """,
             (event_id,),
         )
         return
