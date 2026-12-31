@@ -46,6 +46,24 @@ test('a tap or a key skips it, and changing console does not bring it back', asy
   await expect(boot(page)).toHaveCount(0, { timeout: 1000 });
 });
 
+test('a player with one ship goes straight in, without a glimpse of the ship list', async ({ page, request }) => {
+  const { id } = await demoShip(request);
+  // Other specs add ships, and this is about a player who has one
+  await page.route('**/api/auth/my-ships', async (route) => {
+    const ships: { ship_id: string }[] = await (await route.fetch()).json();
+    await route.fulfill({ json: ships.filter((s) => s.ship_id === id) });
+  });
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('.berth-node')) document.documentElement.setAttribute('data-listed', '');
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await as(page, 'player');
+  await page.goto('/ships');
+  await expect(page.locator('.boot__name')).toBeVisible();
+  await expect(page.locator('html[data-listed]')).toHaveCount(0);
+});
+
 test('it never plays for a GM, or on a device that asks for less motion', async ({ page, request }) => {
   const { id } = await demoShip(request);
   // Recorded from the first frame, so a boot-up that comes and goes still counts

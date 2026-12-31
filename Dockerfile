@@ -5,7 +5,7 @@
 # Stage 1: Build frontend
 # =============================================================================
 # Its output is the same for every processor, so it never runs under slow emulation
-FROM --platform=$BUILDPLATFORM node:20-alpine AS frontend-builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend-builder
 WORKDIR /app
 
 ARG VITE_APP_VERSION=dev
@@ -19,7 +19,7 @@ RUN npm run build
 # =============================================================================
 # Stage 2: Production image with backend + nginx
 # =============================================================================
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 

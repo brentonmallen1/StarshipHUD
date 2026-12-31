@@ -23,7 +23,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/python-3.12%2B-58a6ff" alt="Python 3.12+" />
   <img src="https://img.shields.io/badge/FastAPI-SQLite-58a6ff" alt="FastAPI and SQLite" />
-  <img src="https://img.shields.io/badge/React-18-58a6ff" alt="React 18" />
+  <img src="https://img.shields.io/badge/React-19-58a6ff" alt="React 19" />
   <img src="https://img.shields.io/badge/runs%20on-Docker%20%7C%20Unraid-58a6ff" alt="Docker and Unraid" />
   <img src="https://img.shields.io/badge/license-GPL--3.0-6e7681" alt="GPL-3.0" />
 </p>
@@ -213,7 +213,7 @@ just db-reset  # start over with the demo ship
 | Part | What |
 |---|---|
 | Backend | Python 3.12+, FastAPI, aiosqlite, Pydantic v2, SQLite |
-| Frontend | React 18, TypeScript, Vite, TanStack Query, react-grid-layout |
+| Frontend | React 19, TypeScript, Vite, TanStack Query, react-grid-layout |
 | Live updates | Server-sent events per ship; queries refresh when anything changes |
 | Theming | Design tokens and shared role classes; five ship themes |
 | Deployment | One image (nginx in front of the API); Docker Compose or Unraid |
