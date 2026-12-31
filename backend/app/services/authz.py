@@ -19,9 +19,10 @@ List endpoints use the returned `Authz` to force visibility filters for players.
 When auth is disabled every caller is the mock admin from `get_current_user`, so
 none of this changes behaviour in "trusted table" mode.
 
-A request with the header `X-View-As: player` is answered as a player's, whoever sends
-it. The viewscreen uses it: a GM's browser opens that window, but the whole table reads it.
-The header can only lower a role, never raise one.
+A request about a ship with the header `X-View-As: player` is answered as a player's,
+whoever sends it. The viewscreen uses it: a GM's browser opens that window, but the whole
+table reads it. The header can only lower a role, never raise one. The ship list ignores it,
+because it depends on the account's ship access.
 """
 
 from __future__ import annotations

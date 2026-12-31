@@ -25,6 +25,9 @@ export function useViewscreen(shipId: string | null): (panelSlug: string) => voi
 
   return useCallback((panelSlug) => {
     if (isOpen.current) {
+      // A window that crashed never said that it closed. Only its answer counts as open again,
+      // so the next click opens a new one
+      isOpen.current = false;
       channel.current!.postMessage({ show: panelSlug } satisfies ViewscreenMessage);
       return;
     }
