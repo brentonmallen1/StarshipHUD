@@ -187,6 +187,7 @@
    ============================================ */
 
 .ship-core {
+  pointer-events: none; /* its square corners reach over the stations of a small ring */
   position: absolute;
   left: 50%;
   top: 50%;
