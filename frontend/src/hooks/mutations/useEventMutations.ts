@@ -231,10 +231,20 @@ export function useAcknowledgeAlert() {
   });
 }
 
-export function useClearAlert() {
+export function useDeleteAlert() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => eventsApi.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+    },
+  });
+}
+
+export function useClearAlert() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => eventsApi.clear(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
     },
@@ -273,7 +283,7 @@ export function useClearAllAlerts() {
   return useMutation({
     mutationFn: async (alertIds: string[]) => {
       // Clear all alerts in parallel
-      await Promise.all(alertIds.map((id) => eventsApi.delete(id)));
+      await Promise.all(alertIds.map((id) => eventsApi.clear(id)));
       return { cleared: alertIds.length };
     },
     onSuccess: () => {

@@ -40,6 +40,7 @@ from app.config import settings
 from app.database import get_db
 from app.models.base import Role
 from app.services.auth import ROLE_HIERARCHY, get_current_user, get_effective_role, get_ship_access
+from app.services.events import ALERT_EVENT_TYPES
 from app.utils import safe_json_loads
 
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -56,6 +57,10 @@ class Authz:
     @property
     def is_player(self) -> bool:
         return self.role == Role.PLAYER
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == Role.ADMIN
 
     @property
     def is_gm(self) -> bool:
@@ -150,6 +155,7 @@ SHIP_RESOLVERS: dict[tuple[str, str], str] = {
         "SELECT m.ship_id FROM sector_map_waypoints w JOIN sector_maps m ON m.id = w.map_id WHERE w.id = ?"
     ),
     ("timers", "timer_id"): "SELECT ship_id FROM timers WHERE id = ?",
+    ("game-sessions", "session_id"): "SELECT ship_id FROM game_sessions WHERE id = ?",
 }
 
 
@@ -211,6 +217,10 @@ _VISIBILITY: dict[tuple[str, str], tuple[str, Callable[[aiosqlite.Row], bool]]] 
         lambda r: panel_visible_to_players(r["role_visibility"]),
     ),
     ("events", "event_id"): ("SELECT transmitted FROM events WHERE id = ?", lambda r: bool(r["transmitted"])),
+    ("game-sessions", "session_id"): (
+        "SELECT shared_at FROM game_sessions WHERE id = ?",
+        lambda r: r["shared_at"] is not None,
+    ),
     ("sensor-contacts", "sensor_contact_id"): (
         "SELECT visible FROM sensor_contacts WHERE id = ?",
         lambda r: bool(r["visible"]),
@@ -345,10 +355,6 @@ def fields(table: str, param: str, allowed: set[str], aliases: dict[str, str] | 
     return rule
 
 
-# Event types the player alert feed lists and lets players acknowledge/clear
-# (mirrors ALERT_EVENT_TYPES in frontend AlertFeedWidget).
-ALERT_EVENT_TYPES = {"alert", "status_change", "posture_change", "cascade_failure"}
-
 # Event data keys a player may change, by event type.
 PLAYER_EVENT_DATA_KEYS = {t: {"acknowledged", "acknowledged_at"} for t in ALERT_EVENT_TYPES}
 
@@ -375,13 +381,6 @@ async def _event_patch(ctx: RuleContext) -> None:
                     disallowed.add(f"data.{key}")
 
     _deny_fields(disallowed)
-
-
-async def _event_delete(ctx: RuleContext) -> None:
-    """Players may clear (delete) alert-feed events, nothing else."""
-    row = await ctx.fetch("SELECT type FROM events WHERE id = ?", "event_id")
-    if row["type"] not in ALERT_EVENT_TYPES:
-        raise _forbid("Players may only clear alerts")
 
 
 async def _task_create(ctx: RuleContext) -> None:
@@ -426,7 +425,7 @@ PLAYER_RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/tasks/{task_id}/complete"): allow(),
     # Alerts (acknowledge/clear) and transmissions (decrypt/clear)
     ("PATCH", "/api/events/{event_id}"): _event_patch,
-    ("DELETE", "/api/events/{event_id}"): _event_delete,
+    ("POST", "/api/events/{event_id}/clear"): allow(),  # the service refuses anything but an alert
     ("POST", "/api/events/{event_id}/decryption"): allow(),
     # Widgets persist runtime config (pinned contacts, ticks, notes)
     ("PATCH", "/api/panels/widgets/{widget_id}"): fields("widget_instances", "widget_id", {"config"}),
@@ -458,6 +457,9 @@ GM_ONLY_READS: set[str] = {
     "/api/ships/{ship_id}/export",
     "/api/sector-maps/gm-presets",
     "/api/live/{ship_id}/screens",
+    "/api/game-sessions/{session_id}/events",
+    "/api/game-sessions/{session_id}/draft",
+    "/api/recap-requests",
 }
 
 
@@ -541,4 +543,11 @@ async def require_gm(authz: AuthzDep) -> Authz:
     """Dependency: caller must be GM or admin on the ship(s) the request touches."""
     if not authz.is_gm:
         raise _forbid("This action requires the GM role")
+    return authz
+
+
+async def require_admin(authz: AuthzDep) -> Authz:
+    """Dependency: caller must be an admin of the app."""
+    if not authz.is_admin:
+        raise _forbid("This action requires the admin role")
     return authz

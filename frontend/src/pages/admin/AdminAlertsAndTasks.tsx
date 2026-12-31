@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useEvents, useTasks } from '../../hooks/useShipData';
 import { useCurrentShipId } from '../../contexts/ShipContext';
 import {
-  useCreateAlert, useAcknowledgeAlert, useClearAlert,
+  useCreateAlert, useAcknowledgeAlert, useDeleteAlert,
   useTransmitAlert, useUntransmitAlert,
   useCreateLogEntry, useTransmitLogEntry, useUntransmitLogEntry, useDeleteLogEntry,
 } from '../../hooks/mutations/useEventMutations';
@@ -61,7 +61,7 @@ export function AdminAlertsAndTasks() {
 
   const createAlert = useCreateAlert();
   const acknowledgeAlert = useAcknowledgeAlert();
-  const clearAlert = useClearAlert();
+  const deleteAlert = useDeleteAlert();
   const transmitAlert = useTransmitAlert();
   const untransmitAlert = useUntransmitAlert();
 
@@ -311,7 +311,7 @@ export function AdminAlertsAndTasks() {
                         <RowActions
                           name={alert.message}
                           menu={[
-                            { label: 'Delete', danger: true, confirm: true, onSelect: () => clearAlert.mutateAsync(alert.id) },
+                            { label: 'Delete', danger: true, confirm: true, onSelect: () => deleteAlert.mutateAsync(alert.id) },
                           ]}
                         >
                           {isDraft ? (

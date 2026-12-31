@@ -33,6 +33,8 @@ def parse_crew(row: aiosqlite.Row, authz: Authz) -> dict:
     if authz.is_player:
         # Notes on a character are the GM's, and may hold what the other players must not learn
         result["notes"] = None
+        # That the GM leaves someone out of recaps is a hint of its own
+        result["in_recap"] = True
     return result
 
 
@@ -99,11 +101,12 @@ async def create_crew_member(
             default_panel_id,
             is_npc,
             notes,
+            in_recap,
             condition_tags,
             created_at,
             updated_at
             )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             crew_id,
@@ -116,6 +119,7 @@ async def create_crew_member(
             crew.default_panel_id,
             1 if crew.is_npc else 0,
             crew.notes,
+            crew.in_recap,
             json.dumps(crew.condition_tags),
             now,
             now,
