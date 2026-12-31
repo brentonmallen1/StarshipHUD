@@ -77,6 +77,11 @@ export function formatElapsed(
   return formatElapsedMs(timerNow(pausedAt) - new Date(startTime).getTime(), opts);
 }
 
+/** An entry counts from when players got it, which can be long after the GM wrote it. */
+export function sentAt(event: { created_at: string; transmitted_at?: string | null }): string {
+  return event.transmitted_at ?? event.created_at;
+}
+
 /** How long ago something happened: `Just now`, `2m ago`, `3h ago`, `1d ago`. */
 export function formatTimeAgo(timestamp: string): string {
   const minutes = Math.floor((Date.now() - new Date(timestamp).getTime()) / 60000);

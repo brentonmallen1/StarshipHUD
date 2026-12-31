@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSystemStates, useAlertEvents } from '../hooks/useShipData';
 import { useAcknowledgeAlert } from '../hooks/useMutations';
 import { getEffectiveStatus, getStatusLabel, STATUS_META } from '../utils/status';
+import { sentAt } from '../utils/time';
 import type { SystemState, ShipEvent } from '../types';
 import './AlertTicker.css';
 
@@ -83,7 +84,7 @@ export function AlertTicker() {
     if (item.type === 'system') {
       return new Date(item.data.updated_at).toLocaleTimeString();
     } else {
-      return new Date(item.data.created_at).toLocaleTimeString();
+      return new Date(sentAt(item.data)).toLocaleTimeString();
     }
   };
 

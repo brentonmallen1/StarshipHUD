@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatElapsed, formatElapsedMs, formatLength, formatRemaining, formatRemainingMs, formatTimeAgo } from './time';
+import { formatElapsed, formatElapsedMs, formatLength, formatRemaining, formatRemainingMs, formatTimeAgo, sentAt } from './time';
 
 describe('timer text', () => {
   it('rounds a countdown up, so it shows 00:01 until it is really over', () => {
@@ -46,5 +46,13 @@ describe('time ago', () => {
     expect(formatTimeAgo('2026-01-03T11:58:00Z')).toBe('2m ago');
     expect(formatTimeAgo('2026-01-03T09:30:00Z')).toBe('2h ago');
     expect(formatTimeAgo('2026-01-02T11:00:00Z')).toBe('1d ago');
+  });
+});
+
+describe('sentAt', () => {
+  it('is when players got an entry that was written earlier', () => {
+    const written = '2026-01-01T18:00:00Z';
+    expect(sentAt({ created_at: written, transmitted_at: '2026-01-01T20:00:00Z' })).toBe('2026-01-01T20:00:00Z');
+    expect(sentAt({ created_at: written, transmitted_at: null })).toBe(written);
   });
 });

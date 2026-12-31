@@ -136,3 +136,31 @@ test('the transmission console opens on the message sent last, and shows a new o
   await expect(clear).toBeFocused();
   await request.delete(`/api/ships/${ship}`);
 });
+
+test('an alert and a log entry prepared earlier come first when the GM shows them', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const event = async (type: string, message: string, transmitted = true) =>
+    (await request.post('/api/events', { data: { ship_id: ship, type, severity: 'warning', message, transmitted } })).json();
+  const prepared = [await event('alert', 'Prepared alert', false), await event('log_entry', 'Prepared entry', false)];
+  await event('alert', 'Routine alert');
+  // More than the feed used to read, so they pushed older alerts out of it
+  await Promise.all(Array.from({ length: 60 }, (_, i) => event('log_entry', `Routine entry ${i}`)));
+  const panel = await (
+    await request.post('/api/panels', { data: { ship_id: ship, name: 'Ops', slug: 'ops', station_group: 'operations' } })
+  ).json();
+  for (const [i, widget_type] of ['alert_feed', 'ship_log'].entries()) {
+    await request.post(`/api/panels/${panel.id}/widgets`, {
+      data: { panel_id: panel.id, widget_type, x: i * 12, y: 0, width: 12, height: 18, config: {} },
+    });
+  }
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panel/ops`);
+  await expect(page.locator('.alert-message')).toHaveText(['Routine alert']);
+  await expect(page.locator('.log-entry__message').first()).toContainText('Routine entry');
+  for (const { id } of prepared) await request.patch(`/api/events/${id}`, { data: { transmitted: true } });
+  await expect(page.locator('.alert-message')).toHaveText(['Prepared alert', 'Routine alert']);
+  await expect(page.locator('.log-entry__message').first()).toHaveText('Prepared entry');
+  await expect(page.locator('.log-entry__message').first()).toBeVisible();
+  await request.delete(`/api/ships/${ship}`);
+});

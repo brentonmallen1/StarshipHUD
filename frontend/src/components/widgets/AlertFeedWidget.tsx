@@ -1,15 +1,16 @@
 import { useState, useMemo } from 'react';
 import type { ShipEvent } from '../../types';
-import { useEvents } from '../../hooks/useShipData';
-import { useCurrentShipId } from '../../contexts/ShipContext';
+import { useAlertEvents } from '../../hooks/useShipData';
 import { useAcknowledgeAlert, useClearAlert, useAcknowledgeAllAlerts, useClearAllAlerts } from '../../hooks/useMutations';
 import { WidgetState } from './WidgetState';
 import { PagedList } from './PagedList';
-import { formatTimeAgo } from '../../utils/time';
+import { formatTimeAgo, sentAt } from '../../utils/time';
 import './AlertFeedWidget.css';
 
 // Event types that should appear in the alert feed
-const ALERT_EVENT_TYPES = ['alert', 'status_change', 'posture_change', 'cascade_failure'];
+const ALERT_EVENT_TYPES = 'alert,status_change,posture_change,cascade_failure';
+
+const NO_ALERTS: ShipEvent[] = [];
 
 interface CascadeReason {
   id: string;
@@ -31,24 +32,13 @@ interface AlertData {
 }
 
 export function AlertFeedWidget() {
-  const shipId = useCurrentShipId();
   const [filter, setFilter] = useState<'all' | 'unacknowledged'>('unacknowledged');
 
-  // Fetch events from API
-  const { data: events, isLoading, error } = useEvents(shipId ?? undefined, 50);
+  const { data: alerts = NO_ALERTS, isLoading, error } = useAlertEvents(ALERT_EVENT_TYPES);
   const acknowledgeAlert = useAcknowledgeAlert();
   const clearAlert = useClearAlert();
   const acknowledgeAllAlerts = useAcknowledgeAllAlerts();
   const clearAllAlerts = useClearAllAlerts();
-
-  // Filter to alert-type events that are transmitted (visible to players)
-  const alerts = useMemo(() => {
-    if (!events) return [];
-
-    return events
-      .filter(event => ALERT_EVENT_TYPES.includes(event.type) && event.transmitted)
-      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [events]);
 
   // Apply filter
   const filteredAlerts = useMemo(() => {
@@ -227,7 +217,7 @@ export function AlertFeedWidget() {
                   <span className="severity-icon">[{getSeverityIcon(alert.severity)}]</span>
                   <span className="severity-label">{alert.severity.toUpperCase()}</span>
                 </div>
-                <span className="alert-time">{formatTimeAgo(alert.created_at)}</span>
+                <span className="alert-time">{formatTimeAgo(sentAt(alert))}</span>
               </div>
 
               <div className="alert-category">{getCategory(alert)}</div>
