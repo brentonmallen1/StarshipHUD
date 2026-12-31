@@ -413,7 +413,7 @@
       'Sensors',
       'Reveal the raider',
       ['You placed a raider before the session. It is still hidden.', 'You reveal the raider with one click.'],
-      ['The radar shows only an ore hauler.', 'A raider appears on the radar, and it is closing in.'],
+      ['The radar shows only an ore hauler.', 'A raider appears on the radar.'],
       [25.8, 12.74, 4.0, 6.01],
       [44.1, 43.1, 8.6, 10],
     ],
@@ -445,7 +445,8 @@
   $('dv').innerHTML =
     '<figure><figcaption><small>GM</small><b>Your screen</b></figcaption><div class="scr" id="dg"></div><p id="dgt"></p><button class="go" id="db"></button></figure>' +
     '<figure><figcaption><small>Player</small><b id="dn"></b></figcaption><div class="scr" id="dp"></div><p id="dpt" aria-live="polite"></p></figure>';
-  // The before and after pictures stay on the page, so the change is instant instead of a blink while one loads
+  // The after picture lies on top of the before picture, so the change is instant and never shows an empty screen,
+  // even while the after picture is still loading
   const screen = (el, name, alt, mark) => {
     if (el.dataset.k !== name) {
       el.dataset.k = name;
@@ -454,7 +455,7 @@
     el.querySelector('i')?.remove();
     el.insertAdjacentHTML('beforeend', mark);
     el.querySelectorAll('img').forEach((im, i) => {
-      im.classList.toggle('off', i !== +done);
+      im.classList.toggle('off', i > +done);
       im.alt = i === +done ? alt : '';
     });
   };

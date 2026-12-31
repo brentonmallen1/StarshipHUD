@@ -572,6 +572,10 @@ nav a.on {
     box-shadow: 0 0 0 14px transparent;
   }
 }
+/* Room for two lines, so a shorter text after the click doesn't move the page */
+.duo p {
+  min-height: 2lh;
+}
 .duo p.on {
   color: var(--ink);
 }

@@ -109,7 +109,8 @@ test.describe('website', () => {
     await openSite(page);
     // Motion on, because a fade would only play then
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    const player = page.locator('#dp img:not(.off)');
+    // The after picture lies on top of the before picture
+    const player = page.locator('#dp img:not(.off)').last();
     const examples = page.locator('#dt button');
     await expect(examples).toHaveCount(3);
     for (const example of await examples.all()) {
@@ -119,12 +120,14 @@ test.describe('website', () => {
       await expect(page.locator('#dp img.off')).toHaveJSProperty('complete', true);
       // Read in the same moment as the click: the new picture is loaded and nothing is fading
       const after = await page.evaluate(() => {
+        const height = () => document.querySelector('#dv')!.getBoundingClientRect().height;
+        const before = height();
         document.querySelector<HTMLElement>('#dg .tap')!.click();
-        const shown = document.querySelector<HTMLImageElement>('#dp img:not(.off)')!;
+        const shown = [...document.querySelectorAll<HTMLImageElement>('#dp img:not(.off)')].at(-1)!;
         const moving = document.querySelector('#dp')!.getAnimations({ subtree: true }).length;
-        return { src: shown.src, ready: shown.complete && shown.naturalWidth > 0, moving };
+        return { src: shown.src, ready: shown.complete && shown.naturalWidth > 0, moving, grew: height() - before };
       });
-      expect(after).toEqual({ src: expect.stringMatching(/-pl-1\.webp$/), ready: true, moving: 0 });
+      expect(after).toEqual({ src: expect.stringMatching(/-pl-1\.webp$/), ready: true, moving: 0, grew: 0 });
       await expect(page.locator('#dpt')).not.toHaveText(before!);
       await page.getByRole('button', { name: 'Start over' }).click();
       await expect(player).toHaveAttribute('src', /-pl-0\.webp$/);
