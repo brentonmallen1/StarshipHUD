@@ -384,3 +384,29 @@ async def test_v57_draws_the_demo_decks_and_leaves_the_gms_own_work(uploads_dir)
         # And only the marker that was still in its first place moved
         spots = {i: (x, y) for i, x, y in await db.execute_fetchall("SELECT id, x, y FROM holomap_markers")}
         assert spots == {"bridge": (0.5, 0.12), "moved": (0.9, 0.9), "cargo": (0.3, 0.5)}
+
+
+async def test_v58_allows_suspicious_radar_contacts_and_keeps_the_old_ones(tmp_path):
+    # Given a database whose table refuses the value
+    old = SCHEMA.replace(
+        "iff IN ('friendly', 'neutral', 'suspicious', 'hostile', 'unknown')",
+        "iff IN ('friendly', 'hostile', 'neutral', 'unknown')",
+    )
+    async with aiosqlite.connect(tmp_path / "contacts.db") as db:
+        await db.executescript(old)
+        await db.execute("INSERT INTO ships (id, name) VALUES ('s', 'Test')")
+        await db.execute("INSERT INTO sensor_contacts (id, ship_id, label, iff) VALUES ('c', 's', 'Raider', 'hostile')")
+        await db.commit()
+        reclassify = "UPDATE sensor_contacts SET iff = 'suspicious' WHERE id = 'c'"
+        with pytest.raises(aiosqlite.IntegrityError):
+            await db.execute(reclassify)
+        # When it is updated
+        await dict((v, fn) for v, _, fn in MIGRATIONS)[58](db)
+        # Then the contact is still there with its indexes, and takes the value
+        contacts = await db.execute_fetchall("SELECT label, iff FROM sensor_contacts")
+        assert [tuple(row) for row in contacts] == [("Raider", "hostile")]
+        indexes = await db.execute_fetchall(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'sensor_contacts' AND sql IS NOT NULL"
+        )
+        assert len(indexes) == 3
+        await db.execute(reclassify)

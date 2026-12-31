@@ -13,7 +13,7 @@ The HUD has two modes:
 | Mode | How to Access | Purpose |
 |------|---------------|---------|
 | **Player** | Default view | Station panels and the immersive HUD |
-| **GM** | Create the first ship, or open `/ships?role=gm` once. With login on, sign in as a GM or admin | Admin controls and configuration |
+| **GM** | Create the first ship, or choose **Become the GM** in the console menu. With login on, sign in as a GM or admin | Admin controls and configuration |
 
 ## Choose a Ship
 

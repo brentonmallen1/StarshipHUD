@@ -166,49 +166,14 @@
   background: var(--color-bg-tertiary);
 }
 
-/* Role Switcher in Navigator */
+/* Admin panel, and the role of a browser without login */
 .navigator-role-section {
   padding: 8px;
   background: var(--color-bg-primary);
 }
 
-.navigator-role-buttons {
-  display: flex;
-  gap: 4px;
-  margin-top: 6px;
-}
-
-.navigator-role-btn {
-  flex: 1;
-  padding: 6px 8px;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  background: var(--color-bg-tertiary);
-  border: 1px solid transparent;
-  border-radius: var(--border-radius);
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.navigator-role-btn:hover {
-  color: var(--color-text-primary);
-  border-color: var(--color-accent-cyan);
-}
-
-.navigator-role-btn.active {
-  background: var(--color-accent-cyan);
-  border-color: var(--color-accent-cyan);
-  color: var(--color-shadow);
-  font-weight: 600;
-}
-
 .navigator-admin-btn {
   width: 100%;
-  margin-top: 6px;
   padding: 6px 8px;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
@@ -452,6 +417,11 @@
   color: var(--color-accent-cyan);
   border-color: var(--color-accent-cyan);
   background: color-mix(in srgb, var(--color-accent-cyan) 10%, transparent);
+}
+
+/* Alone in its section, or below the admin button */
+.navigator-role-section > .navigator-switch-btn:first-child {
+  margin-top: 0;
 }
 
 /* Version Footer */

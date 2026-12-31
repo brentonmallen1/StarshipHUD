@@ -246,7 +246,7 @@
 }
 
 /* Counts inside a header bar are outlined in black instead of filled */
-:root[data-theme='amber'] .widget .hud-header .hud-count {
+:root[data-theme='amber'] .widget .hud-header :is(.hud-chip, .hud-count) {
   box-shadow: none;
   border: 1.5px solid var(--color-on-accent);
 }

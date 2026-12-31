@@ -1,5 +1,9 @@
 """Tests for the Sensor Contacts API."""
 
+import pytest
+
+from app.models.contact import ThreatLevel
+
 
 async def create_contact(client, ship_id, name="Captain Xara", **kwargs):
     """Helper to create a dossier contact."""
@@ -194,3 +198,13 @@ class TestSensorContactWithDossiers:
         )
         results = resp.json()
         assert all(r["threat_level"] == "hostile" for r in results)
+
+
+@pytest.mark.parametrize("threat_level", [level.value for level in ThreatLevel])
+async def test_every_threat_level_can_be_set(client, ship, threat_level):
+    created = await create_sensor_contact(client, ship["id"], threat_level=threat_level)
+    assert created["threat_level"] == threat_level
+    other = await create_sensor_contact(client, ship["id"], "Bogey Beta")
+    resp = await client.patch(f"/api/sensor-contacts/{other['id']}", json={"threat_level": threat_level})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["threat_level"] == threat_level

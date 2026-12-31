@@ -315,7 +315,7 @@ CREATE TABLE IF NOT EXISTS sensor_contacts (
     label TEXT NOT NULL,
     contact_id TEXT REFERENCES contacts(id) ON DELETE SET NULL,
     confidence INTEGER NOT NULL DEFAULT 50 CHECK(confidence >= 0 AND confidence <= 100),
-    iff TEXT NOT NULL DEFAULT 'unknown' CHECK(iff IN ('friendly', 'hostile', 'neutral', 'unknown')),
+    iff TEXT NOT NULL DEFAULT 'unknown' CHECK(iff IN ('friendly', 'neutral', 'suspicious', 'hostile', 'unknown')),
     threat TEXT NOT NULL DEFAULT 'unknown' CHECK(threat IN ('none', 'low', 'moderate', 'high', 'critical', 'unknown')),
     range TEXT,
     bearing TEXT,
