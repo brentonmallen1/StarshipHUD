@@ -142,6 +142,9 @@ CREATE TABLE IF NOT EXISTS events (
     transmitted INTEGER NOT NULL DEFAULT 1,
     source TEXT NOT NULL DEFAULT 'system',
     cleared INTEGER NOT NULL DEFAULT 0, -- off the alert feed, kept for the recap of its session
+    -- Since when players could read an entry that was revealed later than it was written, or that they
+    -- cleared from their console since. Empty for all others, and when the GM takes an entry back
+    transmitted_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -177,8 +180,10 @@ CREATE TABLE IF NOT EXISTS recap_settings (
     use_crew_notes INTEGER NOT NULL DEFAULT 0,
     use_shared_notes INTEGER NOT NULL DEFAULT 0
 );
+INSERT OR IGNORE INTO recap_settings (id) VALUES (1);
 
--- Everything sent to that model and what came back. A connection test has no ship
+-- What was sent to that model and what came back. A connection test has no ship. The texts are the
+-- ship's own story, so they go when the ship is deleted
 CREATE TABLE IF NOT EXISTS recap_requests (
     id TEXT PRIMARY KEY,
     ship_id TEXT REFERENCES ships(id) ON DELETE CASCADE,

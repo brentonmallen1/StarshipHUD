@@ -1,0 +1,189 @@
+.recap-settings__head {
+  align-items: center;
+}
+
+.recap-settings__purpose {
+  max-width: 900px;
+  margin-top: -8px;
+  color: var(--color-text-primary);
+}
+
+.recap-settings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+  align-items: start;
+  gap: 20px;
+}
+
+.recap-settings__column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.recap-settings .settings-section {
+  margin: 0;
+}
+
+.recap-settings__field + .recap-settings__field {
+  margin-top: 16px;
+}
+
+.recap-settings__field input,
+.recap-settings__field textarea,
+.recap-settings__field select {
+  min-width: 0;
+  color: var(--color-text-primary);
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.recap-settings__field input,
+.recap-settings__field select {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.recap-settings__field textarea {
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.recap-settings__field input:focus,
+.recap-settings__field textarea:focus {
+  outline: none;
+  border-color: var(--color-accent-cyan);
+}
+
+.recap-settings__inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.recap-settings__inline input,
+.recap-settings__inline select {
+  flex: 1;
+}
+
+.recap-settings__inline .btn,
+.recap-settings__label .btn,
+.recap-settings__request .btn {
+  flex: none;
+  margin: 0;
+}
+
+.recap-settings__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--btn-min-height);
+}
+
+.recap-settings__hint {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+/* Holds its place, so the sections below don't jump when the answer comes */
+.recap-settings__result {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 26px;
+  margin-top: 14px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.recap-settings__result .status-badge {
+  flex: none;
+}
+
+.recap-settings__source {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 88px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+}
+
+.recap-settings__source:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.recap-settings__source .toggle-switch {
+  grid-column: 3;
+}
+
+.recap-settings__characters {
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+}
+
+.recap-settings__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.recap-settings__chip {
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--border-radius);
+  cursor: pointer;
+}
+
+.recap-settings__chip--on {
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-accent-cyan);
+}
+
+.recap-settings__chip:hover {
+  background: var(--color-bg-tertiary);
+}
+
+.recap-settings__chip:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.recap-settings__log {
+  display: flex;
+  flex-direction: column;
+  height: 420px;
+}
+
+.recap-settings__request {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent);
+}
+
+.recap-settings__when {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.recap-settings__about {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}

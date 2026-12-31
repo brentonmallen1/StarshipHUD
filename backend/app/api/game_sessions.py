@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.events import parse_event
 from app.database import get_db
 from app.models.event import Event
-from app.models.game_session import GameSession, GameSessionCreate, GameSessionUpdate, Highlights
+from app.models.game_session import GameSession, GameSessionCreate, GameSessionUpdate
 from app.models.recap import RecapPreview, RecapRequest
 from app.services import game_sessions as service
 from app.services import recap_drafts
@@ -21,12 +21,6 @@ router = APIRouter()
 async def list_sessions(authz: AuthzDep, ship_id: str = Query(), db: aiosqlite.Connection = Depends(get_db)):
     """A ship's sessions, newest first. Players get the campaign log: only those with a shared recap."""
     return await service.list_for_ship(db, ship_id, shared_only=authz.is_player)
-
-
-@router.get("/highlights", response_model=Highlights)
-async def get_campaign_highlights(authz: AuthzDep, ship_id: str = Query(), db: aiosqlite.Connection = Depends(get_db)):
-    """The highlights of the whole campaign. Players get those of the sessions they can see."""
-    return await service.campaign_highlights(db, ship_id, shared_only=authz.is_player)
 
 
 @router.get("/{session_id}", response_model=GameSession)

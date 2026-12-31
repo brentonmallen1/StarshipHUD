@@ -70,11 +70,18 @@ class TestEventCRUD:
         resp = await client.get(f"/api/events/{event['id']}")
         assert resp.status_code == 404
 
-    async def test_only_alerts_can_be_cleared(self, client, ship):
-        event = await create_event(client, ship["id"], type="transmission_received")
+    async def test_only_alerts_and_transmissions_can_be_cleared(self, client, ship):
+        event = await create_event(client, ship["id"], type="log_entry")
         assert (await client.post(f"/api/events/{event['id']}/clear")).status_code == 422
         assert (await client.get(f"/api/events/{event['id']}")).status_code == 200
         assert (await client.post("/api/events/nonexistent/clear")).status_code == 404
+
+    async def test_a_cleared_transmission_can_be_transmitted_again(self, client, ship):
+        event = await create_event(client, ship["id"], type="transmission_received")
+        url = f"/api/events/{event['id']}"
+        assert (await client.post(f"{url}/clear")).status_code == 200
+        assert (await client.get(url)).json()["transmitted"] is False
+        assert (await client.patch(url, json={"transmitted": True})).json()["transmitted"] is True
 
     async def test_delete_event_not_found(self, client):
         resp = await client.delete("/api/events/nonexistent")

@@ -1,4 +1,4 @@
-"""Highlights of a session and of a campaign (app/services/highlights.py)."""
+"""Highlights of a session (app/services/highlights.py)."""
 
 import json
 from datetime import datetime, timedelta
@@ -9,10 +9,7 @@ from app.services import highlights as service
 from app.services.events import emit_event
 from tests.test_game_sessions import PLAYER, start
 
-EMPTY = {
-    "shots_by_weapon": {}, "damage_by_system": {}, "tasks_by_station": {}, "closest_call": None,
-    "longest_red_alert": 0,
-}
+EMPTY = {"shots_by_weapon": {}, "closest_call": None, "longest_red_alert": 0}
 
 
 async def ok(call):
@@ -31,10 +28,6 @@ async def play(client, ship):
 
         async def system(self, name, status):
             await ok(client.patch(f"/api/system-states/{self.systems[name]}", json={"status": status}))
-
-        async def task(self, station, result):
-            task = await ok(client.post("/api/tasks", json={"ship_id": sid, "title": "T", "station": station}))
-            await ok(client.post(f"/api/tasks/{task['id']}/complete", params={"status": result}))
 
         async def end(self, session):
             return (await ok(client.post(f"/api/game-sessions/{session['id']}/end")))["highlights"]
@@ -58,14 +51,9 @@ async def test_a_played_session_is_counted_when_it_ends(client, ship, play):
     for status in ("degraded", "critical", "operational", "compromised"):
         await play.system("Reactor", status)
     await play.system("Shields", "destroyed")
-    await play.task("engineering", "succeeded")
-    await play.task("engineering", "succeeded")
-    await play.task("tactical", "failed")
-    # Then the cards hold exactly that: repairs, failed tasks and a lost system aren't what they count
+    # Then a repair doesn't take a close call back, and a lost system isn't one
     expected = {
         "shots_by_weapon": {"Railgun": 3},
-        "damage_by_system": {"Reactor": 3, "Shields": 1},
-        "tasks_by_station": {"engineering": 2},
         "closest_call": {"system": "Reactor", "status": "critical"},
         "longest_red_alert": 0,
     }
@@ -80,9 +68,14 @@ async def test_clearing_the_alert_feed_loses_nothing(client, ship, db, play):
             await ok(client.post(f"/api/events/{event['id']}/clear", headers=PLAYER))
     # Nor does deleting the system
     await ok(client.delete(f"/api/system-states/{play.systems['Reactor']}"))
-    counts = await play.end(session)
-    assert counts["damage_by_system"] == {"Reactor": 1}
-    assert counts["closest_call"] == {"system": "Reactor", "status": "critical"}
+    assert (await play.end(session))["closest_call"] == {"system": "Reactor", "status": "critical"}
+
+
+async def test_of_two_equal_calls_the_first_one_stays(client, ship, play):
+    session = await start(client, ship)
+    await play.system("Shields", "critical")
+    await play.system("Reactor", "critical")
+    assert (await play.end(session))["closest_call"] == {"system": "Shields", "status": "critical"}
 
 
 async def test_the_condition_at_the_start_is_remembered(client, ship, db):
@@ -91,6 +84,21 @@ async def test_the_condition_at_the_start_is_remembered(client, ship, db):
     session = await start(client, ship)
     cursor = await db.execute("SELECT posture_at_start FROM game_sessions WHERE id = ?", (session["id"],))
     assert (await cursor.fetchone())[0] == "red"
+
+
+async def test_a_system_lost_step_by_step_is_not_a_close_call(client, ship, play):
+    session = await start(client, ship)
+    for status in ("critical", "destroyed"):
+        await play.system("Reactor", status)
+    await play.system("Shields", "degraded")
+    assert (await play.end(session))["closest_call"] == {"system": "Shields", "status": "degraded"}
+
+
+async def test_a_healthy_system_is_not_a_close_call(client, ship, play):
+    await play.system("Reactor", "optimal")
+    session = await start(client, ship)
+    await play.system("Reactor", "operational")
+    assert await play.end(session) == EMPTY
 
 
 async def test_switching_a_system_off_is_not_damage(client, ship, play):
@@ -108,7 +116,6 @@ async def test_nothing_the_gm_kept_back_is_counted(client, ship, db, play):
     for type, data in [
         ("weapon_fired", {"asset_name": "Secret gun"}),
         ("status_change", {"system_name": "Reactor", "changes": changes}),
-        ("task_completed", {"status": "succeeded", "station": "command"}),
         ("posture_change", {"posture": "red"}),
     ]:
         await emit_event(db, ship["id"], type, "Hidden", data=data, transmitted=False)
@@ -137,33 +144,3 @@ def red_alert(posture_at_start, events):
 ])
 def test_longest_red_alert(posture_at_start, events, minutes):
     assert red_alert(posture_at_start, events) == minutes
-
-
-async def test_campaign_highlights_add_up_the_sessions_that_the_reader_can_see(client, ship, play):
-    # Given two sessions, of which players may see the first
-    first = await start(client, ship)
-    await ok(client.post(f"/api/assets/{play.weapon}/fire"))
-    await play.system("Reactor", "compromised")
-    await play.end(first)
-    second = await start(client, ship)
-    await ok(client.post(f"/api/assets/{play.weapon}/fire"))
-    await play.system("Shields", "critical")
-    await play.system("Reactor", "critical")
-    await play.end(second)
-    url = f"/api/game-sessions/{first['id']}"
-    await ok(client.patch(url, json={"recap": "Done"}))
-    await ok(client.post(f"{url}/share"))
-
-    campaign = {"url": "/api/game-sessions/highlights", "params": {"ship_id": ship["id"]}}
-    whole = await ok(client.get(**campaign))
-    assert whole["shots_by_weapon"] == {"Railgun": 2}
-    assert whole["damage_by_system"] == {"Reactor": 2, "Shields": 1}
-    # Two calls were as close, and the first one counts
-    assert whole["closest_call"] == {"system": "Shields", "status": "critical"}
-    seen = await ok(client.get(**campaign, headers=PLAYER))
-    assert seen["shots_by_weapon"] == {"Railgun": 1}
-    assert seen["closest_call"] == {"system": "Reactor", "status": "compromised"}
-
-
-async def test_a_campaign_without_sessions_has_no_highlights(client, ship):
-    assert await ok(client.get("/api/game-sessions/highlights", params={"ship_id": ship["id"]})) == EMPTY

@@ -87,3 +87,23 @@ export function formatTimeAgo(timestamp: string): string {
   if (minutes > 0) return `${minutes}m ago`;
   return 'Just now';
 }
+
+/** The length of something that is over or needs no seconds: `3 h 5 min`, `56 min`, `Under 1 min`. */
+export function formatLength(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 1) return 'Under 1 min';
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+/** `Dec 14`, with the year when it isn't this one. */
+export function formatDay(timestamp: string): string {
+  const day = new Date(timestamp);
+  const year = day.getFullYear() === new Date().getFullYear() ? undefined : 'numeric';
+  return day.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year });
+}
+
+/** `9:40 PM`, or as the reader's own language writes it. */
+export function formatClock(timestamp: string): string {
+  return new Date(timestamp).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+}

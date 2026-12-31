@@ -1298,6 +1298,12 @@ async def _m55_session_highlights(db: aiosqlite.Connection):
             await db.execute(f"ALTER TABLE game_sessions ADD COLUMN {column} TEXT")
 
 
+async def _m56_transmitted_at(db: aiosqlite.Connection):
+    cursor = await db.execute("PRAGMA table_info(events)")
+    if "transmitted_at" not in {row[1] for row in await cursor.fetchall()}:
+        await db.execute("ALTER TABLE events ADD COLUMN transmitted_at TEXT")
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1376,4 +1382,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (53, "Create recap_settings and recap_requests, add in_recap to crew", _m53_recap_drafts),
     (54, "Add cleared to events", _m54_cleared_alerts),
     (55, "Add highlights to game_sessions", _m55_session_highlights),
+    (56, "Add transmitted_at to events", _m56_transmitted_at),
 ]

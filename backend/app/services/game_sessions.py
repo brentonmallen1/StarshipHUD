@@ -9,7 +9,6 @@ import uuid
 
 import aiosqlite
 
-from app.models.game_session import Highlights
 from app.services import highlights
 from app.services.errors import ConflictError, NotFoundError, ValidationError
 from app.services.events import emit_event, now_iso, prune_system_events
@@ -35,12 +34,6 @@ async def list_for_ship(db: aiosqlite.Connection, ship_id: str, *, shared_only: 
         query += " AND shared_at IS NOT NULL"
     cursor = await db.execute(query + " ORDER BY number DESC", (ship_id,))
     return [_parse(row) for row in await cursor.fetchall()]
-
-
-async def campaign_highlights(db: aiosqlite.Connection, ship_id: str, *, shared_only: bool) -> Highlights:
-    """The highlights of all ended sessions together. Players' cards leave out sessions they can't see yet."""
-    sessions = await list_for_ship(db, ship_id, shared_only=shared_only)
-    return highlights.combine(Highlights(**s["highlights"]) for s in reversed(sessions) if s["highlights"])
 
 
 async def start(db: aiosqlite.Connection, ship_id: str, title: str | None) -> dict:
@@ -109,15 +102,22 @@ async def delete(db: aiosqlite.Connection, session_id: str) -> None:
 
 
 async def events_during(db: aiosqlite.Connection, session: dict) -> list[dict]:
-    """The ship log of a session, oldest first, as rows of the events table."""
+    """The ship log of a session, oldest first, as rows of the events table.
+
+    An entry that the GM wrote earlier belongs to the session in which the GM last revealed it,
+    and counts as transmitted although they cleared it.
+    """
     cursor = await db.execute(
         """
-        SELECT * FROM events WHERE ship_id = ? AND created_at >= ? AND created_at <= COALESCE(?, '9999')
-        ORDER BY created_at, rowid
+        SELECT *, COALESCE(transmitted_at, created_at) AS logged_at FROM events
+        WHERE ship_id = ? AND logged_at >= ? AND logged_at <= COALESCE(?, '9999') ORDER BY logged_at, rowid
         """,
         (session["ship_id"], session["started_at"], session["ended_at"]),
     )
-    return [dict(row) for row in await cursor.fetchall()]
+    return [
+        {**dict(row), "created_at": row["logged_at"], "transmitted": row["transmitted"] or bool(row["transmitted_at"])}
+        for row in await cursor.fetchall()
+    ]
 
 
 async def _set_once(db: aiosqlite.Connection, session_id: str, column: str, already: str) -> None:

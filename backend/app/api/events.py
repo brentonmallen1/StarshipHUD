@@ -124,9 +124,9 @@ async def delete_event(event_id: str, db: aiosqlite.Connection = Depends(get_db)
 
 
 @router.post("/{event_id}/clear")
-async def clear_alert(event_id: str, db: aiosqlite.Connection = Depends(get_db)):
-    """Take an alert off the feed."""
-    await event_service.clear_alert(db, event_id)
+async def clear_event(event_id: str, db: aiosqlite.Connection = Depends(get_db)):
+    """Take an alert off the feed, or a message off the transmission console."""
+    await event_service.clear(db, event_id)
     await db.commit()
     return {"cleared": True}
 
@@ -160,9 +160,6 @@ async def update_event(
     if updates.data is not None:
         fields.append("data = ?")
         params.append(json.dumps(updates.data))
-    if updates.transmitted is not None:
-        fields.append("transmitted = ?")
-        params.append(1 if updates.transmitted else 0)
     if updates.source is not None:
         fields.append("source = ?")
         params.append(updates.source)
@@ -171,7 +168,9 @@ async def update_event(
         query = f"UPDATE events SET {', '.join(fields)} WHERE id = ?"
         params.append(event_id)
         await db.execute(query, params)
-        await db.commit()
+    if updates.transmitted is not None:
+        await event_service.set_transmitted(db, event_id, updates.transmitted)
+    await db.commit()
 
     cursor = await db.execute("SELECT * FROM events WHERE id = ?", (event_id,))
     return event_for(authz, await cursor.fetchone())

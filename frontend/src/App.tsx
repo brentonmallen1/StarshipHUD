@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { RequireAuth } from './components/RequireAuth';
 import { PanelView } from './pages/PanelView';
 import { PanelIndex } from './pages/PanelIndex';
+import { CampaignLog } from './pages/CampaignLog';
 import { ShipSelector } from './pages/ShipSelector';
 import { Login } from './pages/Login';
 import { AuthProvider } from './contexts/AuthContext';
@@ -34,6 +35,9 @@ const AdminMedia = lazy(() => import('./pages/admin/AdminMedia').then((m) => ({ 
 const AdminSectorMap = lazy(() => import('./pages/admin/AdminSectorMap').then((m) => ({ default: m.AdminSectorMap })));
 const AdminTimers = lazy(() => import('./pages/admin/AdminTimers').then((m) => ({ default: m.AdminTimers })));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
+const AdminSessions = lazy(() => import('./pages/admin/AdminSessions').then((m) => ({ default: m.AdminSessions })));
+const AdminSessionRecap = lazy(() => import('./pages/admin/AdminSessionRecap').then((m) => ({ default: m.AdminSessionRecap })));
+const AdminRecapSettings = lazy(() => import('./pages/admin/AdminRecapSettings').then((m) => ({ default: m.AdminRecapSettings })));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers').then((m) => ({ default: m.AdminUsers })));
 
 function App() {
@@ -63,6 +67,7 @@ function App() {
               <Route index element={<Navigate to="panels" replace />} />
               <Route path="panels" element={<PanelIndex />} />
               <Route path="panel/:panelSlug" element={<PanelView />} />
+              <Route path="campaign-log" element={<CampaignLog />} />
               <Route path="*" element={<ConsoleOffline />} />
             </Route>
 
@@ -95,6 +100,9 @@ function App() {
               <Route path="media" element={<AdminMedia />} />
               <Route path="sector-map" element={<AdminSectorMap />} />
               <Route path="timers" element={<AdminTimers />} />
+              <Route path="sessions" element={<AdminSessions />} />
+              <Route path="sessions/:sessionId" element={<AdminSessionRecap />} />
+              <Route path="recap-settings" element={<AdminRecapSettings />} />
               <Route path="ships" element={<AdminShips />} />
               <Route path="users" element={<AdminUsers />} />
               <Route path="settings" element={<AdminSettings />} />

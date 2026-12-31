@@ -126,6 +126,10 @@ For improvised moments, manipulate state directly:
 - **Transmissions** - Send messages that appear on consoles
 - **Contacts** - Add or update sensor contacts
 
+#### Starting and Ending a Session
+
+Go to **Comms → Sessions** and choose **Start session** when you begin to play. From then on, the ship log keeps what happens for the recap. Choose **End session** when you stop. An ended session can't be continued.
+
 #### Running Scenarios
 
 For prepared sequences:
@@ -151,10 +155,30 @@ Build dramatic moments:
 
 After a session:
 
-1. **Review the ship log** - See what happened for continuity notes
+1. **Write the recap** - See what happened and tell the players, as described below
 2. **Adjust panels** - Refine layouts based on what worked
 3. **Create new scenarios** - Script upcoming plot points
 4. **Reset if needed** - Use the admin to restore systems for next time
+
+#### Writing a Recap
+
+1. Go to **Comms → Sessions** and choose **Write recap** for the session
+2. Write beside the ship log. **GM only** marks the entries that players never saw
+3. Choose **Share with players**. The recap appears in their campaign log
+
+To take it back, open the recap's **...** menu and choose **Hide from players**.
+
+#### AI Recap Drafts (Optional)
+
+An AI model can write the first draft. An admin connects it once under **Config → AI Recap Drafts**:
+
+- **Server address** - Any server with an OpenAI-compatible API, such as Ollama (`http://192.168.1.20:11434`), LM Studio or OpenAI
+- **Model** - **Refresh list** shows the models of that server. **Test** checks that the chosen one answers. Both save the connection first
+- **Prompts** - Change what the model is told. **Restore default** puts the original back
+- **What the AI may read** - GM-only log entries and private crew notes are off unless you turn them on. Click a character to leave their notes out
+- **What was sent to the AI and received** - Every request, word for word
+
+Then **Draft it for me** appears in the recap editor. A draft only fills the text box: players see nothing until you share it.
 
 ## Managing Contacts
 

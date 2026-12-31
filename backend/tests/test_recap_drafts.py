@@ -27,9 +27,9 @@ async def model():
     async def handle(reader, writer):
         head = (await reader.readuntil(b"\r\n\r\n")).decode()
         headers = {k.lower(): v for k, v in (line.split(": ", 1) for line in head.split("\r\n")[1:] if line)}
-        body = json.loads(await reader.readexactly(int(headers["content-length"])))
+        body = json.loads(await reader.readexactly(int(headers.get("content-length", 0))) or "null")
         fake.seen.append(SimpleNamespace(path=head.split(" ")[1], headers=headers, body=body))
-        answer = json.dumps(fake.answer).encode()
+        answer = fake.answer if isinstance(fake.answer, bytes) else json.dumps(fake.answer).encode()
         writer.write(f"HTTP/1.1 {fake.status} X\r\ncontent-length: {len(answer)}\r\nconnection: close\r\n\r\n".encode())
         writer.write(answer)
         await writer.drain()
@@ -157,6 +157,46 @@ async def test_the_key_is_sent_to_the_model_and_shown_to_nobody(client, session,
     assert "[key]" in failed.json()["detail"]
 
 
+async def test_the_models_of_the_server_can_be_listed(client, model):
+    assert (await client.get(f"{SETTINGS}/models")).status_code == 409
+    # A name is not needed yet: the list is where an admin finds it
+    await ok(client.patch(SETTINGS, json={"base_url": model.url, "api_key": KEY}))
+    model.answer = {"data": [{"id": "qwen"}, {"id": "Llama"}, {"id": "qwen"}]}
+    assert await ok(client.get(f"{SETTINGS}/models")) == ["Llama", "qwen"]
+    [asked] = model.seen
+    assert (asked.path, asked.headers["authorization"], asked.body) == ("/v1/models", f"Bearer {KEY}", None)
+
+    for model.status, model.answer in [(401, f"Bad key {KEY}"), (200, {"models": []}), (200, []), (200, {"data": ["x"]})]:
+        failed = await client.get(f"{SETTINGS}/models")
+        assert failed.status_code == 502
+        assert KEY not in failed.text
+    assert (await client.get(REQUESTS)).json() == []
+
+
+async def test_a_slow_server_does_not_block_the_app(concurrent_client):
+    # Given a server that accepts the request and doesn't answer it
+    asked, release = asyncio.Event(), asyncio.Event()
+
+    async def handle(reader, writer):
+        asked.set()
+        await release.wait()
+        writer.close()
+
+    server = await asyncio.start_server(handle, "127.0.0.1", 0)
+    address = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+    ship = await ok(concurrent_client.post("/api/ships", json={"name": "Slow", "seed_type": "blank"}))
+    await ok(concurrent_client.patch(SETTINGS, json={"base_url": address}))
+    listing = asyncio.create_task(concurrent_client.get(f"{SETTINGS}/models"))
+    try:
+        await asyncio.wait_for(asked.wait(), 5)
+        # Then the ship can change meanwhile
+        await asyncio.wait_for(ok(concurrent_client.patch(f"/api/ships/{ship['id']}", json={"name": "Fast"})), 3)
+    finally:
+        release.set()
+        assert (await listing).status_code == 502
+        server.close()
+
+
 async def test_another_server_does_not_get_the_old_key(client, session, model):
     await ok(client.patch(SETTINGS, json={"base_url": "https://good.example/v1", "model": "m", "api_key": KEY}))
     # Another path on the same server keeps it
@@ -241,6 +281,17 @@ async def test_every_request_is_recorded_also_when_it_fails(client, session, shi
     # The connection test belongs to no ship
     of_ship = (await client.get(REQUESTS, params={"ship_id": ship["id"]})).json()
     assert len(of_ship) == 5
+    assert {(r["ship_name"], r["session_number"]) for r in of_ship} == {(ship["name"], 1)}
+    ids = {"ship_id": ship["id"], "session_id": session.rsplit("/", 1)[1]}
+    assert await ok(client.get(REQUESTS, params=ids)) == of_ship
+    assert await ok(client.get(REQUESTS, params={**ids, "session_id": "another"})) == []
+
+
+async def test_a_web_page_instead_of_an_answer_is_shown(client, model):
+    await connect(client, model)
+    model.answer = b"<title>Model server</title>"
+    for call in (client.post(f"{SETTINGS}/test"), client.get(f"{SETTINGS}/models")):
+        assert "unexpected answer: <title>Model server" in (await call).json()["detail"]
 
 
 async def test_who_may_do_what(world, model):  # noqa: F811
@@ -253,6 +304,7 @@ async def test_who_may_do_what(world, model):  # noqa: F811
         assert (await caller.get(SETTINGS)).status_code == 403
         assert (await caller.patch(SETTINGS, json={"use_gm_events": True})).status_code == 403
         assert (await caller.post(f"{SETTINGS}/test")).status_code == 403
+        assert (await caller.get(f"{SETTINGS}/models")).status_code == 403
     assert (await admin.get(SETTINGS, headers={"X-View-As": "player"})).status_code == 403
 
     assert (await ok(gm.post(f"{url}/draft")))["requested_by"] == "gm"
