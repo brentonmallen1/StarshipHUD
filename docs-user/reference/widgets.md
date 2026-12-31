@@ -306,7 +306,7 @@ Crew health and status display with conditions. Designed for medical and command
 
 ### Transmission Console
 
-Incoming transmissions and messages displayed as they arrive.
+Incoming transmissions and messages, with the one sent last on top.
 
 | Property | Value |
 |----------|-------|

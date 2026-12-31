@@ -231,7 +231,6 @@ export interface TransmissionConsoleConfig {
   max_messages?: number;
   show_timestamps?: boolean;
   channel_filter?: string[];
-  auto_scroll?: boolean;
 }
 
 export interface AssetDisplayConfig {
