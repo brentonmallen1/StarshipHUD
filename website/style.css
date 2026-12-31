@@ -190,6 +190,7 @@ header .wrap {
   min-height: 60px;
 }
 .brand {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -213,6 +214,34 @@ nav a:hover,
 nav a.on {
   color: var(--ink);
   box-shadow: inset 0 -2px var(--accent);
+}
+.github {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-inline: -16px -10px;
+  color: var(--soft);
+}
+.github:hover {
+  color: var(--ink);
+}
+/* On a tablet the whole menu still fits on one line */
+@media (min-width: 641px) and (max-width: 940px) {
+  header .wrap {
+    gap: 16px;
+  }
+  nav {
+    gap: 0;
+  }
+  nav a {
+    padding-inline: 6px;
+    font-size: 14px;
+  }
+  .github {
+    margin-left: -8px;
+  }
 }
 
 #top {
@@ -1317,7 +1346,11 @@ footer .wrap span {
     gap: 0;
     padding-top: 10px;
   }
+  .github {
+    margin-left: auto;
+  }
   nav {
+    order: 1;
     margin: 0 -12px;
     width: calc(100% + 24px);
   }
