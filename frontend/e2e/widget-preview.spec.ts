@@ -114,3 +114,28 @@ test('every widget type previews without failing or changing the ship', async ({
   expect(problems).toEqual([]);
   await cleanUp();
 });
+
+test('a click on Fire in the editor or the widget settings does not fire the weapon', async ({ page, request }) => {
+  const { shipId, panelId, open, cleanUp } = await editor(page, request, 'preview-inert');
+  const weapon = await (await request.post('/api/assets', {
+    data: { ship_id: shipId, name: 'Test Lance', asset_type: 'laser', ammo_current: 5, ammo_max: 5, is_armed: true, is_ready: true },
+  })).json();
+  await request.post(`/api/panels/${panelId}/widgets`, {
+    data: { panel_id: panelId, widget_type: 'asset_display', x: 0, y: 0, width: 12, height: 14, config: {}, bindings: { asset_id: weapon.id } },
+  });
+  const clickFire = async (place: string) => {
+    const fire = page.locator(place).locator('button', { hasText: /^fire/i }).first();
+    await expect(fire).toBeEnabled();
+    await fire.scrollIntoViewIfNeeded();
+    const box = (await fire.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(300);
+    expect((await (await request.get(`/api/assets/${weapon.id}`)).json()).ammo_current, place).toBe(5);
+  };
+  await open();
+  await clickFire('.react-grid-item');
+  await page.locator('.widget-config-button').click();
+  await clickFire('.widget-live-preview');
+  await request.delete(`/api/assets/${weapon.id}`);
+  await cleanUp();
+});
