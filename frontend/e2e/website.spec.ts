@@ -91,9 +91,11 @@ test.describe('website', () => {
           button.click();
           const box = button.closest('article') ?? button.closest('section') ?? main;
           await loaded(box);
-          const statuses = button.closest('.vs')?.parentElement?.querySelectorAll<HTMLElement>('.pw button') ?? [];
-          for (const status of statuses) {
-            status.click();
+          const bar = button.closest('.vs')?.parentElement;
+          // Each click draws the status buttons again, so they are looked up again too
+          const statuses = () => bar?.querySelectorAll<HTMLElement>('.pw button') ?? [];
+          for (let j = 0; j < statuses().length; j++) {
+            statuses()[j].click();
             await loaded(box);
           }
         }
@@ -119,14 +121,17 @@ test.describe('website', () => {
       const frames: { file: string; drawn: boolean; moving: number }[] = [];
       buttons[1].click();
       buttons[2].click();
-      const end = performance.now() + 1000;
-      while (performance.now() < end) {
+      // Until a little after the new picture shows, because a flicker could also follow it
+      const giveUp = performance.now() + 10_000;
+      let after = 0;
+      while (after < 30 && performance.now() < giveUp) {
         const img = box.querySelector<HTMLImageElement>('.stage img')!;
         frames.push({
           file: img.src.split('/').pop()!,
           drawn: img.complete && img.naturalWidth > 0,
           moving: box.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation).length,
         });
+        if (frames.at(-1)!.file !== frames[0].file) after++;
         await new Promise(requestAnimationFrame);
       }
       return frames;
