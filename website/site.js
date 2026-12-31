@@ -733,7 +733,12 @@
           '12 × 24',
           'Deck plans',
           A,
-          [['', 'l-b-holomap']],
+          [
+            ['Command', 'l-b-holomap'],
+            ['Operations', 'l-b-holomap-2'],
+            ['Engineering', 'l-b-holomap-3'],
+            ['Cargo', 'l-b-holomap-4'],
+          ],
         ],
         [
           'cargo_bay',
@@ -936,7 +941,7 @@
     if (p) p.innerHTML = states(null, o.s, !x[2]);
     const im = a.querySelector('img');
     im.src = `img/${x[1]}${x[2] ? '-' + o.s : ''}.webp`;
-    im.alt = `${NAME[a.dataset.t]}, ${x[0]} ${ST[o.s][0]}`;
+    im.alt = `${NAME[a.dataset.t]}, ${x[0]}${x[2] ? ' ' + ST[o.s][0] : ''}`;
     hit(im);
     if (b.dataset.s) p.querySelector(`[data-s=${o.s}]`).focus({ preventScroll: true });
   });
