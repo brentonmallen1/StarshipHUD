@@ -22,7 +22,11 @@ export function ViewscreenLayout() {
     const channel = viewscreenChannel(shipId!);
     const say = (showing: string | null) => channel.postMessage({ showing } satisfies ViewscreenMessage);
     channel.onmessage = ({ data }: MessageEvent<ViewscreenMessage>) => {
-      if ('show' in data) navigate(`/${shipId}/viewscreen/${data.show}`, { replace: true });
+      if ('show' in data) {
+        // Also when it shows that console already: the GM's page waits for an answer
+        say(data.show);
+        navigate(`/${shipId}/viewscreen/${data.show}`, { replace: true });
+      }
       if ('ask' in data) say(panelSlug!);
     };
     const closing = () => say(null);
