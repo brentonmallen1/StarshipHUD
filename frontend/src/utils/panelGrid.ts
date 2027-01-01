@@ -16,7 +16,7 @@ export const GRID_EDITOR_ROWS = 48;
 // Elements inside a widget that should receive clicks instead of starting a drag
 export const GRID_DRAG_CANCEL = 'input, textarea, select, button, a, [contenteditable="true"], .no-drag';
 
-// RGL v2 LayoutItem type
+// RGL LayoutItem type
 export interface RGLLayoutItem {
   i: string;
   x: number;
