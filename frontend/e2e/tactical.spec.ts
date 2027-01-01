@@ -114,6 +114,9 @@ test('the panel editor previews the compact view, and its controls do nothing', 
   await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
   await page.mouse.down();
   await page.mouse.move(handle.x + handle.width / 2, handle.y + 100, { steps: 5 });
+  // The grid moves the edge itself, so easing would leave it behind the pointer
+  await expect(box).toHaveClass(/resizing/);
+  expect(await box.evaluate((el) => getComputedStyle(el).transitionProperty)).toBe('none');
   await page.mouse.up();
   await expect(compact).toHaveCount(0);
 });
