@@ -44,6 +44,7 @@ import { RadarWidget } from './RadarWidget';
 import { CargoBayWidget } from './CargoBayWidget';
 import { ShipOverviewWidget } from './ShipOverviewWidget';
 import { SystemStatusOverviewWidget } from './SystemStatusOverviewWidget';
+import { TurnOrderWidget } from './TurnOrderWidget';
 import { QuickScenariosWidget } from './QuickScenariosWidget';
 import { ScanLineWidget } from './ScanLineWidget';
 import { WaveformWidget } from './WaveformWidget';
@@ -431,6 +432,19 @@ export const WIDGET_TYPES: Record<string, WidgetTypeDefinition> = {
     Renderer: CrewStatusWidget,
     ConfigEditor: lazyEditor('CrewStatusConfigEditor'),
     defaultConfig: CREW_STATUS_DEFAULTS,
+  },
+
+  turn_order: {
+    type: 'turn_order',
+    name: 'Turn Order',
+    description: 'Who acts now and who is next. A GM also runs the turns here',
+    category: 'interactive',
+    tags: ['tracker', 'timing'],
+    minWidth: 8,
+    minHeight: 9,
+    defaultWidth: 10,
+    defaultHeight: 16,
+    Renderer: TurnOrderWidget,
   },
 
   ticks: {

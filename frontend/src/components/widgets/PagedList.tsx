@@ -8,6 +8,8 @@ const PAGER_HEIGHT = 30;
 interface PagedListProps extends HTMLAttributes<HTMLDivElement> {
   /** Time of the newest row, for a list that must not hide a new one: a later time returns to the first page */
   newestAt?: number;
+  /** Index of a row that the list turns to, at first and whenever it changes */
+  follow?: number;
 }
 
 /** The rows to page: table rows when the list is a table, otherwise the direct children */
@@ -21,7 +23,7 @@ function rowsOf(list: HTMLElement): HTMLElement[] {
  * Rows may have any height; they are measured after each render. Give it a `key` that
  * changes with the filter or sort order, so a new order starts on the first page.
  */
-export function PagedList({ newestAt = 0, className = '', children, ...rest }: PagedListProps) {
+export function PagedList({ newestAt = 0, follow = -1, className = '', children, ...rest }: PagedListProps) {
   const frameRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const startsRef = useRef<number[]>([0]);
@@ -29,6 +31,7 @@ export function PagedList({ newestAt = 0, className = '', children, ...rest }: P
   const anchorRef = useRef<HTMLElement | null>(null);
   const anchorIndexRef = useRef(-1);
   const newestAtRef = useRef(newestAt);
+  const followRef = useRef(-1);
   const [view, setView] = useState({ page: 0, pages: 1 });
 
   const layOut = useCallback((wanted: number) => {
@@ -54,6 +57,11 @@ export function PagedList({ newestAt = 0, className = '', children, ...rest }: P
       anchorRef.current = null;
       wanted = 0;
     }
+    if (follow !== followRef.current) {
+      followRef.current = follow;
+      anchorRef.current = rows[follow] ?? null;
+      anchorIndexRef.current = follow;
+    }
     let anchorIndex = anchorRef.current ? rows.indexOf(anchorRef.current) : -1;
     // On the first page, rows that arrive above the touched one come into view instead of being pushed out of sight
     if (wanted === 0 && anchorIndex > anchorIndexRef.current) {
@@ -72,7 +80,7 @@ export function PagedList({ newestAt = 0, className = '', children, ...rest }: P
     rows.forEach((row, i) => { if (i < starts[page] || i >= end) row.style.display = 'none'; });
     startsRef.current = starts;
     setView((old) => (old.page === page && old.pages === starts.length ? old : { page, pages: starts.length }));
-  }, [newestAt]);
+  }, [newestAt, follow]);
 
   // After every render, because any render can add rows or change their height
   useLayoutEffect(() => layOut(view.page));

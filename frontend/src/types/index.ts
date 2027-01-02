@@ -328,6 +328,28 @@ export interface CargoBayWithPlacements extends CargoBay {
 // Contact threat level type
 export type ThreatLevel = 'friendly' | 'neutral' | 'suspicious' | 'hostile' | 'unknown';
 
+/** Someone in the turn order. The name is a copy, so they need not exist anywhere else */
+export interface TurnEntry {
+  id: string;
+  name: string;
+  side: ThreatLevel;
+  /** Kept from players. They still take their turn */
+  hidden: boolean;
+  /** Their turn in this round is over */
+  acted: boolean;
+}
+
+export type TurnEntryCreate = Pick<TurnEntry, 'name' | 'side' | 'hidden'>;
+
+export interface TurnOrder {
+  /** Turn mode. Players get no entries while it is off */
+  active: boolean;
+  round: number;
+  /** For players null while someone hidden acts */
+  current_id: string | null;
+  entries: TurnEntry[];
+}
+
 // Contact (NPC dossier)
 export interface Contact {
   id: string;

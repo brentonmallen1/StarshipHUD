@@ -33,6 +33,7 @@ const AdminAlertsAndTasks = lazy(() => import('./pages/admin/AdminAlertsAndTasks
 const AdminShips = lazy(() => import('./pages/admin/AdminShips').then((m) => ({ default: m.AdminShips })));
 const AdminMedia = lazy(() => import('./pages/admin/AdminMedia').then((m) => ({ default: m.AdminMedia })));
 const AdminSectorMap = lazy(() => import('./pages/admin/AdminSectorMap').then((m) => ({ default: m.AdminSectorMap })));
+const AdminTurnOrder = lazy(() => import('./pages/admin/AdminTurnOrder').then((m) => ({ default: m.AdminTurnOrder })));
 const AdminTimers = lazy(() => import('./pages/admin/AdminTimers').then((m) => ({ default: m.AdminTimers })));
 const AdminSettings = lazy(() => import('./pages/admin/AdminSettings').then((m) => ({ default: m.AdminSettings })));
 const AdminSessions = lazy(() => import('./pages/admin/AdminSessions').then((m) => ({ default: m.AdminSessions })));
@@ -99,6 +100,7 @@ function App() {
               <Route path="radar" element={<AdminRadar />} />
               <Route path="media" element={<AdminMedia />} />
               <Route path="sector-map" element={<AdminSectorMap />} />
+              <Route path="turn-order" element={<AdminTurnOrder />} />
               <Route path="timers" element={<AdminTimers />} />
               <Route path="sessions" element={<AdminSessions />} />
               <Route path="sessions/:sessionId" element={<AdminSessionRecap />} />

@@ -1,6 +1,7 @@
 /* Alert ticker: the left part of the top strip, with a list that drops down */
 
 .alert-ticker {
+  align-self: center;
   min-width: 0;
   margin-left: -8px; /* lines the icon up with the console's edge */
 }

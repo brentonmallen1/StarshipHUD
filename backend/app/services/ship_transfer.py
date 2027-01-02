@@ -75,6 +75,9 @@ EXPORT_TABLES = [
     "contacts",
     "crew",
     "sensor_contacts",
+    # Turn order (entries must come before whose turn it is)
+    "turn_entries",
+    "turn_order",
     # Holomap (layers must come before markers)
     "holomap_layers",
     "holomap_markers",
@@ -94,7 +97,7 @@ EXPORT_TABLES = [
 ]
 
 # Tables with ship_id as primary key (1:1 relationship)
-SINGLETON_TABLES = {"glitch_state", "posture_state"}
+SINGLETON_TABLES = {"glitch_state", "posture_state", "turn_order"}
 
 # Foreign key mappings: table -> [(column, referenced_table)]
 FK_MAPPINGS = {
@@ -116,6 +119,8 @@ FK_MAPPINGS = {
     "contacts": [("ship_id", "ships")],
     "crew": [("ship_id", "ships"), ("default_panel_id", "panels")],
     "sensor_contacts": [("ship_id", "ships"), ("contact_id", "contacts")],
+    "turn_entries": [("ship_id", "ships")],
+    "turn_order": [("ship_id", "ships"), ("current_id", "turn_entries")],
     "holomap_layers": [("ship_id", "ships")],
     "holomap_markers": [
         ("layer_id", "holomap_layers"),

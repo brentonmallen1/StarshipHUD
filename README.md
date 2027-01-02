@@ -103,13 +103,15 @@ colour alone.
 
 ### For the GM
 
-- **Panel builder**: drag, resize and configure 35 widget types with a live preview, for any station you
+- **Panel builder**: drag, resize and configure 36 widget types with a live preview, for any station you
   want. Each widget has its own settings and can be bound to a ship system.
 - **Systems that depend on each other.** Set thresholds, link systems into a dependency tree, and
   a failing power grid drags down everything it feeds.
 - **Scenarios**: script a moment (damage, a new contact, a transmission, a posture change), rehearse
   it to see exactly what it will do, then run it. It applies completely or not at all, and one click
   undoes it.
+- **Turn order**: line up crew, contacts and anyone else, and step through the turns. Each player's
+  console says when they are on deck and when it is their turn.
 - **Draft, then reveal.** Alerts, transmissions and log entries can be prepared in advance and
   only reach the players when you send them.
 - **Session recaps**: start and end a session, write its "Last time on..." recap beside the ship log,

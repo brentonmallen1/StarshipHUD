@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { shipsApi, panelsApi, systemStatesApi, eventsApi, scenariosApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, systemCategoriesApi, cargoPlacementsApi, contactsApi, crewApi, sensorContactsApi, holomapApi, tasksApi, sectorMapApi, timersApi, authApi, liveApi, gameSessionsApi, recapApi } from '../services/api';
+import { shipsApi, panelsApi, systemStatesApi, eventsApi, scenariosApi, assetsApi, cargoApi, cargoBaysApi, cargoCategoriesApi, systemCategoriesApi, cargoPlacementsApi, contactsApi, crewApi, sensorContactsApi, holomapApi, tasksApi, sectorMapApi, timersApi, turnOrderApi, authApi, liveApi, gameSessionsApi, recapApi } from '../services/api';
 import { useShipContext } from '../contexts/ShipContext';
 import { useIsGM } from '../contexts/RoleContext';
 import type { ThreatLevel, CrewStatus, Panel, StationGroup } from '../types';
@@ -290,6 +290,17 @@ export function useRecapRequests(filter: { shipId: string; sessionId: string } |
     queryFn: () => recapApi.requests(filter),
     // A GM who comes back while the model still writes must see that request
     refetchOnMount: 'always',
+  });
+}
+
+/** The turn order, as players may see it with `visibleOnly` */
+export function useTurnOrder({ visibleOnly }: { visibleOnly: boolean }) {
+  const { shipId } = useShipContext();
+  return useQuery({
+    queryKey: ['turn-order', shipId, visibleOnly],
+    queryFn: () => turnOrderApi.get(shipId!, visibleOnly),
+    refetchInterval: livePoll(2000),
+    enabled: !!shipId,
   });
 }
 

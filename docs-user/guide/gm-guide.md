@@ -191,6 +191,20 @@ The **Contacts** page handles other ships, stations, and entities:
 
 Contacts appear on the radar widget and contact tracker.
 
+## Turn Order
+
+The **Turn Order** page, under **Tactical**, keeps track of who acts when. It holds no game rules: you decide the order.
+
+1. Press **Add** and choose crew and contacts, or type a name
+2. Drag the rows into order
+3. Press **Activate turn mode**. A tab appears at the top left of every player's console
+4. Press **Next turn** after each turn. **◀** goes back one
+
+- **Hide** keeps someone from the players. They still take their turn, and players read "Stand by" while they act
+- **Deactivate turn mode** keeps the list and the place in it. **Remove all** empties the list
+
+The **Turn Order** widget does the same on a GM panel.
+
 ## Transmissions
 
 The **Transmissions** page manages incoming messages:

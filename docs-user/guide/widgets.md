@@ -182,6 +182,15 @@ Contact list with threat indicators. Players can pin contacts and expand dossier
 - Distance and bearing
 - Dossier notes (expandable)
 
+### Turn Order
+
+Who acts now and who is next.
+
+- **GM** - Runs the turns: next, back, add, hide, reorder, and turn mode on or off
+- **Players** - See the name of whoever acts, and the list. They cannot change it
+
+The list turns to the page of whoever acts.
+
 ### Transmission Console
 
 Incoming transmissions and messages, with the one sent last on top.
@@ -264,6 +273,7 @@ Each widget type has minimum dimensions to ensure readability:
 | Health Bar | 3 | 3 |
 | Task Queue | 5 | 9 |
 | Radar | 4 | 8 |
+| Turn Order | 8 | 9 |
 | Holomap | 4 | 9 |
 
 The panel editor enforces these minimums automatically. A widget that was made smaller before keeps its size until you resize it.

@@ -391,6 +391,36 @@ export const recapApi = {
     ),
 };
 
+/** Who acts when. Every change returns the new order */
+export const turnOrderApi = {
+  get: (shipId: string, visibleOnly: boolean) =>
+    request<TurnOrder>(`/turn-order/${shipId}${visibleOnly ? '?visible_only=true' : ''}`),
+  setActive: (shipId: string, active: boolean) =>
+    request<TurnOrder>(`/turn-order/${shipId}`, { method: 'PATCH', body: JSON.stringify({ active }) }),
+  /** `seen` is the order on the GM's screen, so that a double click moves one turn */
+  step: (shipId: string, to: 'next' | 'previous', seen: TurnOrder) =>
+    request<TurnOrder>(`/turn-order/${shipId}/${to}`, {
+      method: 'POST',
+      body: JSON.stringify({ current_id: seen.current_id, round: seen.round }),
+    }),
+  restart: (shipId: string) => request<TurnOrder>(`/turn-order/${shipId}/restart`, { method: 'POST' }),
+  reorder: (shipId: string, entryIds: string[]) =>
+    request<TurnOrder>(`/turn-order/${shipId}/reorder`, {
+      method: 'POST',
+      body: JSON.stringify({ entry_ids: entryIds }),
+    }),
+  add: (shipId: string, entries: TurnEntryCreate[]) =>
+    request<TurnOrder>(`/turn-order/${shipId}/entries`, { method: 'POST', body: JSON.stringify({ entries }) }),
+  setHidden: (shipId: string, entryId: string, hidden: boolean) =>
+    request<TurnOrder>(`/turn-order/${shipId}/entries/${entryId}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ hidden }),
+    }),
+  remove: (shipId: string, entryId: string) =>
+    request<TurnOrder>(`/turn-order/${shipId}/entries/${entryId}`, { method: 'DELETE' }),
+  removeAll: (shipId: string) => request<TurnOrder>(`/turn-order/${shipId}/entries`, { method: 'DELETE' }),
+};
+
 export const timersApi = {
   list: (shipId?: string, visibleOnly?: boolean, gmOnly?: boolean) => {
     const params = new URLSearchParams();
@@ -871,6 +901,8 @@ import type {
   Timer,
   TimerCreate,
   TimerUpdate,
+  TurnEntryCreate,
+  TurnOrder,
   // Auth types
   User,
   UserPublic,

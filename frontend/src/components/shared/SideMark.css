@@ -1,0 +1,12 @@
+.side-mark {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+}
+
+.side-mark--friendly { color: var(--color-operational); }
+.side-mark--neutral { color: var(--color-text-secondary); }
+.side-mark--suspicious { color: var(--color-degraded); }
+.side-mark--hostile { color: var(--color-critical); }
+.side-mark--unknown { color: var(--color-text-muted); }
