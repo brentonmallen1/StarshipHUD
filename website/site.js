@@ -230,16 +230,24 @@
     ['Whole lineup', 't-list', 'Everyone in the round. Players tap their own name once, so the tab knows who they are.'],
   ];
   $('tt').innerHTML = TO.map((t, i) => `<button data-i="${i}" aria-pressed="${!i}">${t[0]}</button>`).join('');
-  $('tv').innerHTML = TO.map(([, n]) => `<img loading="lazy" src="img/${n}.webp" alt="">`).join('');
+  $('tv').innerHTML = TO.map(([, n], i) => `<img class="${i ? 'off' : ''}" loading="lazy" src="img/${n}.webp" alt="">`).join('');
+  let shown = 0;
   const moment = (i) => {
-    // All pictures lie on top of each other, so a change never shows an empty screen
-    $('tv')
-      .querySelectorAll('img')
-      .forEach((x, j) => {
-        x.classList.toggle('off', j !== i);
-        x.alt = j === i ? `The gunner's console. ${TO[i][2]}` : '';
-      });
+    const pics = [...$('tv').children];
+    shown = i;
     $('ti').textContent = TO[i][2];
+    // The old picture stays until the new one can be drawn, so the screen is never empty. The last click wins
+    pics[i]
+      .decode()
+      .catch(() => {})
+      .then(
+        () =>
+          shown === i &&
+          pics.forEach((x, j) => {
+            x.classList.toggle('off', j !== i);
+            x.alt = j === i ? `The gunner's console. ${TO[i][2]}` : '';
+          }),
+      );
   };
   on('tt', (b) => {
     press($('tt'), b);
