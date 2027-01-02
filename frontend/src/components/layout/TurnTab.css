@@ -185,6 +185,7 @@
   margin-bottom: 4px;
   font-size: var(--font-size-sm);
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--color-text-secondary);
 }
 
@@ -258,7 +259,8 @@ button.turn-tab__entry:hover { border-color: var(--color-accent-cyan); }
 
 @media (max-width: 700px) {
   .turn-tab { margin-right: 12px; }
-  .turn-tab__tab { width: 124px; }
+  .turn-tab__tab { width: 92px; letter-spacing: 0; }
+  .turn-tab__arrow, .turn-tab__question { display: none; }
   .turn-tab__panel { left: 8px; width: calc(100vw - 16px); max-width: none; }
   .turn-tab__acting { flex: 1 1 130px; }
   .turn-tab__next { flex: 1 1 90px; }

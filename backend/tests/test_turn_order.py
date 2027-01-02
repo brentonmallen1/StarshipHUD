@@ -100,6 +100,13 @@ class TestTurns:
         order = (await client.post(f"/api/turn-order/{sid}/restart")).json()
         assert (now(order), order["round"], order["active"]) == ("Pilot", 1, True)
 
+    async def test_a_press_on_an_outdated_screen_changes_nothing(self, client, sid, order):
+        await act(client, sid, "next", order)
+        again = await act(client, sid, "next", order)
+        assert (now(again), again["round"]) == ("Raider", 1)
+        back = await act(client, sid, "previous", order)
+        assert (now(back), back["round"]) == ("Raider", 1)
+
     async def test_a_double_click_moves_one_turn(self, concurrent_client):
         client = concurrent_client
         sid = (await client.post("/api/ships", json={"name": "Race"})).json()["id"]

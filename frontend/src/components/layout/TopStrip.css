@@ -23,6 +23,10 @@
   display: flex;
 }
 
+/* The tab never shrinks, so the timers give way to it */
+.top-strip__side:has(.turn-tab) { min-width: 174px; }
+.top-strip__side:has(.turn-tab):has(.alert-ticker) { min-width: 270px; }
+
 .top-strip__side--end {
   align-items: center;
   gap: 12px;
@@ -31,5 +35,5 @@
 
 @media (max-width: 700px) {
   .top-strip { padding: 0 8px; gap: 8px; }
-  .top-strip__side { flex: 0 0 auto; }
+  .top-strip .top-strip__side { flex: 0 0 auto; min-width: 0; }
 }

@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { useIsGM } from '../../contexts/RoleContext';
 import { RunningScenarioControl } from '../admin/RunningScenarioControl';
 import { AlertTicker } from '../AlertTicker';
 import { PlayerTimerBar } from '../PlayerTimerBar';
 import { SignalLost } from '../SignalLost';
 import { SoundControl } from '../SoundControl';
-import { TurnTab } from './TurnTab';
+import { TurnTab, type TurnDrawer } from './TurnTab';
 import './TopStrip.css';
 
 /**
@@ -14,11 +15,13 @@ import './TopStrip.css';
  */
 export function TopStrip({ shared = false }: { shared?: boolean }) {
   const isGM = useIsGM();
+  // Both open in the same place over the console, so one closes the other
+  const [drawer, setDrawer] = useState<'alerts' | TurnDrawer>(null);
   return (
     <div className="top-strip">
       <div className="top-strip__side">
-        <TurnTab shared={shared} />
-        <AlertTicker />
+        <TurnTab shared={shared} open={drawer === 'alerts' ? null : drawer} setOpen={setDrawer} />
+        <AlertTicker isExpanded={drawer === 'alerts'} onToggle={() => setDrawer(drawer === 'alerts' ? null : 'alerts')} />
       </div>
       <PlayerTimerBar />
       <div className="top-strip__side top-strip__side--end">

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useAllSensorContacts, useContacts, useCrew } from '../../hooks/useShipData';
-import type { ThreatLevel, TurnEntry, TurnEntryCreate } from '../../types';
+import type { Contact, ThreatLevel, TurnEntry, TurnEntryCreate } from '../../types';
 import { SIDE_LABELS } from '../../utils/turnOrder';
 import { SideMark } from '../shared/SideMark';
 import { ModalFrame } from '../ui/ModalFrame';
 import './TurnAddModal.css';
 
 interface Candidate extends TurnEntryCreate {
+  /** Of the crew member or contact, because two contacts may share a name */
+  key: string;
   source: string;
 }
 
@@ -28,30 +30,40 @@ export function TurnAddModal({ present, onAdd, onClose }: TurnAddModalProps) {
   const [side, setSide] = useState<ThreatLevel>('hostile');
   const [saving, setSaving] = useState(false);
 
-  const taken = new Set(present.map((entry) => entry.name));
+  // Each entry in the order takes one candidate of its name off the list
+  const taken = present.map((entry) => entry.name);
   const offer = (candidates: Candidate[]) =>
-    candidates.filter((candidate) => !taken.has(candidate.name) && taken.add(candidate.name));
+    candidates.filter((candidate) => {
+      const at = taken.indexOf(candidate.name);
+      if (at >= 0) taken.splice(at, 1);
+      return at < 0;
+    });
+  const onRadar = radar.filter((contact) => !contact.lost_contact_at);
+  // A dossier says more about someone who is listed already
+  const isListed = (dossier: Contact) =>
+    onRadar.some((contact) => contact.contact_id === dossier.id || contact.label === dossier.name);
   const crewList = offer(
-    crew.map((member) => ({ name: member.name, side: 'friendly', hidden: false, source: member.role || 'Crew' })),
+    crew.map(({ id, name, role }) => ({ key: id, name, side: 'friendly', hidden: false, source: role || 'Crew' })),
   );
   const contactList = offer([
-    ...radar.filter((contact) => !contact.lost_contact_at).map((contact) => ({
+    ...onRadar.map((contact) => ({
+      key: contact.id,
       name: contact.label,
       side: contact.threat_level,
       hidden: !contact.visible,
       source: contact.visible ? 'On radar' : 'Hidden',
     })),
-    ...dossiers.map((contact) => ({
-      name: contact.name, side: contact.threat_level, hidden: false, source: contact.role || 'Contact',
+    ...dossiers.filter((dossier) => !isListed(dossier)).map(({ id, name, threat_level, role }) => ({
+      key: id, name, side: threat_level, hidden: false, source: role || 'Contact',
     })),
   ]);
 
-  const pending: Candidate[] = name.trim() ? [{ name: name.trim(), side, hidden: false, source: '' }] : [];
-  const chosen = [...[...crewList, ...contactList].filter((candidate) => picked.has(candidate.name)), ...typed, ...pending];
+  const pending: Candidate[] = name.trim() ? [{ key: '', name: name.trim(), side, hidden: false, source: '' }] : [];
+  const chosen = [...[...crewList, ...contactList].filter((candidate) => picked.has(candidate.key)), ...typed, ...pending];
 
   const toggle = (candidate: Candidate) => {
     const next = new Set(picked);
-    if (!next.delete(candidate.name)) next.add(candidate.name);
+    if (!next.delete(candidate.key)) next.add(candidate.key);
     setPicked(next);
   };
   const addTyped = () => {
@@ -73,8 +85,8 @@ export function TurnAddModal({ present, onAdd, onClose }: TurnAddModalProps) {
       <legend>{heading}</legend>
       {candidates.length === 0 && <p className="turn-add__empty">{empty}</p>}
       {candidates.map((candidate) => (
-        <label key={candidate.name} className="turn-add__choice">
-          <input type="checkbox" checked={picked.has(candidate.name)} onChange={() => toggle(candidate)} />
+        <label key={candidate.key} className="turn-add__choice">
+          <input type="checkbox" checked={picked.has(candidate.key)} onChange={() => toggle(candidate)} />
           <SideMark side={candidate.side} />
           <span className="turn-add__name">{candidate.name}</span>
           <span className="turn-add__source">{candidate.source}</span>

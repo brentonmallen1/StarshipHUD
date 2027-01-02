@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useShipContext } from '../../contexts/ShipContext';
 import { useTurnOrder } from '../../hooks/useShipData';
 import type { TurnEntry, TurnOrder } from '../../types';
@@ -6,19 +6,27 @@ import { getTurnName, saveTurnName, turnsFromNow, turnsUntil } from '../../utils
 import { SideMark } from '../shared/SideMark';
 import './TurnTab.css';
 
+/** What the tab has open */
+export type TurnDrawer = 'bar' | 'lineup' | null;
+
+interface TurnTabProps {
+  shared: boolean;
+  open: TurnDrawer;
+  setOpen: (open: TurnDrawer) => void;
+}
+
 /**
  * While the GM has turn mode on: a tab on the top edge that says whose turn it is for this player.
  * It opens a bar, and the bar opens the whole lineup. Both lie over the console and never move it.
  */
-export function TurnTab({ shared }: { shared: boolean }) {
+export function TurnTab(props: TurnTabProps) {
   // A GM at a player console sees what players see
   const { data: order } = useTurnOrder({ visibleOnly: true });
   const { shipId } = useShipContext();
-  return order?.active && shipId ? <ActiveTurnTab order={order} shipId={shipId} shared={shared} /> : null;
+  return order?.active && shipId ? <ActiveTurnTab {...props} order={order} shipId={shipId} /> : null;
 }
 
-function ActiveTurnTab({ order, shipId, shared }: { order: TurnOrder; shipId: string; shared: boolean }) {
-  const [open, setOpen] = useState<'closed' | 'bar' | 'lineup'>('closed');
+function ActiveTurnTab({ order, shipId, shared, open, setOpen }: TurnTabProps & { order: TurnOrder; shipId: string }) {
   const [savedName, setSavedName] = useState(() => getTurnName(shipId));
   const tabRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
@@ -40,8 +48,8 @@ function ActiveTurnTab({ order, shipId, shared }: { order: TurnOrder; shipId: st
     <div
       className={`turn-tab turn-tab--${state}`}
       onKeyDown={(e) => {
-        if (e.key !== 'Escape' || open === 'closed') return;
-        setOpen('closed');
+        if (e.key !== 'Escape' || !open) return;
+        setOpen(null);
         tabRef.current?.focus();
       }}
     >
@@ -49,15 +57,15 @@ function ActiveTurnTab({ order, shipId, shared }: { order: TurnOrder; shipId: st
         ref={tabRef}
         type="button"
         className="turn-tab__tab"
-        onClick={() => setOpen(open === 'closed' ? 'bar' : 'closed')}
-        aria-expanded={open !== 'closed'}
-        aria-controls={open !== 'closed' ? panelId : undefined}
+        onClick={() => setOpen(open ? null : 'bar')}
+        aria-expanded={!!open}
+        aria-controls={open ? panelId : undefined}
       >
         <span aria-live="polite">{{ now: 'Your turn', deck: 'On deck', waiting: 'Turn order' }[state]}</span>
-        <span aria-hidden="true">{open === 'closed' ? '▼' : '▲'}</span>
+        <span className="turn-tab__arrow" aria-hidden="true">{open ? '▲' : '▼'}</span>
       </button>
 
-      {open !== 'closed' && (
+      {open && (
         <section id={panelId} className="turn-tab__panel" aria-label="Turn order">
           <div className="turn-tab__bar">
             {/* A new key for each turn, so the names slide one place along */}
@@ -130,7 +138,12 @@ interface LineupProps {
 
 function Lineup({ order, now, next, you, asking, onChoose }: LineupProps) {
   const { entries, round, current_id } = order;
-  const { rows, columns } = lineupSize();
+  const [{ rows, columns }, setSize] = useState(lineupSize);
+  useEffect(() => {
+    const resize = () => setSize(lineupSize());
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
   const size = rows * columns;
   const pages = Math.max(1, Math.ceil(entries.length / size));
   // It follows the turn. A page that someone turned to stays until the next turn
@@ -144,7 +157,7 @@ function Lineup({ order, now, next, you, asking, onChoose }: LineupProps) {
     <div className="turn-tab__lineup">
       <div className="turn-tab__heading">
         <span>Round {round}</span>
-        {onChoose && asking && <span className="turn-tab__ask">Who are you? Tap your name</span>}
+        {onChoose && asking && <span className="turn-tab__ask"><span className="turn-tab__question">Who are you? </span>Tap your name</span>}
         {pages > 1 && (
           <span className="turn-tab__pages">
             <button type="button" onClick={() => turnTo(-1)} aria-label="Previous page">◀</button>

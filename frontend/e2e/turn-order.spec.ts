@@ -81,6 +81,8 @@ test('a long lineup opens at the one who acts and turns pages on a phone', async
   await expect(page.getByRole('button', { name: /Fighter 12/ })).toBeInViewport();
   await page.locator('.turn-tab__pages').getByRole('button', { name: 'Next page' }).click();
   await expect(page.getByRole('button', { name: /Fighter 24/ })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.turn-tab__entry').last()).toBeInViewport({ ratio: 1 });
   await request.delete(`/api/ships/${shipId}`);
 });
 
@@ -115,9 +117,9 @@ test('the GM page adds people, runs the turns and hides someone', async ({ page,
   // Each step is announced, and the next key counts only after that
   const said = page.locator('[id^=DndLiveRegion]');
   await page.keyboard.press('Space');
-  await expect(said).toContainText('was moved over');
+  await expect(said).toContainText('Raider 2 is at place 3');
   await page.keyboard.press('ArrowUp');
-  await page.waitForTimeout(300);
+  await expect(said).toContainText('Raider 2 is at place 2');
   await page.keyboard.press('Space');
   await expect(page.locator('tbody tr').nth(1)).toContainText('Raider 2');
   await expect(row('Raider 1')).toContainText('Now');
@@ -154,5 +156,38 @@ test('the widget runs the turns for a GM and only shows them to a player', async
   await expect(widget.locator('.turn-order__acting')).toContainText('Android');
   await expect(widget.locator('.turn-order__row--now')).toBeVisible();
   await expect(widget.getByRole('button', { name: 'Next turn' })).toHaveCount(0);
+  await request.delete(`/api/ships/${shipId}`);
+});
+
+test('the alert list and the turn bar close each other', async ({ page, request }) => {
+  const shipId = await shipWithTurns(request, ['Pilot', 'Raider']);
+  await request.post('/api/events', {
+    data: { ship_id: shipId, type: 'alert', severity: 'critical', message: 'Hull breach', data: { ship_wide: true }, transmitted: true },
+  });
+  await asRole(page, 'player');
+  await openConsole(page, request, shipId);
+  await page.locator('.alert-ticker-header').click();
+  await expect(page.locator('.alert-ticker-list')).toBeVisible();
+  await tab(page).click();
+  await expect(page.locator('.turn-tab__panel')).toBeVisible();
+  await expect(page.locator('.alert-ticker-list')).toHaveCount(0);
+  await page.locator('.alert-ticker-header').click();
+  await expect(page.locator('.turn-tab__panel')).toHaveCount(0);
+  await request.delete(`/api/ships/${shipId}`);
+});
+
+test('two radar contacts with one name can both be added', async ({ page, request }) => {
+  const shipId = await shipWithTurns(request, []);
+  for (const visible of [true, false]) {
+    await request.post('/api/sensor-contacts', { data: { ship_id: shipId, label: 'Twin', confidence: 50, threat_level: 'hostile', visible } });
+  }
+  await asRole(page, 'gm');
+  await page.goto(`/${shipId}/admin/turn-order`);
+  await page.getByRole('button', { name: '+ Add' }).click();
+  await page.getByRole('checkbox', { name: /Twin Hidden/ }).check();
+  await page.getByRole('button', { name: 'Add 1' }).click();
+  await expect(page.getByRole('row', { name: /Twin/ }).getByRole('button', { name: 'Show' })).toBeVisible();
+  await page.getByRole('button', { name: '+ Add' }).click();
+  await expect(page.getByRole('checkbox', { name: /Twin/ })).toHaveCount(1);
   await request.delete(`/api/ships/${shipId}`);
 });

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
-  DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type CollisionDetection,
+  DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type Announcements,
+  type CollisionDetection, type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -23,10 +24,19 @@ export function TurnSortable({ entries, onMove, children }: TurnSortableProps) {
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  const nameOf = (id: UniqueIdentifier) => entries.find((entry) => entry.id === id)?.name;
+  const place = (over: { id: UniqueIdentifier } | null) => (over ? `place ${indexOf(over.id) + 1}` : 'no place');
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => `Picked up ${nameOf(active.id)}.`,
+    onDragOver: ({ active, over }) => `${nameOf(active.id)} is at ${place(over)}.`,
+    onDragEnd: ({ active, over }) => `${nameOf(active.id)} was dropped at ${place(over)}.`,
+    onDragCancel: ({ active }) => `${nameOf(active.id)} was not moved.`,
+  };
   const indexOf = (id: unknown) => entries.findIndex((entry) => entry.id === id);
   return (
     <DndContext
       sensors={sensors}
+      accessibility={{ announcements }}
       collisionDetection={closestShown}
       onDragEnd={({ active, over }) => {
         if (over && active.id !== over.id) onMove(indexOf(active.id), indexOf(over.id));

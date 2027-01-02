@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useSystemStates, useAlertEvents } from '../hooks/useShipData';
 import { useAcknowledgeAlert } from '../hooks/useMutations';
 import { getEffectiveStatus, getStatusLabel, STATUS_META } from '../utils/status';
@@ -17,8 +16,12 @@ type TickerItem =
   | { type: 'system'; data: SystemState }
   | { type: 'event'; data: ShipEvent };
 
-export function AlertTicker() {
-  const [isExpanded, setIsExpanded] = useState(false);
+interface AlertTickerProps {
+  isExpanded: boolean;
+  onToggle: () => void;
+}
+
+export function AlertTicker({ isExpanded, onToggle }: AlertTickerProps) {
   const { data: systems } = useSystemStates();
   const { data: events } = useAlertEvents();
   const acknowledgeAlert = useAcknowledgeAlert();
@@ -103,7 +106,7 @@ export function AlertTicker() {
       {/* Always in the strip: the worst alert, and how many more there are */}
       <button
         className="alert-ticker-header"
-        onClick={() => setIsExpanded(!isExpanded)}
+        onClick={onToggle}
         title={isExpanded ? 'Collapse alerts' : 'Expand to see all alerts'}
         aria-expanded={isExpanded}
       >
