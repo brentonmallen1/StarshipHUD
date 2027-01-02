@@ -227,7 +227,7 @@
     ['Waiting', 't-wait', 'Two turns to go. The tab opens to show who acts now and who comes next.'],
     ['On deck', 'd-turn-pl-0', 'The tab turns yellow when the gunner is next, so there is time to plan.'],
     ['Your turn', 'd-turn-pl-1', 'The tab fills with color. The gunner can act.'],
-    ['Whole lineup', 't-list', 'The tab opens further to show everyone in the round.'],
+    ['Whole lineup', 't-list', 'Everyone in the round. Players tap their own name once, so the tab knows who they are.'],
   ];
   $('tt').innerHTML = TO.map((t, i) => `<button data-i="${i}" aria-pressed="${!i}">${t[0]}</button>`).join('');
   $('tv').innerHTML = TO.map(([, n]) => `<img loading="lazy" src="img/${n}.webp" alt="">`).join('');
