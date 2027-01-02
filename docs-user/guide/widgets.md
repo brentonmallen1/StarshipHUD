@@ -260,10 +260,10 @@ Each widget type has minimum dimensions to ensure readability:
 
 | Widget | Min Width | Min Height |
 |--------|-----------|------------|
-| Status Display | 1 | 1 |
-| Health Bar | 1 | 1 |
-| Task Queue | 2 | 1 |
-| Radar | 4 | 4 |
-| Holomap | 2 | 1 |
+| Status Display | 4 | 3 |
+| Health Bar | 3 | 3 |
+| Task Queue | 5 | 9 |
+| Radar | 4 | 8 |
+| Holomap | 4 | 9 |
 
-The panel editor enforces these minimums automatically.
+The panel editor enforces these minimums automatically. A widget that was made smaller before keeps its size until you resize it.

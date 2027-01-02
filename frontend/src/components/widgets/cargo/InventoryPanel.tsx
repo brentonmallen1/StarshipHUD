@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Cargo, CargoCategory } from '../../../types';
 import { CARGO_SIZE_LABELS } from '../../../utils/cargoShapes';
+import { PagedList } from '../PagedList';
 import { getCargoColor } from './cargoDisplay';
 
 interface InventoryPanelProps {
@@ -19,7 +20,7 @@ export function InventoryPanel({ cargo, categoryMap, selectedCargoId, onPick }: 
         {open ? 'Hide' : 'Show'} Unplaced ({cargo?.length ?? 0})
       </button>
       {open && (
-        <div className="cargo-inventory-list">
+        <PagedList className="cargo-inventory-list">
           {cargo?.map((item) => (
             <div
               key={item.id}
@@ -37,7 +38,7 @@ export function InventoryPanel({ cargo, categoryMap, selectedCargoId, onPick }: 
             </div>
           ))}
           {(!cargo || cargo.length === 0) && <div className="cargo-inventory-empty">All cargo placed</div>}
-        </div>
+        </PagedList>
       )}
     </div>
   );

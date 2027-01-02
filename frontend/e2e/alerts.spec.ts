@@ -37,6 +37,30 @@ test('the strip lists systems dragged down by a parent, and leads with the cause
   await request.delete(`/api/ships/${ship}`);
 });
 
+test('the status overview counts a system by the status its parent holds it to', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  const system = (id: string, name: string, depends_on: string[] = []) =>
+    request.post('/api/system-states', { data: { id: `${ship}-${id}`, ship_id: ship, name, value: 100, max_value: 100, depends_on } });
+  await system('core', 'Core');
+  await system('arrays', 'Arrays', [`${ship}-core`]);
+  await request.patch(`/api/system-states/${ship}-core`, { data: { status: 'critical' } });
+  const panel = await (
+    await request.post('/api/panels', { data: { ship_id: ship, name: 'Ops', slug: 'ops', station_group: 'operations' } })
+  ).json();
+  await request.post(`/api/panels/${panel.id}/widgets`, {
+    data: { panel_id: panel.id, widget_type: 'system_status_overview', x: 0, y: 0, width: 12, height: 12, config: {} },
+  });
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panel/ops`);
+  await expect(page.locator('.status-tile.status-critical .status-count')).toHaveText('2');
+  await page.locator('.status-tile.status-critical').click();
+  const list = page.getByRole('dialog', { name: 'Critical Systems' });
+  await expect(list.locator('.system-list-item')).toHaveCount(2);
+  await expect(list.locator('.system-list-item', { hasText: 'Arrays' })).toContainText('due to Core');
+  await request.delete(`/api/ships/${ship}`);
+});
+
 test('clearing an alert empties the feed, but the session still logs it', async ({ page, request }) => {
   const ship = await blankShip(request);
   const session = await (await request.post('/api/game-sessions', { data: { ship_id: ship } })).json();
@@ -82,12 +106,45 @@ test('a solved minigame shows the message', async ({ page, request }) => {
   await page.goto(`/${ship}/panel/comms`);
   await page.locator('.decrypt-btn').click();
   await page.getByRole('button', { name: 'BEGIN DECRYPTION' }).click();
-  for (const [i, word] of words.entries()) {
-    await page.locator('.packet-card.available', { hasText: word }).dragTo(page.locator('.sequence-slot').nth(i));
+  // From the last slot, so that text shown in order of arrival or from the start is wrong
+  for (const i of [4, 3, 2, 1, 0]) {
+    await page.locator('.packet-card.available', { hasText: words[i] }).dragTo(page.locator('.sequence-slot').nth(i));
+    if (i > 0) await expect(page.locator('.revealed-text')).toHaveText(`${words.slice(i).join(' ')}_`);
   }
   await expect(page.locator('.message-text')).toHaveText(words.join(' '));
   const after = await (await request.get(`/api/events/${tx.id}`)).json();
   expect(after.data.decrypted).toBe(true);
+  await request.delete(`/api/ships/${ship}`);
+});
+
+test('moving a slider in the hard minigame does not restart the clock', async ({ page, request }) => {
+  const ship = await blankShip(request);
+  await request.post('/api/events', {
+    data: {
+      ship_id: ship, type: 'transmission_received', message: 'Incoming',
+      data: { sender_name: 'Ghost', channel: 'encrypted', encrypted: true, signal_strength: 80, text: 'alpha bravo', difficulty: 'hard', minigame_seed: 7 },
+    },
+  });
+  const panel = await (
+    await request.post('/api/panels', { data: { ship_id: ship, name: 'Comms', slug: 'comms', station_group: 'communications' } })
+  ).json();
+  await request.post(`/api/panels/${panel.id}/widgets`, {
+    data: { panel_id: panel.id, widget_type: 'transmission_console', x: 0, y: 0, width: 24, height: 12, config: {} },
+  });
+
+  await asPlayer(page);
+  await page.goto(`/${ship}/panel/comms`);
+  await page.locator('.decrypt-btn').click();
+  await page.getByRole('button', { name: 'BEGIN DECRYPTION' }).click();
+  const seconds = async () => {
+    const [min, sec] = (await page.locator('.timer .info-value').textContent())!.split(':').map(Number);
+    return min * 60 + sec;
+  };
+  const start = await seconds();
+  await expect.poll(seconds).toBeLessThanOrEqual(start - 3);
+  await page.locator('.control-slider').first().press('ArrowRight');
+  await page.waitForTimeout(500);
+  expect(await seconds()).toBeLessThanOrEqual(start - 3);
   await request.delete(`/api/ships/${ship}`);
 });
 

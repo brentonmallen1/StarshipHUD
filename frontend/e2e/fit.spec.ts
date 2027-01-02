@@ -15,7 +15,7 @@ const gridScale = (page: Page) =>
 const cutOff = (page: Page) =>
   page.locator('.react-grid-item').evaluateAll((items) =>
     items.flatMap((item) =>
-      Array.from(item.querySelectorAll<HTMLElement>('*'))
+      Array.from(item.querySelectorAll<HTMLElement>('*:not(.sr-only)'))
         // 6 px: the dependency graph's glow reaches past its canvas
         .filter((el) => el.clientHeight > 0 && el.scrollHeight - el.clientHeight > 6)
         .filter((el) => getComputedStyle(el).overflowY !== 'visible')
@@ -58,6 +58,58 @@ for (const [width, height] of [[1920, 1080], [1366, 768]]) {
     });
   }
 }
+
+test('every widget fits its content at the smallest size the editor allows', async ({ page, request }) => {
+  test.slow();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await asRole(page, 'gm');
+  const shipId = (await (await request.post('/api/ships', { data: { name: 'Small', starter: 'explorer' } })).json()).id;
+  // An empty list fits anywhere, so each list gets an entry that the starter ship lacks
+  const add = async (path: string, data: object) =>
+    expect((await request.post(path, { data: { ship_id: shipId, ...data } })).ok(), path).toBe(true);
+  await add('/api/tasks', { title: 'Quiet the port engine', station: 'engineering', description: 'It knocks at every burn', time_limit: 600 });
+  await add('/api/events', { type: 'alert', severity: 'warning', message: 'Coolant pressure is falling' });
+  await page.goto('/');
+  const types = await page.evaluate(async () => {
+    const registry = '/src/components/widgets/widgetRegistry.ts';
+    const { WIDGET_TYPES } = await import(/* @vite-ignore */ registry);
+    return (Object.values(WIDGET_TYPES) as { type: string; minWidth: number; minHeight: number; defaultConfig?: object; binding?: string }[])
+      .map(({ type, minWidth, minHeight, defaultConfig, binding }) => ({ type, width: minWidth, height: minHeight, config: defaultConfig ?? {}, binding }));
+  });
+  expect(types.length).toBeGreaterThan(25);
+  // These fit either narrow or short, not both: the smallest short shape
+  const SHORT: Record<string, { width: number; height: number }> = {
+    posture_display: { width: 9, height: 6 },
+    data_table: { width: 6, height: 6 },
+  };
+  const CONFIG: Record<string, object> = {
+    title: { text: 'Bridge' },
+    data_table: { dataSource: 'cargo', columns: ['name', 'quantity', 'category'] },
+    scene_clocks: { clocks: [{ id: 'c1', title: 'Hull breach', segments: 6, filled: 2, direction: 'up' }] },
+    soundboard: { title: 'Soundboard', buttons: [{ id: 's1', label: 'Klaxon', audioUrl: '/a.mp3', loop: false }] },
+  };
+  const [system] = await (await request.get(`/api/system-states?ship_id=${shipId}`)).json();
+  const [asset] = await (await request.get(`/api/assets?ship_id=${shipId}`)).json();
+  const cut: Record<string, string[]> = {};
+  for (const { type, width, height, config, binding } of types) {
+    const panel = await (await request.post('/api/panels', {
+      data: { ship_id: shipId, name: 'Small', slug: 'small', station_group: 'operations' },
+    })).json();
+    const bindings = binding === 'asset' ? { asset_id: asset.id } : { system_state_id: system.id };
+    await request.post(`/api/panels/${panel.id}/widgets`, {
+      data: { panel_id: panel.id, widget_type: type, x: 0, y: 0, width, height, ...SHORT[type], config: { ...config, ...CONFIG[type] }, bindings },
+    });
+    await page.goto(`/${shipId}/panel/small`);
+    await page.locator('.react-grid-item').first().waitFor();
+    await expect(page.locator('.widget-state--loading')).toHaveCount(0);
+    await page.waitForTimeout(300);
+    const found = await cutOff(page);
+    if (found.length > 0) cut[type] = found;
+    await request.delete(`/api/panels/${panel.id}`);
+  }
+  await request.delete(`/api/ships/${shipId}`);
+  expect(cut).toEqual({});
+});
 
 test('the station consoles show at full size on a laptop', async ({ page, request }) => {
   await page.setViewportSize({ width: 1366, height: 768 });

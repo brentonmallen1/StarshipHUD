@@ -401,8 +401,12 @@
   flex-wrap: wrap;
   gap: var(--space-xs);
   padding: 0 var(--space-sm) var(--space-sm);
-  max-height: 80px;
-  overflow-y: auto;
+}
+
+/* One line of cargo and the page buttons; the bay above keeps the rest */
+.cargo-inventory-drawer .paged-list {
+  flex: none;
+  max-height: 88px;
 }
 
 .cargo-inventory-item {
