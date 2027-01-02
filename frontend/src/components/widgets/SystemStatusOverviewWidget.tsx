@@ -5,6 +5,7 @@ import { useShipContext } from '../../contexts/ShipContext';
 import { useBulkResetSystems } from '../../hooks/useMutations';
 import { SystemsByStatusModal, AllClearModal } from './lazyAdminModals';
 import type { WidgetRendererProps, SystemStatus, BulkResetRequest } from '../../types';
+import { getEffectiveStatus } from '../../utils/status';
 import { WidgetState } from './WidgetState';
 import { useIsGM } from '../../contexts/RoleContext';
 import './SystemStatusOverviewWidget.css';
@@ -35,7 +36,8 @@ export function SystemStatusOverviewWidget({ canEditData: canEditDataProp }: Wid
     return (
       systems?.reduce(
         (acc, s) => {
-          acc[s.status] = (acc[s.status] || 0) + 1;
+          const status = getEffectiveStatus(s);
+          acc[status] = (acc[status] || 0) + 1;
           return acc;
         },
         {} as Record<string, number>

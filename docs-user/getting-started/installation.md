@@ -66,7 +66,7 @@ The Docker tab offers an update when a new version is released.
 
     ```bash
     cp .env.example .env
-    # Edit .env to change ports or set ADMIN_TOKEN
+    # Edit .env to change the port, or to turn on logins and set ADMIN_PASSWORD
     ```
 
 4. Start the containers:
@@ -190,7 +190,7 @@ Check logs:
 docker compose logs
 ```
 
-Look for error messages in both frontend and backend containers.
+The app and its API run in one container, `starship-hud`, so this shows everything.
 
 ### "Port already in use" error
 
@@ -203,18 +203,25 @@ lsof -i :7891
 
 ### Database issues
 
-Reset the database (this will delete all your data):
+To start again with an empty database, stop the app, move the old database out of the way, and
+start the app:
 
 ```bash
-docker compose down -v
-docker compose up -d
+OLD=./data/old-$(date +%Y%m%d-%H%M%S)
+docker compose down &&
+  sudo mkdir "$OLD" &&
+  sudo sh -c "mv ./data/starship.db* '$OLD'/" &&
+  docker compose up -d
 ```
 
-The `-v` flag removes the data volume, so a fresh database will be created on startup.
+On Linux, Docker creates the data folder as root, so the move needs `sudo`. If you set `DATA_DIR`, use that folder instead of `./data`. All ships and logins are in the
+database, so the app starts as on the first day. `docker compose down -v` erases nothing, because
+the data is in a normal folder. Delete the `old-` folder when you are sure that you don't need it.
 
 ### Build errors
 
-Try rebuilding from scratch:
+Docker downloads a finished image, so you only build if you want to run this folder's code. If that
+build fails, try it from scratch:
 
 ```bash
 docker compose build --no-cache

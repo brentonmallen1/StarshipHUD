@@ -1,6 +1,6 @@
 import { useModalA11y } from '../../hooks/useModalA11y';
 import type { SystemState, SystemStatus } from '../../types';
-import { STATUS_META } from '../../utils/status';
+import { STATUS_META, getEffectiveStatus } from '../../utils/status';
 import './ShipEditModal.css';
 
 interface SystemsByStatusModalProps {
@@ -15,7 +15,7 @@ export function SystemsByStatusModal({ isOpen, status, systems, onClose }: Syste
 
   if (!isOpen || !status) return null;
 
-  const filteredSystems = systems.filter(s => s.status === status);
+  const filteredSystems = systems.filter(s => getEffectiveStatus(s) === status);
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -47,9 +47,9 @@ export function SystemsByStatusModal({ isOpen, status, systems, onClose }: Syste
                     <span className="system-list-value">
                       {system.value}{system.unit}
                     </span>
-                    {system.effective_status && system.effective_status !== system.status && (
-                      <span className={`system-list-effective status-${system.effective_status}`}>
-                        (eff: {system.effective_status})
+                    {system.status !== status && (
+                      <span className={`system-list-effective status-${status}`}>
+                        {system.limiting_parent ? `due to ${system.limiting_parent.name}` : `own: ${STATUS_META[system.status].label}`}
                       </span>
                     )}
                   </div>

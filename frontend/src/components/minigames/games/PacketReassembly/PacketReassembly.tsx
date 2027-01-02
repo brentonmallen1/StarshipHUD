@@ -11,6 +11,11 @@ interface PacketReassemblyProps {
   onCancel: () => void;
 }
 
+/** The text of the packets in their right slot. Chunks are in slot order; `scenario.packets` is shuffled */
+function placedChunks(arranged: (PacketData | null)[], scenario: PacketScenario): string[] {
+  return scenario.plaintextChunks.filter((_, i) => arranged[i]?.id === scenario.correctOrder[i]);
+}
+
 export function PacketReassembly({
   scenario,
   onProgress,
@@ -38,7 +43,7 @@ export function PacketReassembly({
     timeoutHandledRef.current = true;
 
     const progress = correctCount / scenario.correctOrder.length;
-    const revealed = scenario.plaintextChunks.slice(0, correctCount);
+    const revealed = placedChunks(arrangedPackets, scenario);
 
     onComplete({
       success: false,
@@ -49,7 +54,7 @@ export function PacketReassembly({
       detection_risk: 1,
       score: Math.round(progress * 300),
     });
-  }, [correctCount, moves, scenario, onComplete]);
+  }, [arrangedPackets, correctCount, moves, scenario, onComplete]);
 
   // Timer - returns [state, controls] tuple
   const [timerState, timerControls] = useMinigameTimer(
@@ -85,19 +90,8 @@ export function PacketReassembly({
 
   // Check for completion and update progress
   useEffect(() => {
-    let correct = 0;
-    const revealed: string[] = [];
-
-    arrangedPackets.forEach((packet, index) => {
-      if (packet && packet.id === scenario.correctOrder[index]) {
-        correct++;
-        // Find the chunk for this packet
-        const chunkIndex = scenario.packets.findIndex(p => p.id === packet.id);
-        if (chunkIndex !== -1 && scenario.plaintextChunks[chunkIndex]) {
-          revealed.push(scenario.plaintextChunks[chunkIndex]);
-        }
-      }
-    });
+    const correct = arrangedPackets.filter((packet, i) => packet?.id === scenario.correctOrder[i]).length;
+    const revealed = placedChunks(arrangedPackets, scenario);
 
     setCorrectCount(correct);
     const progress = correct / scenario.correctOrder.length;

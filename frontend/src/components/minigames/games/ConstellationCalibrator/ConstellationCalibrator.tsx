@@ -213,11 +213,14 @@ export function ConstellationCalibrator({
     });
   }, [adjustments, bestBer, scenario, onComplete, pauseTimer]);
 
-  // Game loop
+  // Apart from the game loop: that effect runs again on every change and would restart the clock
   useEffect(() => {
     startTimer();
     lastTickRef.current = Date.now();
+  }, [startTimer]);
 
+  // Game loop
+  useEffect(() => {
     const tick = () => {
       if (completedRef.current) return;
 
@@ -283,7 +286,7 @@ export function ConstellationCalibrator({
         cancelAnimationFrame(gameLoopRef.current);
       }
     };
-  }, [scenario, startTimer, handleSuccess, onProgress]); // Removed state values - using refs instead
+  }, [scenario, handleSuccess, onProgress]); // Removed state values - using refs instead
 
   // Knob change handlers
   const handleRotationChange = useCallback((value: number) => {
