@@ -68,6 +68,16 @@ The bar border may glow to match the system's overall status.
 
 The strip above every console shows the most serious alert on the left and running timers in the center. Click the alert to list them all.
 
+## Turn Order
+
+When the GM turns on turn mode, a tab appears at the top left of your console:
+
+- **Turn order** - Someone else acts
+- **On deck** (yellow) - You are next
+- **Your turn** (solid color) - You act now
+
+Click the tab to see who acts and who follows. Click **▼** for the whole lineup, then tap your own name so that the tab knows who you are. This device remembers it. Tap your name again to clear it.
+
 ## Common Widgets
 
 Your panel is made of **widgets**—individual displays showing different information. Here are the ones you'll see most often:

@@ -616,6 +616,25 @@ CREATE TABLE IF NOT EXISTS timers (
 CREATE INDEX IF NOT EXISTS idx_timers_ship ON timers(ship_id);
 CREATE INDEX IF NOT EXISTS idx_timers_end_time ON timers(end_time);
 
+-- Turn order: who acts when
+CREATE TABLE IF NOT EXISTS turn_entries (
+    id TEXT PRIMARY KEY,
+    ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    side TEXT NOT NULL DEFAULT 'unknown' CHECK(side IN ('friendly', 'neutral', 'suspicious', 'hostile', 'unknown')),
+    hidden INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_turn_entries_ship ON turn_entries(ship_id);
+
+-- Turn order: whether turn mode is on, and whose turn it is. No row means it was never used
+CREATE TABLE IF NOT EXISTS turn_order (
+    ship_id TEXT PRIMARY KEY REFERENCES ships(id) ON DELETE CASCADE,
+    active INTEGER NOT NULL DEFAULT 0,
+    round INTEGER NOT NULL DEFAULT 1,
+    current_id TEXT REFERENCES turn_entries(id) ON DELETE SET NULL
+);
+
 -- Users table (authentication)
 CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,

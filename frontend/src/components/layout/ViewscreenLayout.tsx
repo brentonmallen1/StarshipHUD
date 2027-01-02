@@ -41,7 +41,7 @@ export function ViewscreenLayout() {
   return (
     <div className={`app-container player-layout ${posture ? `posture-${posture.posture}` : ''}`}>
       <ConditionBand />
-      <TopStrip />
+      <TopStrip shared />
       <main id="main-content" className="main-content">
         <ErrorBoundary level="layout">
           <Outlet />

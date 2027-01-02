@@ -29,6 +29,7 @@ const TYPE_TO_CHANNEL: Record<string, LogChannel> = {
   alert: 'ops',
   task_completed: 'ops',
   task_created: 'ops',
+  turn_mode: 'ops',
   cascade_failure: 'ship',
   // Player-visible (transmitted) state-change events; anything unlisted falls back to 'ship'
   crew_status_change: 'ship',

@@ -107,6 +107,17 @@ A new ship is blank or a copy of a ready-made one (`starter`: `explorer`, `freig
 
 ---
 
+### Turn Order
+
+**Turn entries** are the people and ships in the turn order. Each ship has one order, with its round and whose turn it is.
+
+**Key Fields:**
+- `name` - A copy, so changing a contact's name does not change it here
+- `side` - friendly, neutral, suspicious, hostile, unknown
+- `hidden` - Kept from players
+
+---
+
 ### Sensor Contacts
 
 **Sensor Contacts** are what appears on radar—detected objects in space.

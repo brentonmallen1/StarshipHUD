@@ -69,6 +69,10 @@ test('every widget fits its content at the smallest size the editor allows', asy
     expect((await request.post(path, { data: { ship_id: shipId, ...data } })).ok(), path).toBe(true);
   await add('/api/tasks', { title: 'Quiet the port engine', station: 'engineering', description: 'It knocks at every burn', time_limit: 600 });
   await add('/api/events', { type: 'alert', severity: 'warning', message: 'Coolant pressure is falling' });
+  await add(`/api/turn-order/${shipId}/entries`, {
+    entries: ['Pilot', 'Raider', 'Gunner', 'Boarding pod'].map((name) => ({ name, side: 'hostile' })),
+  });
+  await request.patch(`/api/turn-order/${shipId}`, { data: { active: true } });
   await page.goto('/');
   const types = await page.evaluate(async () => {
     const registry = '/src/components/widgets/widgetRegistry.ts';

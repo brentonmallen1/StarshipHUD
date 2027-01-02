@@ -304,6 +304,20 @@ Crew health and status display with conditions. Designed for medical and command
 
 ---
 
+### Turn Order
+
+Who acts now and who is next. A GM also runs the turns here.
+
+| Property | Value |
+|----------|-------|
+| Type | `turn_order` |
+| Min Size | 8 x 9 |
+| Default Size | 10 x 16 |
+
+**Bindings:** None (reads the ship's turn order)
+
+---
+
 ### Transmission Console
 
 Incoming transmissions and messages, with the one sent last on top.

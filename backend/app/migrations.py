@@ -1357,6 +1357,28 @@ async def _m58_suspicious_radar_contacts(db: aiosqlite.Connection):
     )
 
 
+async def _m59_create_turn_order(db: aiosqlite.Connection):
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS turn_entries (
+            id TEXT PRIMARY KEY,
+            ship_id TEXT NOT NULL REFERENCES ships(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            side TEXT NOT NULL DEFAULT 'unknown' CHECK(side IN ('friendly', 'neutral', 'suspicious', 'hostile', 'unknown')),
+            hidden INTEGER NOT NULL DEFAULT 0,
+            position INTEGER NOT NULL
+        )
+    """)
+    await db.execute("CREATE INDEX IF NOT EXISTS idx_turn_entries_ship ON turn_entries(ship_id)")
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS turn_order (
+            ship_id TEXT PRIMARY KEY REFERENCES ships(id) ON DELETE CASCADE,
+            active INTEGER NOT NULL DEFAULT 0,
+            round INTEGER NOT NULL DEFAULT 1,
+            current_id TEXT REFERENCES turn_entries(id) ON DELETE SET NULL
+        )
+    """)
+
+
 MIGRATIONS: list[tuple[int, str, ...]] = [
     (1, "Add transmitted column to events", _m01_events_transmitted),
     (2, "Add depends_on to system_states", _m02_system_states_depends_on),
@@ -1438,4 +1460,5 @@ MIGRATIONS: list[tuple[int, str, ...]] = [
     (56, "Add transmitted_at to events", _m56_transmitted_at),
     (57, "Draw the demo ship's deck plans", _m57_draw_demo_decks),
     (58, "Allow suspicious radar contacts", _m58_suspicious_radar_contacts),
+    (59, "Create turn_entries and turn_order tables", _m59_create_turn_order),
 ]

@@ -42,6 +42,7 @@ from app.api import (
     tasks,
     theme,
     timers,
+    turn_order,
     uploads,
     users,
 )  # noqa: E402
@@ -282,6 +283,7 @@ _DOMAIN_ROUTERS = [
     (holomap.router, "/api/holomap", "holomap"),
     (sector_map.router, "/api/sector-maps", "sector-maps"),
     (timers.router, "/api/timers", "timers"),
+    (turn_order.router, "/api/turn-order", "turn-order"),
     (uploads.router, "/api/uploads/widget-assets", "uploads"),
     (live.router, "/api/live", "live"),
 ]

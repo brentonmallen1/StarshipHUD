@@ -22,6 +22,10 @@ export const AllClearModal = lazy(() =>
   import('../admin/AllClearModal').then((m) => ({ default: m.AllClearModal })),
 );
 
+export const TurnAddModal = lazy(() =>
+  import('../admin/TurnAddModal').then((m) => ({ default: m.TurnAddModal })),
+);
+
 export const TimerEditModal = lazy(() =>
   import('../admin/TimerEditModal').then((m) => ({ default: m.TimerEditModal })),
 );

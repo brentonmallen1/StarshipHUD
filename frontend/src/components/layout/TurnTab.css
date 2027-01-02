@@ -1,0 +1,267 @@
+.turn-tab {
+  align-self: flex-start;
+  flex: none;
+  margin-right: 24px; /* past the alert ticker's own negative margin */
+  font-family: var(--font-mono);
+}
+
+.turn-tab__tab {
+  position: relative;
+  z-index: 1; /* over the panel's edge */
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 150px;
+  height: 35px;
+  box-sizing: border-box;
+  padding: 0;
+  font-family: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-accent-cyan);
+  background: color-mix(in srgb, var(--color-accent-cyan) 10%, var(--color-bg-secondary));
+  border: 1px solid color-mix(in srgb, var(--color-accent-cyan) 60%, transparent);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  cursor: pointer;
+}
+
+/* The glow changes only in opacity. Without motion it stays at its middle strength */
+.turn-tab--waiting .turn-tab__tab::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 16px 1px color-mix(in srgb, var(--color-accent-cyan) 55%, transparent);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: turn-tab-glow 6s ease-in-out infinite;
+}
+
+@keyframes turn-tab-glow {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.75; }
+}
+
+.turn-tab--deck .turn-tab__tab {
+  color: var(--color-degraded);
+  background: color-mix(in srgb, var(--color-degraded) 18%, var(--color-bg-primary));
+  border: 2px solid var(--color-degraded);
+  border-top: none;
+}
+
+.turn-tab--now .turn-tab__tab {
+  height: 41px;
+  color: var(--color-bg-primary);
+  background: var(--color-accent-cyan);
+  border-color: var(--color-accent-cyan);
+}
+
+.turn-tab__panel {
+  position: absolute;
+  top: 100%;
+  left: 32px;
+  width: 630px;
+  max-width: calc(100vw - 64px);
+  box-sizing: border-box;
+  background: var(--color-bg-tertiary);
+  border: 1px solid var(--color-border);
+  border-radius: 0 0 8px 8px;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--color-shadow) 70%, transparent);
+}
+
+.turn-tab__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding-right: 8px;
+  overflow: hidden;
+  border-radius: 0 0 7px 7px;
+}
+
+.turn-tab__queue {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  animation: turn-tab-slide 420ms ease-out;
+}
+
+@keyframes turn-tab-slide {
+  from { transform: translateX(130px); }
+  to { transform: none; }
+}
+
+.turn-tab__acting,
+.turn-tab__next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 130px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0 0 0 14px;
+  font-size: var(--font-size-md);
+  color: var(--color-text-secondary);
+}
+
+.turn-tab__acting {
+  flex: 0 0 180px;
+  height: 36px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-accent-cyan) 14%, transparent);
+  border-radius: 0 var(--border-radius) var(--border-radius) 0;
+}
+
+.turn-tab__next--new-round { border-left: 3px solid var(--color-degraded); }
+
+.turn-tab__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.turn-tab__until,
+.turn-tab__who {
+  flex: none;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+}
+
+.turn-tab--deck .turn-tab__until { color: var(--color-degraded); }
+
+.turn-tab__who,
+.turn-tab__more,
+.turn-tab__pages button {
+  font-family: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.turn-tab__who {
+  height: 36px;
+  color: var(--color-accent-cyan);
+}
+
+.turn-tab__more {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: 1rem;
+  color: var(--color-text-primary);
+}
+
+.turn-tab--now .turn-tab__bar,
+.turn-tab--now .turn-tab__bar :is(.turn-tab__acting, .turn-tab__next, .turn-tab__until, .turn-tab__more) {
+  color: var(--color-bg-primary);
+  background: var(--color-accent-cyan);
+}
+
+.turn-tab--now .turn-tab__next { flex-basis: auto; }
+
+.turn-tab__lineup {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.turn-tab__heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 28px;
+  margin-bottom: 4px;
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+
+.turn-tab__ask { color: var(--color-accent-cyan); }
+
+.turn-tab__pages {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.turn-tab__pages button {
+  width: 36px;
+  height: 28px;
+  color: var(--color-accent-cyan);
+}
+
+/* Fills a column before the next one starts */
+.turn-tab__entries {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.turn-tab__entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  text-align: left;
+  color: var(--color-text-primary);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
+}
+
+button.turn-tab__entry { cursor: pointer; }
+button.turn-tab__entry:hover { border-color: var(--color-accent-cyan); }
+
+.turn-tab__entry--done { color: var(--color-text-secondary); }
+
+.turn-tab__entry--now {
+  background: color-mix(in srgb, var(--color-accent-cyan) 20%, var(--color-bg-primary));
+  border-color: var(--color-accent-cyan);
+}
+
+.turn-tab__number {
+  flex: none;
+  width: 18px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.turn-tab__tags {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+.turn-tab__entry--you .turn-tab__tags { color: var(--color-accent-cyan); }
+
+@media (max-width: 700px) {
+  .turn-tab { margin-right: 12px; }
+  .turn-tab__tab { width: 124px; }
+  .turn-tab__panel { left: 8px; width: calc(100vw - 16px); max-width: none; }
+  .turn-tab__acting { flex: 1 1 130px; }
+  .turn-tab__next { flex: 1 1 90px; }
+  .turn-tab__next ~ .turn-tab__next { display: none; }
+  .turn-tab__entries { grid-template-columns: minmax(0, 1fr); }
+}

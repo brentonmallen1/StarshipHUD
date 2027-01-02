@@ -48,6 +48,7 @@ function getNavGroups(shipId: string, isAdmin: boolean): NavGroup[] {
         { to: `${base}/holomap`, label: 'Holomap' },
         { to: `${base}/sector-map`, label: 'Sector Map' },
         { to: `${base}/radar`, label: 'Radar' },
+        { to: `${base}/turn-order`, label: 'Turn Order' },
       ],
     },
     {
