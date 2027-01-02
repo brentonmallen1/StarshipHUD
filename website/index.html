@@ -111,7 +111,7 @@
             ><a href="#widgets"
               ><img src="img/c-guns-radar.webp" alt="" />
               <h3>Widgets</h3>
-              <p>All 35, for the crew, the ship and the GM.</p></a
+              <p>All 36, for the crew, the ship and the GM.</p></a
             >
           </div>
         </div>
@@ -148,8 +148,8 @@ docker compose up -d</pre>
         <aside class="otp" aria-label="On this page">
           <b>On this page</b>
           <div class="toc">
-            <a href="#play">Telling the story</a><a href="#crew-work">Hands-on work</a
-            ><a href="#also-0">More for players</a>
+            <a href="#play">Telling the story</a><a href="#turns">Turn order</a
+            ><a href="#crew-work">Hands-on work</a><a href="#also-0">More for players</a>
           </div>
         </aside>
         <div>
@@ -171,6 +171,28 @@ docker compose up -d</pre>
                 <div class="row" id="pt" role="group" aria-label="Example"></div>
               </div>
               <div class="turn" id="pv"></div>
+            </div>
+          </section>
+
+          <section id="turns">
+            <div class="wrap">
+              <div class="head">
+                <div>
+                  <h2>Everyone knows whose turn it is.</h2>
+                  <p class="sub">
+                    In a fight, each console says when its player is on deck and when it is their turn. Nobody has to
+                    ask.
+                  </p>
+                </div>
+              </div>
+              <div class="play">
+                <div class="scr" id="tv"></div>
+                <div class="side">
+                  <h3>The gunner's console</h3>
+                  <div class="pick" id="tt" role="group" aria-label="Moment in the round"></div>
+                  <p id="ti" aria-live="polite"></p>
+                </div>
+              </div>
             </div>
           </section>
 
@@ -240,13 +262,13 @@ docker compose up -d</pre>
 
           <section id="kinds">
             <div class="wrap">
-              <div class="head"><h2>35 widgets to build with.</h2></div>
+              <div class="head"><h2>36 widgets to build with.</h2></div>
               <div class="sets">
                 <div>
                   <h3>Player and ship widgets</h3>
                   <p>What the crew reads and operates: systems, weapons, contacts, cargo and messages.</p>
                   <div class="strip" id="st"></div>
-                  <a class="btn go" href="#widgets">See all 31</a>
+                  <a class="btn go" href="#widgets">See all 32</a>
                 </div>
                 <div>
                   <h3>GM widgets</h3>
@@ -280,8 +302,8 @@ docker compose up -d</pre>
         <aside class="otp" aria-label="On this page">
           <b>On this page</b>
           <div class="toc">
-            <a href="#wire">Connected systems</a><a href="#script">Scenarios</a><a href="#run">GM panels</a
-            ><a href="#also-1">More for the GM</a>
+            <a href="#wire">Connected systems</a><a href="#script">Scenarios</a><a href="#run-turns">Turn order</a
+            ><a href="#run">GM panels</a><a href="#also-1">More for the GM</a>
           </div>
         </aside>
         <div>
@@ -318,6 +340,32 @@ docker compose up -d</pre>
               <div class="row"><button class="go" id="sr">Play example</button><button id="su">Reset</button></div>
             </div>
             <ol class="flow" id="sf"></ol>
+          </div>
+
+          <div class="job" id="run-turns">
+            <div class="head">
+              <div>
+                <h2>Run the turn order</h2>
+                <p>
+                  Line everyone up and step through the turns. Each click on Next turn updates every console, so you
+                  don't have to call out names.
+                </p>
+              </div>
+              <a class="btn" href="#turns">See the player's side</a>
+            </div>
+            <img
+              class="shot"
+              loading="lazy"
+              src="img/turn-page.webp"
+              width="1600"
+              height="860"
+              alt="The GM's turn order page: six characters, with the pilot acting, the gunner next and one raider hidden"
+            />
+            <dl class="also">
+              <div><dt>Anyone can take a turn</dt><dd>Crew, contacts, or a name you type in</dd></div>
+              <div><dt>Works with your rules</dt><dd>You set the order, and drag to change it</dd></div>
+              <div><dt>Ambushes stay secret</dt><dd>Hide a character until the crew should see them</dd></div>
+            </dl>
           </div>
 
           <div class="job" id="run">

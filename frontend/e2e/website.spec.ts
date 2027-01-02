@@ -148,7 +148,7 @@ test.describe('website', () => {
     // The after picture lies on top of the before picture
     const player = page.locator('#dp img:not(.off)').last();
     const examples = page.locator('#dt button');
-    await expect(examples).toHaveCount(3);
+    await expect(examples).toHaveCount(4);
     for (const example of await examples.all()) {
       await example.click();
       await expect(player).toHaveAttribute('src', /-pl-0\.webp$/);
@@ -168,6 +168,34 @@ test.describe('website', () => {
       await page.getByRole('button', { name: 'Start over' }).click();
       await expect(player).toHaveAttribute('src', /-pl-0\.webp$/);
     }
+  });
+
+  test('each moment of a round has its own picture, and the old one stays until it has loaded', async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/t-list.webp', async (route) => {
+      await held;
+      await route.continue();
+    });
+    // Not openSite: it waits for every picture, and this test holds one back
+    await page.goto(SITE, { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => (location.hash = 'turns'));
+    const shown = page.locator('#tv img:not(.off)');
+    const moments = page.locator('#tt button');
+    for (const [name, file] of [['On deck', 'd-turn-pl-0'], ['Your turn', 'd-turn-pl-1'], ['Waiting', 't-wait']]) {
+      const before = await page.locator('#ti').textContent();
+      await moments.filter({ hasText: name }).click();
+      await expect(shown).toHaveAttribute('src', `img/${file}.webp`);
+      await expect(shown).toHaveAttribute('alt', /gunner's console/);
+      await expect(page.locator('#ti')).not.toHaveText(before!);
+    }
+
+    await moments.filter({ hasText: 'Whole lineup' }).click();
+    await expect(page.locator('#ti')).toContainText('Everyone in the round');
+    await page.waitForTimeout(300);
+    await expect(shown).toHaveAttribute('src', 'img/t-wait.webp');
+    release();
+    await expect(shown).toHaveAttribute('src', 'img/t-list.webp');
   });
 
   test('the whole menu fits on one line from tablets up', async ({ page }) => {
