@@ -580,6 +580,26 @@ nav a.on {
   color: var(--ink);
 }
 
+/* Turn order */
+/* Room for the longest text, so a click doesn't move the page */
+#ti {
+  min-height: calc(4lh + 15px);
+}
+.pick {
+  display: grid;
+  gap: 8px;
+}
+.shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.shot + .also {
+  margin-top: 26px;
+}
+
 /* Hands-on work: decrypting and cargo */
 .mini {
   border: 1px solid var(--line);
@@ -1228,6 +1248,9 @@ footer .wrap span {
   .side .pw {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+  .pick {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .play.hero .side {
     order: -1;
   }
@@ -1380,6 +1403,9 @@ footer .wrap span {
   }
   .sets .strip {
     grid-template-columns: 1fr 1fr;
+  }
+  .pick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .mini {
     aspect-ratio: auto;

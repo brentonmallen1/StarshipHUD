@@ -65,10 +65,10 @@
     'g-battle': {
       r: 1.8969,
       w: [
-        ['quick_scenarios', 'quick_scenarios', 0.0, 0.0, 41.07, 61.12, 10, 13],
+        ['turn_order', 'turn_order', 0.0, 0.0, 41.07, 61.12, 10, 13],
         ['posture_display', 'posture_display', 42.16, 0.0, 57.84, 31.96, 14, 7],
         ['system_status_overview', 'system_status_overview', 42.16, 34.02, 57.84, 36.82, 14, 8],
-        ['soundboard', 'soundboard', 0.0, 63.18, 41.07, 36.82, 10, 8],
+        ['quick_scenarios', 'quick_scenarios', 0.0, 63.18, 41.07, 36.82, 10, 8],
         ['countdown_timer', 'countdown_timer', 42.16, 72.9, 28.34, 27.1, 7, 6],
         ['scene_clocks', 'scene_clocks', 71.58, 72.9, 28.42, 27.1, 7, 6],
       ],
@@ -121,6 +121,7 @@
     alert_feed: 'Alert Feed',
     ship_log: 'Ship Log',
     task_queue: 'Task Queue',
+    turn_order: 'Turn Order',
     quick_scenarios: 'Quick Scenarios',
     scene_clocks: 'Scene Clocks',
     soundboard: 'Soundboard',
@@ -220,6 +221,31 @@
     turn(+b.dataset.i);
   });
   turn(0);
+
+  // Turn order: one player's console at four moments of a round
+  const TO = [
+    ['Waiting', 't-wait', 'Two turns to go. The tab opens to show who acts now and who comes next.'],
+    ['On deck', 'd-turn-pl-0', 'The tab turns yellow when the gunner is next, so there is time to plan.'],
+    ['Your turn', 'd-turn-pl-1', 'The tab fills with color. The gunner can act.'],
+    ['Whole lineup', 't-list', 'The tab opens further to show everyone in the round.'],
+  ];
+  $('tt').innerHTML = TO.map((t, i) => `<button data-i="${i}" aria-pressed="${!i}">${t[0]}</button>`).join('');
+  $('tv').innerHTML = TO.map(([, n]) => `<img loading="lazy" src="img/${n}.webp" alt="">`).join('');
+  const moment = (i) => {
+    // All pictures lie on top of each other, so a change never shows an empty screen
+    $('tv')
+      .querySelectorAll('img')
+      .forEach((x, j) => {
+        x.classList.toggle('off', j !== i);
+        x.alt = j === i ? `The gunner's console. ${TO[i][2]}` : '';
+      });
+    $('ti').textContent = TO[i][2];
+  };
+  on('tt', (b) => {
+    press($('tt'), b);
+    moment(+b.dataset.i);
+  });
+  moment(0);
 
   // Hands-on work: tries come from the app's difficulty settings
   const MG = [
@@ -435,6 +461,16 @@
       ['Your own panel has a button for each scenario you prepared.', 'You run Red Alert.'],
       ['Condition green. The weapon safeties are on.', 'Every console turns red, and the weapon safeties go off.'],
       [6.22, 45.68, 41.11, 8.38],
+    ],
+    [
+      'turn',
+      'Take turns',
+      'Gunnery',
+      'Go to the next turn',
+      ['The pilot is acting, and the gunner is next.', 'The pilot is done, so you go to the next turn.'],
+      ['The gunner is on deck and has time to plan.', "The console says it is the gunner's turn."],
+      [18.56, 78.67, 36.67, 6.0],
+      [3.56, 0, 16.67, 6.4],
     ],
   ];
   let dx = 0,
@@ -815,6 +851,17 @@
           'Tasks',
           A,
           [['', 'c-engine-task_queue']],
+        ],
+        [
+          'turn_order',
+          'Who acts now and who is next. On a GM panel, it also runs the turns.',
+          '10 × 16',
+          'Turn order',
+          A,
+          [
+            ['On a console', 'l-turn-player'],
+            ['On a GM panel', 'g-battle-turn_order'],
+          ],
         ],
         [
           'ship_log',

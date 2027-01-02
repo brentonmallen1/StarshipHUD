@@ -148,7 +148,7 @@ test.describe('website', () => {
     // The after picture lies on top of the before picture
     const player = page.locator('#dp img:not(.off)').last();
     const examples = page.locator('#dt button');
-    await expect(examples).toHaveCount(3);
+    await expect(examples).toHaveCount(4);
     for (const example of await examples.all()) {
       await example.click();
       await expect(player).toHaveAttribute('src', /-pl-0\.webp$/);
